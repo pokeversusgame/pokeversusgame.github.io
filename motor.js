@@ -216,7 +216,14 @@ export class Luta{
     this.emit({tipo:'corte',f,g,ang:f.mira});
     if(d<=alc+alvo.raio&&(d<alvo.raio+f.raio||Math.abs(angDif(a,f.mira))<=arco)&&Math.abs(alvo.alt-f.alt)<=.5&&!alvo.alto)this.acertar(f,alvo,g,1);
     for(const p of this.pedras){if(p.estado===2)continue;const dp=hyp(p.x-f.x,p.y-f.y);if(dp<=alc+p.r&&Math.abs(angDif(Math.atan2(p.y-f.y,p.x-f.x),f.mira))<=1.1)this.danoPedra(p,g.pw*.5)}}
-  aplicarEu(f,g){const e=g.ef.eu;const b={nome:g.nome,t:8,tipo:g.t};
+  aplicarEu(f,g){const ef=g.ef,e=ef.eu||{};
+    // v103: cura (Recover, Roost, Rest…), escudo curto (Protect e afins: 1 s, no máximo a cada 4 s) e custo de vida (Belly Drum)
+    if(ef.prot){if(this.t-(f._protT??-99)>=4){f.protegido=this.t+1;f._protT=this.t;this.emit({tipo:'buff',f,g,b:{nome:g.nome,t:1,tipo:g.t}})}return}
+    if(ef.cur&&f.hp<f.st.hp){const v=Math.max(1,Math.round(f.st.hp*ef.cur));f.hp=Math.min(f.st.hp,f.hp+v);this.emit({tipo:'dreno',f,v})}
+    if(ef.dorme){f.cond=null;this.condicao(f,'slp',f)}
+    if(ef.custo)f.hp=Math.max(1,f.hp-Math.round(f.st.hp*ef.custo));
+    if(!Object.keys(e).length)return;
+    const b={nome:g.nome,t:8,tipo:g.t};
     if(e.ATK){b.cargasAtk=e.ATK>=2?3:1;b.atk=e.ATK>=2?1.5:1.25;b.t=e.ATK>=2?10:8}
     if(e.SPA){b.cargasSpa=e.SPA>=2?3:2;b.spa=e.SPA>=2?1.5:1.25;b.t=e.SPA>=2?10:8}
     if(e.DEF){b.recebeP=e.DEF>=2?.65:.8;b.t=Math.max(b.t,6)}
@@ -240,7 +247,10 @@ export class Luta{
 
   // ---------- dano ----------
   acertar(f,alvo,g,escala){if(!alvo.vivo)return;if(alvo.iframes>0){if(this.t<(alvo.esqAte||0))this.emit({tipo:'desviou',f:alvo});return}
-    if(g.cat==='S'){const c=Object.keys(g.ef).find(k=>['slp','par','brn','psn','frz'].includes(k));if(c)this.condicao(alvo,c,f);return}
+    if(alvo.protegido>this.t){this.emit({tipo:'desviou',f:alvo});return}   // v103: Protect/Detect e afins (escudo curto)
+    if(g.cat==='S'){const e=g.ef,c=Object.keys(e).find(k=>['slp','par','brn','psn','frz'].includes(k));if(c)this.condicao(alvo,c,f);
+      if(e.cnf&&alvo.hp>0&&!(alvo.conf>0)){alvo.conf=5;this.emit({tipo:'confuso',f:alvo})}   // v103: golpes de status que confundem ou baixam atributo
+      if(e.ele&&alvo.hp>0)this.mudaStat(alvo,e.ele,g.nome+'↓');return}
     const ef=efetividade(g.t,alvo.tipos);if(ef===0){this.emit({tipo:'imune',f:alvo,g});return}
     const fis=g.cat==='P';let A=fis?f.st.atk:f.st.spa,D=fis?alvo.st.def:alvo.st.spd;
     let base=Math.floor(Math.floor(Math.floor(2*50/5+2)*g.pw*A/Math.max(D,1))/50)+2;
