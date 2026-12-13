@@ -87,12 +87,15 @@ const chips=ts=>ts.map(t=>`<span class="chip" style="background:${COR_TIPO[t]}">
 // formato da luta (mod/84: 1V1 DUEL, 3V3 SKIRMISH, 6V6 FULL BATTLE) e o time montado na ordem dos cliques
 let formato=+(localStorage.getItem('alvArenaFormato')||1),timeSel=[];
 // arena escolhida (Pedreira ou Caldeira); MAPA vale para a luta inteira
-let arenaSel=localStorage.getItem('alvArenaMapa')||'quarry';if(!ARENAS[arenaSel])arenaSel='quarry';let MAPA=ARENAS[arenaSel];
+// v104: arenaPref pode ser 'random' (sorteia a cada luta); arenaSel é sempre a arena de verdade da luta
+let arenaPref=localStorage.getItem('alvArenaMapa')||'quarry';if(arenaPref!=='random'&&!ARENAS[arenaPref])arenaPref='quarry';
+let arenaSel=arenaPref==='random'?'quarry':arenaPref;let MAPA=ARENAS[arenaSel];
+const sortearArena=()=>{const k=Object.keys(ARENAS).filter(a=>a!==arenaSel);return k[Math.floor(Math.random()*k.length)]};
 const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
 function montarFormatos(){$('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
-  $('formatos').innerHTML+='<span style="width:14px"></span>'+Object.entries(ARENAS).map(([k,a])=>`<div class="${k===arenaSel?'on':''}" data-a="${k}">${a.nome.replace('The ','').toUpperCase()}</div>`).join('');
-  for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaSel=d.dataset.a;localStorage.setItem('alvArenaMapa',arenaSel);montarFormatos()};
-  $('escSub').textContent=ARENAS[arenaSel].nome.toUpperCase()+' · ALL AT LV 50';
+  $('formatos').innerHTML+='<span style="width:14px"></span>'+`<div class="${arenaPref==='random'?'on':''}" data-a="random">RANDOM</div>`+Object.entries(ARENAS).map(([k,a])=>`<div class="${k===arenaPref?'on':''}" data-a="${k}">${a.nome.replace('The ','').toUpperCase()}</div>`).join('');
+  for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);montarFormatos()};
+  $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · ALL AT LV 50';
   for(const d of $('formatos').querySelectorAll('[data-n]'))d.onclick=()=>{formato=+d.dataset.n;localStorage.setItem('alvArenaFormato',formato);timeSel=timeSel.slice(0,formato);montarFormatos();marcarTime()};
   $('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none'}
 function marcarTime(){for(const c of document.querySelectorAll('.carta')){const i=timeSel.indexOf(+c.dataset.dex);c.classList.toggle('sel',i>=0);
@@ -145,7 +148,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   while(rivais.length<n&&pool.length)rivais.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   sprTimes=await Promise.all([time,rivais].map(t=>Promise.all(t.map(carregarSprite))));spr=[sprTimes[0][0],sprTimes[1][0]];
   const raio=sp=>Math.max(18,Math.min(46,sp.meta.Idle.fw*S*.32));
-  if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;
+  if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;else if(!opts.online)arenaSel=arenaPref==='random'?sortearArena():arenaPref;
   MAPA=ARENAS[arenaSel];if(fundoImg.src.indexOf(MAPA.fundo)<0){fundoImg.src=MAPA.fundo}
   const on=opts.online;
   L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:rivais.map(d=>P.buildRival(d))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});

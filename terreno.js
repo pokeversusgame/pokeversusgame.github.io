@@ -7,6 +7,7 @@
 const PAL = {
   quarry: { fundo: 'rgba(52,24,12,', sombra: 'rgba(70,34,18,', lado: '#6E3E22', luz: 'rgba(255,236,210,', poeira: [214, 168, 124] },
   caldera: { fundo: 'rgba(8,5,4,', sombra: 'rgba(20,12,10,', lado: '#1E1613', luz: 'rgba(255,170,110,', poeira: [96, 80, 74] },
+  gym: { fundo: 'rgba(70,50,22,', sombra: 'rgba(98,72,36,', lado: '#8E6C3C', luz: 'rgba(255,246,220,', poeira: [226, 198, 142] },
   tidepool: { fundo: 'rgba(40,36,28,', sombra: 'rgba(62,56,44,', lado: '#6B6450', luz: 'rgba(255,248,225,', poeira: [196, 186, 160] },
 };
 const ELEV = Math.asin(.55);   // inclinação da câmera: o chão aparece achatado a 55% na vertical
