@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>teste animgolpes</title>
+<style>body{margin:0;background:#222}canvas{width:100%;max-width:1600px;display:block}</style>
+<canvas id="c" width="1600" height="900"></canvas>
+<script type="module">
+import {carregarAnims,AnimGolpes} from '../animgolpes.js';
+const q=new URLSearchParams(location.search), golpe=q.get('golpe')||'Flamethrower', alvoT=q.get('t');
+const forma=q.get('forma')||'cheio'; // cheio | proj | feixe | impacto
+const n=(k,d)=>q.has(k)?+q.get(k):d;
+const U={x:n('ux',500),y:n('uy',620),h:n('uh',170)}, T={x:n('tx',1100),y:n('ty',560),h:n('th',170)};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+await carregarAnims('./');
+window.__sons=[];
+const an=new AnimGolpes({escala:1.5,aoSom:(a,v,p)=>window.__sons.push([a,v,p])});
+await an.precarregar([golpe]);
+let sim=0, impactou=false;
+const cu=()=>({x:U.x,y:U.y,h:U.h}), ct=()=>({x:T.x,y:T.y,h:T.h});
+const pc=()=>{const a=[U.x,U.y-U.h/2],b=[T.x,T.y-T.h/2],d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.min(1,sim*1200/d);return {x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,k}};
+const op={u:cu,t:ct};
+function iniciar(){
+  an.limpar();sim=0;impactou=false;
+  if(forma==='proj')an.tocar(golpe,{...op,id:1,proj:()=>{const p=pc();return {x:p.x,y:p.y,vivo:!impactou}}});
+  else if(forma==='feixe')an.tocar(golpe,{...op,duracao:1.2,feixe:()=>({x0:U.x,y0:U.y-U.h/2,x1:T.x,y1:T.y-T.h/2,ativo:true})});
+  else if(forma==='impacto')an.impacto(golpe,op);
+  else an.tocar(golpe,op);
+}
+function passo(dt){sim+=dt;
+  if(forma==='proj'&&!impactou&&pc().k>=1){impactou=true;an.impacto(golpe,{...op,id:1});}
+  an.update(dt);}
+function quadro(){
+  ctx.fillStyle='#4a5a3a';ctx.fillRect(0,0,1600,900);
+  an.desenhar(ctx,'atras');
+  for(const [P,c] of [[U,'#3a7bd5'],[T,'#d5503a']]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(P.x,P.y-P.h/2,P.h/2,0,7);ctx.fill();}
+  an.desenhar(ctx,'frente');
+  ctx.fillStyle='#fff';ctx.font='24px sans-serif';ctx.fillText(`${golpe} ${forma} t=${sim.toFixed(2)}`,20,40);
+}
+iniciar();
+if(alvoT!==null){const alvo=+alvoT;for(let t=0;t<alvo-1e-6;t+=1/60)passo(1/60);quadro();window.__pronto=true;}
+else{let ult=performance.now();(function loop(now){passo(Math.min((now-ult)/1000,.05));ult=now;quadro();if(sim>2.5)iniciar();requestAnimationFrame(loop)})(ult);window.__pronto=true;}
+</script>
