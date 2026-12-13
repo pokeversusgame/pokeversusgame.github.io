@@ -63,7 +63,11 @@ import {GLACIER} from './arenas/glacier.js';
 import {SWAMP} from './arenas/swamp.js';
 import {POWERPLANT} from './arenas/powerplant.js';
 import {GINASIO} from './arenas/ginasio.js';
-export const ARENAS = {quarry:PEDREIRA, caldera:CALDEIRA, tidepool:PISCINA, glacier:GLACIER, swamp:SWAMP, powerplant:POWERPLANT, gym:GINASIO};
+import {DESERTO} from './arenas/deserto.js';
+import {RUINAS} from './arenas/ruinas.js';
+import {CEU} from './arenas/ceu.js';
+import {FLORESTA} from './arenas/floresta.js';
+export const ARENAS = {quarry:PEDREIRA, caldera:CALDEIRA, tidepool:PISCINA, glacier:GLACIER, swamp:SWAMP, powerplant:POWERPLANT, gym:GINASIO, desert:DESERTO, ruins:RUINAS, sky:CEU, forest:FLORESTA};
 // ZONAS DE TERRENO (gelo, lama, tóxico, grama, elétrico, sombra…): m.zonas = [{tipo, pol:[[x,y]…]} | {tipo, circ:{x,y,r}} | {tipo, elip:{x,y,rx,ry}} | {tipo, ret:{x0,y0,x1,y1}}]
 // em pixels da tela 1600x900; a primeira zona da lista que contém o ponto vence. As regras de cada tipo ficam em m.regras[tipo] (ver motor.js, "ganchos de terreno").
 export function zonaEm(m,x,y){const Z=m.zonas;if(!Z)return null;for(const z of Z){

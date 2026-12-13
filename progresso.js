@@ -132,7 +132,7 @@ export function partesEvo(d, r) {
   if (r.h) { const ok = r.h === 'd' ? ehDia() : !ehDia(); out.push({k: 'h', txt: r.h === 'd' ? 'During the day (5:00–19:59)' : 'At night (20:00–4:59)', ok}); }
   return out;
 }
-export const NOME_ARENA = {quarry: 'The Quarry', caldera: 'The Caldera', tidepool: 'Tidepool', glacier: 'The Glacier', swamp: 'The Swamp', powerplant: 'Power Plant', gym: 'The Gym'};
+export const NOME_ARENA = {quarry: 'The Quarry', caldera: 'The Caldera', tidepool: 'Tidepool', glacier: 'The Glacier', swamp: 'The Swamp', powerplant: 'Power Plant', gym: 'The Gym', desert: 'The Desert', ruins: 'Haunted Ruins', sky: 'Sky Platform', forest: 'The Forest'};
 // estado de um caminho: 'pronto' (tudo cumprido), 'compra' (falta só comprar: pedra / cabo), 'ou' (a alternativa em batalhas fechou), false
 export function estadoEvo(d, c) {
   if (!tem(d) || tem(c.alvo)) return false;
