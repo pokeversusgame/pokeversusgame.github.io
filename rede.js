@@ -9,7 +9,7 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 95;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 96;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -157,6 +157,8 @@ export function online() {
   const {F, db, auth} = fb, uid = auth.currentUser.uid;
   const dRank = u => F.doc(db, 'ranked', u), dFila = u => F.doc(db, 'fila', u), dPart = id => F.doc(db, 'partidas', id);
   let parar = [], cancelado = false;
+  // v102: o nome do rival vem do perfil dele no servidor (nome de treinador protegido pelas regras), nunca do que o outro aparelho manda
+  const nomeDe = async u => { try { const s = await F.getDoc(F.doc(db, 'perfis', u)); return (s.exists() && s.data().handle) || 'Trainer'; } catch (e) { return 'Trainer'; } };
   const limpar = () => { for (const fn of parar) try { fn(); } catch (e) {} parar = []; };
 
   async function meuRank(nick) {
@@ -223,7 +225,7 @@ export function online() {
         clearTimeout(t); pare(); try { await pc.setRemoteDescription({type: 'answer', sdp: d.resposta}); ok(); } catch (e) { erro(e); } }); });
     await abriu(dc);
     F.deleteDoc(dFila(uid)).catch(() => {});
-    return {papel: 'host', canal: canalRtc(pc, dc), partida: id, rival: {uid: p.b, nick: p.nb}};
+    return {papel: 'host', canal: canalRtc(pc, dc), partida: id, rival: {uid: p.b, nick: await nomeDe(p.b)}};
   }
   async function convidado(id, o) {
     const pc = new RTCPeerConnection({iceServers: ICE});
@@ -236,7 +238,7 @@ export function online() {
     const dc = await Promise.race([dcP, new Promise((_, e) => setTimeout(() => e(new Error('timeout')), 20000))]);
     await abriu(dc);
     F.deleteDoc(dFila(uid)).catch(() => {});
-    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, rival: {uid: o.uid, nick: o.nick, pts: o.pts}};
+    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, rival: {uid: o.uid, nick: await nomeDe(o.uid), pts: o.pts}};
   }
 
   // a luta vai começar: o anfitrião marca o início; cada um cobra a própria derrota antecipada

@@ -100,7 +100,7 @@ function marcarTime(){for(const c of document.querySelectorAll('.carta')){const 
   $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch"><img src="home/${timeSel[i]}.png"><b>${i+1}</b></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
   $('lutar').classList.toggle('desl',timeSel.length!==formato);localStorage.setItem(P.K_TIME,JSON.stringify(timeSel))}
 function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($('escTopo'));montarFormatos();
-  $('grade').innerHTML=P.donos().sort((a,b)=>a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">
+  $('grade').innerHTML=P.donos().sort((a,b)=>(P.fav(b)-P.fav(a))||a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">${P.fav(d)?'<b class="fav on mini">★</b>':''}
    ${P.descansa(d)?'<span class="lv">RESTING</span>':''}<img src="home/${d}.png" draggable="false" loading="lazy"><div class="nm">${e.nome}</div><div class="tp">${chips(e.tipos)}</div></div>`).join('');
   for(const c of document.querySelectorAll('.carta'))c.onclick=()=>selecionar(+c.dataset.dex);
   $('busca').oninput=()=>{const q=$('busca').value.trim().toUpperCase();for(const c of document.querySelectorAll('.carta')){const e=ESPECIES[c.dataset.dex];
@@ -843,7 +843,7 @@ function lutaOnline(con){
     case 'ola':if(m.v!==RD.VERSAO_REDE){canal.enviar({k:'erro',txt:'versao'});return fecharCom('YOUR OPPONENT HAS ANOTHER GAME VERSION · RELOAD THE PAGE')}
       if(!RD.timeValido(m.time,m.builds,n)){canal.enviar({k:'erro',txt:'time'});return fecharCom('INVALID TEAM FROM OPPONENT')}
       if(!m.eco)canal.enviar({...ola,eco:true});   // o outro pode ter aberto depois do meu primeiro olá
-      if(dele)return;dele=m;R.rival={...R.rival,nick:nickSeguro(m.nick)||nickSeguro(R.rival.nick)};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
+      if(dele)return;dele=m;R.rival={...R.rival,nick:R.rival.uid!=='teste'?nickSeguro(R.rival.nick):(nickSeguro(m.nick)||'TEST')};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
     case 'cfg':cfg=m;if(dele)montar();break;
     case 'pronto':pronto[1]=true;tentarComecar();break;
     case 'go':comecarGuest();break;
@@ -906,7 +906,10 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   R.net.terminar(R.partida,R.papel,venc,ab).then(r=>{if(r&&r.pendente){mostra(0,'+'+RD.PTS_GANHA+' RATING · CONFIRMING');const el=$('resPts');if(el)el.style.color='var(--volt)';
       setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else mostra(r)}).catch(()=>mostra(0,'RATING NOT UPDATED'))}
 
-if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa')}
+// v102: abre na tela de abertura; o jogo só começa depois do login e do nome de treinador
+function comecar(){if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa')}}
+T.ligar({comecar});
+T.abertura();
 // para testes automáticos
 window.__arena={get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,camadas:{AG,EF,AN},P,T,RD};
 T.ligar({lutaOnline});

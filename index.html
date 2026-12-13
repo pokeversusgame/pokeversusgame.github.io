@@ -5,12 +5,22 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icones/icone-180.png"><link rel="icon" href="icones/icone-192.png">
 <title>PokeVersus</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="estilo.css?v=101">
+<link rel="stylesheet" href="estilo.css?v=102">
 </head><body>
 <div id="palco">
 
+<!-- ABERTURA (13/12 v102, pedido dele: tela de abertura antes de tudo; depois login se não estiver logado) -->
+<section class="tela on" id="abertura">
+ <div class="bg" style="background-image:url(fundos/estadio.jpg);filter:blur(3px) brightness(.5);transform:scale(1.08)"></div>
+ <div class="veu" style="background:radial-gradient(ellipse at 50% 44%,rgba(8,10,16,.1),rgba(8,10,16,.85) 72%)"></div>
+ <div class="abPoke"><img src="home/6.png" class="a1" alt=""><img src="home/448.png" class="a2" alt=""><img src="home/445.png" class="a3" alt=""><img src="home/25.png" class="a4" alt=""></div>
+ <div class="abCentro"><div class="abLogo">POKE<b>VERSUS</b></div><div class="abSub">REAL-TIME POKÉMON BATTLES</div>
+  <div class="abToque" id="abToque">TAP TO START</div><div class="abEst" id="abEst"></div></div>
+ <div class="abRod">Fan-made game · not affiliated with Nintendo, Game Freak or The Pokémon Company</div>
+</section>
+
 <!-- ESCOLHA -->
-<section class="tela on" id="escolha">
+<section class="tela" id="escolha">
  <div class="bg" style="background-image:url(fundos/estadio.jpg);filter:blur(6px) brightness(.55);transform:scale(1.06)"></div>
  <div class="veu" style="background:linear-gradient(180deg,rgba(8,10,16,.55),rgba(8,10,16,.82))"></div>
  <div class="top" id="escTopo"></div>
@@ -72,7 +82,7 @@
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>/* v101: endereço novo. ?importar = recebe o progresso salvo no endereço antigo (só cópia; nunca sobrescreve) */
 (function(){var q=new URLSearchParams(location.search);
-function jogar(){var s=document.createElement('script');s.type='module';s.src='conta.js?v=101';document.body.appendChild(s)}
+function jogar(){var s=document.createElement('script');s.type='module';s.src='conta.js?v=102';document.body.appendChild(s)}
 if(!q.has('importar')||!window.opener){jogar();return}
 var ANT='https://medtechbr.com.br',ok=false;
 document.body.insertAdjacentHTML('beforeend','<div id="importa" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0B0E14;color:#fff;font:800 22px system-ui,sans-serif;text-align:center;padding:24px">Bringing your progress\u2026</div>');

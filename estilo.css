@@ -507,3 +507,26 @@ body.retrato.tqC .golpes{width:900px;height:100%}
 .icoEvo{width:24px;height:24px;image-rendering:pixelated;flex:none}
 .icoCabo{width:22px;height:12px;flex:none;border-radius:6px;border:3px solid #9fb3c8;box-sizing:border-box;position:relative}.icoCabo:after{content:'';position:absolute;right:-7px;top:1px;width:5px;height:4px;background:#ffd23f;border-radius:1px}
 .nEvo .btn.mini{grid-column:1/-1;margin-top:6px;padding:6px 10px;font-size:14px}
+
+/* 13/12 v102: abertura */
+#abertura{cursor:pointer}
+.abCentro{position:absolute;left:0;right:0;top:250px;text-align:center;z-index:3}
+.abLogo{font-family:var(--h);font-weight:800;font-style:italic;font-size:150px;line-height:1;color:var(--volt);text-shadow:0 10px 50px rgba(0,0,0,.7);letter-spacing:-.01em}.abLogo b{color:var(--txt)}
+.abSub{font-family:var(--h);font-weight:700;font-style:italic;font-size:24px;letter-spacing:.22em;color:#C9D2E0;margin-top:14px}
+.abToque{display:inline-block;margin-top:96px;font-family:var(--h);font-weight:800;font-style:italic;font-size:34px;letter-spacing:.08em;padding:14px 44px;border-radius:99px;
+ background:rgba(200,255,46,.12);border:2px solid var(--volt);color:var(--volt);animation:abPisca 1.6s ease-in-out infinite}
+.abToque.off{animation:none;opacity:.45;border-color:var(--mut);color:var(--mut);background:transparent}
+@keyframes abPisca{50%{opacity:.45}}
+.abEst{margin-top:18px;font-weight:700;font-size:16px;color:var(--mut);min-height:22px}
+.abRod{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-size:13px;font-weight:600;color:rgba(255,255,255,.38);z-index:3}
+.abPoke img{position:absolute;z-index:2;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6));pointer-events:none}
+.abPoke .a1{left:40px;top:330px;width:440px;animation:abFlut 5s ease-in-out infinite}
+.abPoke .a2{right:30px;top:300px;width:420px;transform:scaleX(-1);animation:abFlut2 5.6s ease-in-out infinite}
+.abPoke .a3{left:470px;top:640px;width:230px;opacity:.9;animation:abFlut 6.2s ease-in-out infinite}
+.abPoke .a4{right:470px;top:670px;width:180px;opacity:.9;transform:scaleX(-1);animation:abFlut2 4.8s ease-in-out infinite}
+@keyframes abFlut{50%{translate:0 -14px}}@keyframes abFlut2{50%{translate:0 -12px}}
+.modalMeta.fixo .fechar{display:none}
+.lnkConta a{cursor:pointer}
+.dicaNome{font-size:13px;color:var(--mut);font-weight:600;margin:-4px 0 12px;max-width:380px;text-align:left}
+.fav{position:absolute;left:10px;top:8px;z-index:4;font-size:24px;line-height:1;color:rgba(255,255,255,.35);cursor:pointer;padding:4px;text-shadow:0 2px 6px rgba(0,0,0,.5);font-style:normal}
+.fav.on{color:var(--gold)}.fav.grande{left:18px;top:16px;font-size:38px}.fav.mini{left:42px;top:9px;font-size:20px;cursor:default;pointer-events:none}

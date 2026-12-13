@@ -46,19 +46,17 @@ export function ligarConta(el) {
   b.onclick = () => {
     if (!c.pronto) return aviso('ACCOUNTS ARE COMING SOON');
     if (!c.logado) return modalConta();
-    const f = modal(`<div class="h tit">${esc(c.nick)}</div><div class="mut" style="margin:-6px 0 14px">Progress saved to your account</div>
-      <input class="busca" id="mNick" maxlength="14" value="${esc(c.nick)}" autocomplete="off" style="width:100%;margin-bottom:12px">
-      <div class="btn volt" id="mNickOk">Save name</div><div class="btn vid" id="mSair" style="margin-top:10px">Sign out</div>`, m => {
-      m.querySelector('#mNickOk').onclick = async () => { const r = await c.mudarNick(m.querySelector('#mNick').value); if (r) return aviso(r); f(); aviso('NAME SAVED', 1); abrir(prog.escolher ? 'inicio' : 'col'); };
+    const f = modal(`<div class="h tit">${esc(c.nick)}</div><div class="mut" style="margin:-6px 0 14px">Your trainer name · friends find you by it<br>Progress saved to your account</div>
+      <div class="btn vid" id="mSair">Sign out</div>`, m => {
       m.querySelector('#mSair').onclick = () => { f(); c.sair(); };
     });
   };
 }
-export function modalConta(modo = 'entrar') {
+export function modalConta(modo = 'entrar', fixo) {
   const c = globalThis.DC, novo = modo === 'criar';
   const f = modal(`<div class="h tit">${novo ? 'Create account' : 'Sign in'}</div><div class="mut introConta" style="margin:-6px 0 14px;max-width:380px">Your Pokémon, coins and training are saved online. Play on your phone and computer with the same progress.</div>
     <form class="fConta" id="fConta" autocomplete="on" onsubmit="return false">
-     ${novo ? '<input class="busca" id="mNome" maxlength="14" placeholder="Trainer name (shown in game)" autocomplete="nickname">' : ''}
+     ${novo ? '<input class="busca" id="mNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="dicaNome">Unique and permanent. Shown in battles; friends find you by it. 3-14 letters, numbers or _</div>' : ''}
      <input class="busca" id="mEmail" type="email" placeholder="E-mail" autocomplete="${novo ? 'email' : 'username'}" inputmode="email">
      <input class="busca" id="mSenha" type="password" placeholder="Password${novo ? ' (6+ characters)' : ''}" autocomplete="${novo ? 'new-password' : 'current-password'}">
      <button class="btn volt" id="mEntrar" type="submit">${novo ? 'Create account' : 'Sign in'}</button></form>
@@ -69,17 +67,19 @@ export function modalConta(modo = 'entrar') {
     m.querySelector('#fConta').onsubmit = async ev => { ev.preventDefault(); const b = m.querySelector('#mEntrar'); if (b.dataset.ocupado) return; b.dataset.ocupado = 1; b.classList.add('desl');
       const r = novo ? await c.criarConta(v('mEmail'), v('mSenha'), v('mNome')) : await c.entrarEmail(v('mEmail'), v('mSenha'));
       delete b.dataset.ocupado; b.classList.remove('desl'); if (r) aviso(r); else { f(); aviso(novo ? 'ACCOUNT CREATED' : 'SIGNED IN', 1); } return false; };
-    m.querySelector('#mTroca').onclick = () => { f(); modalConta(novo ? 'entrar' : 'criar'); };
+    m.querySelector('#mTroca').onclick = () => { f(); modalConta(novo ? 'entrar' : 'criar', fixo); };
+    const nm = m.querySelector('#mNome'); if (nm) nm.oninput = () => { const v = nm.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); if (v !== nm.value) nm.value = v; };
     const esq = m.querySelector('#mEsqueci'); if (esq) esq.onclick = async () => { if (!v('mEmail')) return aviso('TYPE YOUR E-MAIL FIRST');
       const r = await c.recuperar(v('mEmail')); aviso(r || 'RESET LINK SENT · CHECK YOUR E-MAIL', !r); };
     m.querySelector('#mGoogle').onclick = async () => { const r = await c.entrar(); if (r) aviso(r); else f(); };
-  });
+  }, fixo);
   if (!c.pronto) aviso('ACCOUNTS ARE LOADING · TRY AGAIN');
 }
 export function ligarTopo(el) { for (const a of el.querySelectorAll('[data-aba]')) a.onclick = () => abrir(a.dataset.aba); }
 
 let relogio = 0;
 export function abrir(aba, arg) {
+  if (!liberado) return abertura();
   clearInterval(relogio);
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
@@ -91,6 +91,43 @@ export function abrir(aba, arg) {
   T(arg);
 }
 const refazer = (aba, arg) => abrir(aba, arg);
+
+// ---------- ABERTURA (13/12 v102, pedido dele): abertura → login obrigatório → nome de treinador → jogo ----------
+// testes automáticos locais (127.0.0.1 com ?livre ou ?teste) pulam o portão
+let liberado = location.hostname === '127.0.0.1' && /[?&](livre|teste)/.test(location.search), abrindo = false;
+export function abertura() {
+  if (liberado) return J.comecar();
+  for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'abertura');
+  const el = $('abertura'), est = $('abEst'), bt = $('abToque');
+  const seguir = async () => {
+    if (abrindo || $('modalMeta').classList.contains('on')) return; abrindo = true;
+    const c = globalThis.DC; bt.classList.add('off'); est.textContent = 'Connecting…';
+    await Promise.race([c.conferido, new Promise(r => setTimeout(r, c.logado ? 6000 : 15000))]);
+    abrindo = false; bt.classList.remove('off'); est.textContent = '';
+    if (c.logado && (c.handle || !c.pronto)) return entrar();   // conta neste aparelho: sem internet, joga assim mesmo
+    if (c.logado) return modalNome();
+    if (!c.pronto) { est.textContent = 'No connection · connect to the internet to sign in'; return; }
+    modalConta('entrar', true);
+  };
+  el.onclick = seguir;
+  addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('abertura').classList.contains('on')) seguir(); });
+  if (sessionStorage.getItem('pv.direto')) { sessionStorage.removeItem('pv.direto'); seguir(); }
+}
+function entrar() { liberado = true; $('modalMeta').classList.remove('on', 'fixo'); J.comecar(); }
+function modalNome() {
+  const c = globalThis.DC;
+  modal(`<div class="h tit">Choose your trainer name</div>
+    <div class="mut" style="margin:-6px 0 14px;max-width:380px">It is unique and permanent: it shows in battles and friends find you by it.</div>
+    <input class="busca" id="mNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%">
+    <div class="dicaNome" style="margin-top:8px">3-14 letters, numbers or _</div>
+    <div class="btn volt" id="mNomeOk">Save</div><div class="lnkConta"><a id="mSair">Sign out</a></div>`, m => {
+    const nm = m.querySelector('#mNome'); nm.value = String(c.nick || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 14);
+    nm.oninput = () => { const v = nm.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); if (v !== nm.value) nm.value = v; };
+    m.querySelector('#mNomeOk').onclick = async () => { const b = m.querySelector('#mNomeOk'); if (b.dataset.ocupado) return; b.dataset.ocupado = 1;
+      const r = await c.escolherHandle(nm.value); delete b.dataset.ocupado; if (r) return aviso(r); aviso('WELCOME, ' + c.handle.toUpperCase(), 1); entrar(); };
+    m.querySelector('#mSair').onclick = () => c.sair();
+  }, true);
+}
 
 // ---------- INÍCIO (12/12, pedido dele: tela ao entrar com resumo da conta, faixa e menu) ----------
 function casa() {
@@ -192,21 +229,23 @@ function cartaCol(d) {
   if (!t) return `<div class="cc ev" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="home/${d}.png" loading="lazy" draggable="false"><div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">EVOLVED</div></div>`;
   const ds = P.descansa(d), rz = P.resumoEvo(d);
   const st = ds ? `<span style="color:#FF7A9A">RESTING · ${mmss(ds)}</span>` : rz.pronto ? `<span style="color:var(--volt)">${rz.txt}</span>` : rz.txt;
-  return `<div class="cc ${ds ? 'resta' : ''}" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="home/${d}.png" loading="lazy" draggable="false">
+  return `<div class="cc ${ds ? 'resta' : ''}" data-d="${d}" style="--g:${grad(e.tipos[0])}"><b class="fav ${P.fav(d) ? 'on' : ''}" data-fav="${d}" title="Favorite">★</b><img src="home/${d}.png" loading="lazy" draggable="false">
     <div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">${st}</div>${rz.pct != null ? `<div class="bar"><i style="width:${Math.min(100, rz.pct * 100)}%"></i></div>` : ''}</div>`;
 }
 function colecao() {
   const todos = Object.keys(ESPECIES).map(Number), n = todos.filter(P.tem).length;
   $('metaCorpo').innerHTML = `<div class="cab"><h1>Collection</h1><span class="mut cnt">${n} OWNED · ${Object.keys(prog.reg).length} / ${todos.length} REGISTERED</span>
-    <div class="filtros">${[['all', 'ALL'], ['tem', 'OWNED'], ['falta', 'MISSING']].map(([k, t]) => `<b data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</b>`).join('')}
+    <div class="filtros">${[['all', 'ALL'], ['tem', 'OWNED'], ['fav', '★ FAVORITES'], ['falta', 'MISSING']].map(([k, t]) => `<b data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</b>`).join('')}
     <select id="fTipo"><option value="">ALL TYPES</option>${TIPOS.map(t => `<option ${filtro === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <input class="busca" id="cBusca" placeholder="Search Pokémon" value="${busca}" autocomplete="off"></div></div><div class="gradeCol" id="gCol"></div>`;
   const montar = () => {
     const q = busca.trim().toUpperCase();
-    const l = todos.filter(d => filtro === 'all' || (filtro === 'tem' ? P.tem(d) : filtro === 'falta' ? !P.tem(d) : ESPECIES[d].tipos.includes(filtro)))
+    const l = todos.filter(d => filtro === 'all' || (filtro === 'tem' ? P.tem(d) : filtro === 'fav' ? P.fav(d) : filtro === 'falta' ? !P.tem(d) : ESPECIES[d].tipos.includes(filtro)))
       .filter(d => !q || (P.tem(d) || prog.reg[d]) && ESPECIES[d].nome.toUpperCase().includes(q) || String(d) === q);
-    l.sort((a, b) => (P.tem(b) - P.tem(a)) || a - b);
-    $('gCol').innerHTML = l.map(cartaCol).join('') || '<div class="mut vazio">Nothing here yet.</div>';
+    l.sort((a, b) => (P.tem(b) - P.tem(a)) || (P.fav(b) - P.fav(a)) || a - b);
+    $('gCol').innerHTML = l.map(cartaCol).join('') || `<div class="mut vazio">${filtro === 'fav' ? 'Tap the ★ on a Pokémon to make it a favorite.' : 'Nothing here yet.'}</div>`;
+    for (const s of $('gCol').querySelectorAll('[data-fav]')) s.onclick = ev => { ev.stopPropagation(); const on = P.alternarFav(+s.dataset.fav); s.classList.toggle('on', on);
+      if (filtro === 'fav' && !on) montar(); };
     for (const c of $('gCol').querySelectorAll('.cc')) c.onclick = () => { const d = +c.dataset.d; if (P.tem(d)) abrir('ficha', d); else if (c.classList.contains('falta')) aviso(dica(d)[0]); };
   };
   for (const b of $('metaCorpo').querySelectorAll('[data-f]')) b.onclick = () => { filtro = b.dataset.f; colecao(); };
@@ -237,7 +276,7 @@ async function ficha(d) {
   const rz = P.resumoEvo(d), ds = P.descansa(d);
   const known = (A.APRENDE[d] || []).filter(n => GOLPES[n]);
   $('metaCorpo').innerHTML = `
-  <div class="fEsq" style="--g:${grad(e.tipos[0])}"><img src="home/${d}.png" draggable="false"><div class="fNome">${e.nome}</div><div class="nr">#${pad(d)}</div>
+  <div class="fEsq" style="--g:${grad(e.tipos[0])}"><b class="fav grande ${P.fav(d) ? 'on' : ''}" id="fFav" title="Favorite">★</b><img src="home/${d}.png" draggable="false"><div class="fNome">${e.nome}</div><div class="nr">#${pad(d)}</div>
     <div class="tp">${chips(e.tipos)}</div>
     <div class="mut fRes">${p.lutas} battles · ${p.v} wins · ${p.ko} KOs · ${rz.txt.toLowerCase()}</div></div>
   <div class="fMeio">
@@ -265,6 +304,7 @@ async function ficha(d) {
     ${P.temEvo(d) ? `<div class="btn ${rz.pronto ? 'volt' : 'vid'}" id="bEvo">Evolution${rz.pronto ? ' · ready' : ''}</div>` : ''}<div class="btn vid" id="bTreino">Try in Training</div>
   </div>`;
   const C = $('metaCorpo'), de = () => abrir('ficha', d);
+  $('fFav').onclick = () => { const on = P.alternarFav(d); $('fFav').classList.toggle('on', on); aviso(on ? 'ADDED TO FAVORITES' : 'REMOVED FROM FAVORITES', on); };
   for (const b of C.querySelectorAll('[data-p]')) b.onclick = () => { const r = P.spMais(d, +b.dataset.p); if (r) aviso(r); de(); };
   for (const b of C.querySelectorAll('[data-m]')) b.onclick = () => { P.spMenos(d, +b.dataset.m); de(); };
   for (const b of C.querySelectorAll('[data-ivp]')) b.onclick = () => { const r = P.ivMais(d, +b.dataset.ivp); if (r) aviso(r); de(); };
@@ -278,10 +318,10 @@ async function ficha(d) {
   if ($('bEvo')) $('bEvo').onclick = () => arvoreEvo(d);
   if ($('bTreino')) $('bTreino').onclick = () => abrir('treino', d);
 }
-function modal(html, ligacoes) {
-  const m = $('modalMeta'); m.innerHTML = `<div class="glass cx">${html}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on');
-  m.querySelector('.fechar').onclick = () => m.classList.remove('on'); m.onclick = ev => { if (ev.target === m) m.classList.remove('on'); };
-  ligacoes(m); return () => m.classList.remove('on');
+function modal(html, ligacoes, fixo) {
+  const m = $('modalMeta'); m.innerHTML = `<div class="glass cx">${html}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on'); m.classList.toggle('fixo', !!fixo);
+  m.querySelector('.fechar').onclick = () => m.classList.remove('on'); m.onclick = ev => { if (ev.target === m && !fixo) m.classList.remove('on'); };
+  ligacoes(m); return () => m.classList.remove('on', 'fixo');
 }
 // ---------- v99: árvore de evolução da família ----------
 const icoEvo = k => k === 'cabo' ? '<em class="icoCabo"></em>' : `<img class="icoEvo" src="itens/evo/${k}.png" alt="">`;

@@ -1,29 +1,37 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=101';
+import CFG from './firebase-config.js?v=102';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
-const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c;
+const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
+export const HANDLE_OK = /^[a-z0-9_]{3,14}$/;
 globalThis.DC_CONTA = ativo;
-const DC = globalThis.DC = {pronto: false, logado: ativo !== 'local', nick: localStorage.getItem(kNick(ativo)) || '',
-  entrar: async () => 'ACCOUNTS ARE COMING SOON', sair: () => {}, mudarNick: async () => 'ACCOUNTS ARE COMING SOON'};
+// v102: handle = nome de treinador único e permanente (aparece nas lutas). conferido = promessa que resolve quando a conta foi checada.
+let conferir; const conferido = new Promise(r => conferir = r);
+const DC = globalThis.DC = {pronto: false, logado: ativo !== 'local', handle: localStorage.getItem(kHandle(ativo)) || '',
+  nick: localStorage.getItem(kHandle(ativo)) || localStorage.getItem(kNick(ativo)) || '', conferido,
+  entrar: async () => 'NO CONNECTION', sair: () => {}, escolherHandle: async () => 'NO CONNECTION', livre: async () => null};
 const recarregar = () => location.reload();
 const redesenhar = () => { const t = document.getElementById('escTopo'), m = document.getElementById('metaTopo');
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=101');
-if (CFG) ligarNuvem().catch(e => console.warn('[conta] nuvem indisponível:', e && e.message));
+await import('./jogo.js?v=102');
+if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
+else { DC.offline = true; conferir(); }
 
 async function ligarNuvem() {
   const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const [{initializeApp}, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
   const app = initializeApp(CFG), auth = A.getAuth(app), db = F.getFirestore(app);
+  // testes locais com o emulador do Firebase (só em 127.0.0.1 com ?emu)
+  if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('emu')) {
+    A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true}); F.connectFirestoreEmulator(db, '127.0.0.1', 8085); }
   const P = await import('./progresso.js');
   const docSave = uid => F.doc(db, 'saves', uid), docPerfil = uid => F.doc(db, 'perfis', uid);
   const perfil = () => { const p = P.prog, f = P.faixaDe(p.pontos);
-    return {nick: DC.nick, faixa: f.n, pontos: p.pontos, vitorias: p.vitorias, colecao: Object.keys(p.poke || {}).length,
+    return {nick: DC.handle || DC.nick, ...(DC.handle ? {handle: DC.handle} : {}), faixa: f.n, pontos: p.pontos, vitorias: p.vitorias, colecao: Object.keys(p.poke || {}).length,
       time: JSON.parse(localStorage.getItem(kTime(ativo)) || '[]').slice(0, 6), atualizado: Date.now()}; };
   let timer = 0, sujo = false;
   const enviar = async () => { clearTimeout(timer); if (!sujo || !auth.currentUser) return; sujo = false; const uid = auth.currentUser.uid;
@@ -44,34 +52,50 @@ async function ligarNuvem() {
     'auth/weak-password': 'PASSWORD NEEDS 6+ CHARACTERS', 'auth/missing-password': 'TYPE A PASSWORD', 'auth/too-many-requests': 'TOO MANY TRIES · WAIT A BIT',
     'auth/operation-not-allowed': 'E-MAIL SIGN IN IS NOT ON YET', 'auth/network-request-failed': 'NO CONNECTION'})[e && e.code] || 'SIGN IN FAILED';
   DC.entrarEmail = async (email, senha) => { try { await A.signInWithEmailAndPassword(auth, String(email).trim(), senha); return null; } catch (e) { return erroEmail(e); } };
-  DC.criarConta = async (email, senha, nick) => { nick = String(nick || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 14);
-    if (nick.length < 3) return 'NAME NEEDS 3+ LETTERS'; sessionStorage.setItem('dawnclash.nickNovo', nick);
-    try { await A.createUserWithEmailAndPassword(auth, String(email).trim(), senha); return null; } catch (e) { sessionStorage.removeItem('dawnclash.nickNovo'); return erroEmail(e); } };
+  // nome livre? (lê usuarios/{nome}, que qualquer um pode consultar)
+  DC.livre = async h => { h = String(h || '').toLowerCase().trim(); if (!HANDLE_OK.test(h)) return 'USE 3-14 LETTERS, NUMBERS OR _';
+    try { const u = await F.getDoc(F.doc(db, 'usuarios', h)); return u.exists() && (!auth.currentUser || u.data().uid !== auth.currentUser.uid) ? 'THIS NAME IS TAKEN' : null; }
+    catch (e) { return 'NO CONNECTION'; } };
+  DC.criarConta = async (email, senha, nome) => { nome = String(nome || '').toLowerCase().trim();
+    const r = await DC.livre(nome); if (r) return r; sessionStorage.setItem('dawnclash.handleNovo', nome);
+    try { await A.createUserWithEmailAndPassword(auth, String(email).trim(), senha); return null; } catch (e) { sessionStorage.removeItem('dawnclash.handleNovo'); return erroEmail(e); } };
+  // escolhe o nome de treinador (uma vez só): reserva usuarios/{nome} e grava no perfil na mesma transação
+  DC.escolherHandle = async h => { h = String(h || '').toLowerCase().trim(); if (!HANDLE_OK.test(h)) return 'USE 3-14 LETTERS, NUMBERS OR _';
+    const u = auth.currentUser; if (!u) return 'SIGN IN FIRST'; if (DC.handle) return null;
+    try { await F.runTransaction(db, async tr => { const d = await tr.get(F.doc(db, 'usuarios', h));
+        if (d.exists() && d.data().uid !== u.uid) throw new Error('ocupado');
+        if (!d.exists()) tr.set(F.doc(db, 'usuarios', h), {uid: u.uid, t: F.serverTimestamp()});
+        tr.set(docPerfil(u.uid), {...perfil(), nick: h, handle: h}); }); }
+    catch (e) { console.warn('[conta] nome', e && (e.code || e.message)); return e && (e.message === 'ocupado' || e.code === 'permission-denied') ? 'THIS NAME IS TAKEN' : 'COULD NOT SAVE · TRY AGAIN'; }
+    DC.handle = DC.nick = h; localStorage.setItem(kHandle(u.uid), h); localStorage.setItem(kNick(u.uid), h); return null; };
   DC.recuperar = async email => { try { await A.sendPasswordResetEmail(auth, String(email).trim()); return null; } catch (e) { return erroEmail(e); } };
   DC.sair = async () => { await enviar(); await A.signOut(auth); localStorage.setItem(K_CONTA, 'local'); recarregar(); };
-  DC.mudarNick = async n => { n = String(n || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 14);
-    if (n.length < 3) return 'NAME NEEDS 3+ LETTERS'; DC.nick = n; localStorage.setItem(kNick(ativo), n); sujo = true; await enviar(); return null; };
 
   const falhou = e => { console.warn('[conta] falha ao ligar a conta', e && (e.code || e.message));
     import('./telas.js').then(T => T.aviso('ACCOUNT SYNC FAILED · ' + String((e && e.code) || 'error').replace(/^[a-z-]+\//, '').toUpperCase())).catch(() => {}); };
   A.onAuthStateChanged(auth, u => ligarConta(u).catch(falhou));
   async function ligarConta(u) {
-    if (!u) { if (ativo !== 'local') { localStorage.setItem(K_CONTA, 'local'); recarregar(); } else redesenhar(); return; }
+    if (!u) { if (ativo !== 'local') { localStorage.setItem(K_CONTA, 'local'); recarregar(); } else { redesenhar(); conferir(); } return; }
     const uid = u.uid, snap = await F.getDoc(docSave(uid)), nuvem = snap.exists() ? snap.data() : null;
     if (ativo !== uid) {
       // acabou de entrar: a conta já tem save na nuvem → usa o da nuvem; conta nova → leva o progresso de convidado deste aparelho
       if (nuvem) { localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); }
       else { localStorage.setItem(kSave(uid), localStorage.getItem(kSave(ativo)) || '{}'); localStorage.setItem(kTime(uid), localStorage.getItem(kTime(ativo)) || '[]'); }
-      const nickNovo = sessionStorage.getItem('dawnclash.nickNovo'); sessionStorage.removeItem('dawnclash.nickNovo');
-      if (nickNovo) localStorage.setItem(kNick(uid), nickNovo);
-      if (!localStorage.getItem(kNick(uid))) { const pf = await F.getDoc(docPerfil(uid)).catch(() => null);
-        localStorage.setItem(kNick(uid), (pf && pf.exists() && pf.data().nick) || 'Trainer' + String(Math.floor(1000 + Math.random() * 9000))); }
+      const pf = await F.getDoc(docPerfil(uid)).catch(() => null), pd = pf && pf.exists() ? pf.data() : {};
+      if (pd.handle) { localStorage.setItem(kHandle(uid), pd.handle); localStorage.setItem(kNick(uid), pd.handle); }
+      else if (!localStorage.getItem(kNick(uid))) localStorage.setItem(kNick(uid), pd.nick || 'Trainer' + String(Math.floor(1000 + Math.random() * 9000)));
+      sessionStorage.setItem('pv.direto', '1');   // depois de entrar, a abertura segue sozinha
       if (!nuvem) { await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)), time: localStorage.getItem(kTime(uid)), salvoEm: Date.now(), v: 1}); }
       localStorage.setItem(K_CONTA, uid); return recarregar();
     }
     // mesma conta: se outro aparelho salvou depois, a nuvem vence
     const local = JSON.parse(localStorage.getItem(kSave(uid)) || '{}');
     if (nuvem && (nuvem.salvoEm || 0) > (local.salvoEm || 0) + 1000) { localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); return recarregar(); }
-    DC.logado = true; redesenhar(); P.aoSalvar(agendar); if (!nuvem || (local.salvoEm || 0) > (nuvem.salvoEm || 0)) { sujo = true; enviar(); }
+    // nome de treinador: o do perfil vale; conta sem nome tenta o que foi digitado ao criar a conta
+    const pf = await F.getDoc(docPerfil(uid)).catch(() => null), h = pf && pf.exists() && pf.data().handle;
+    if (h) { DC.handle = DC.nick = h; localStorage.setItem(kHandle(uid), h); localStorage.setItem(kNick(uid), h); }
+    else { DC.handle = ''; localStorage.removeItem(kHandle(uid)); const novo = sessionStorage.getItem('dawnclash.handleNovo');
+      if (novo) { sessionStorage.removeItem('dawnclash.handleNovo'); await DC.escolherHandle(novo); } }
+    DC.logado = true; redesenhar(); conferir(); P.aoSalvar(agendar); if (!nuvem || (local.salvoEm || 0) > (nuvem.salvoEm || 0)) { sujo = true; enviar(); }
   }
 }

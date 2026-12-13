@@ -65,7 +65,7 @@ export function escolherIniciais(lista) {
   if (l.length !== N_INICIAIS) return `PICK ${N_INICIAIS} POKÉMON`;
   for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); salvar(); return null;
 }
-prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
+prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
 salvar();
 
 export const tem = d => !!prog.poke[d];
@@ -178,10 +178,13 @@ export function darObjEvo(d, k) {
   if (prog.moedas < o.m) return 'NOT ENOUGH COINS'; prog.moedas -= o.m; p.segEvo = k; evDe(d).it[k] = 0; salvar(); return null;
 }
 
+// 13/12 v102 (pedido dele): favoritos. A estrela acompanha a evolução.
+export const fav = d => !!prog.fav[d];
+export function alternarFav(d) { d = +d; if (!tem(d)) return false; if (prog.fav[d]) delete prog.fav[d]; else prog.fav[d] = 1; salvar(); return !!prog.fav[d]; }
 export function evoluir(d, alvo) {
   const cs = caminhos(d), c = cs.find(c => c.alvo === +alvo) || cs.find(c => ['pronto', 'ou'].includes(estadoEvo(d, c))) || cs[0], t = c.alvo, p = prog.poke[d];
   if (tem(t)) return t;
-  delete p.semEvo; p.ev = {a: 0, ar: {}, it: {}, on: 0}; delete p.segEvo; delete p.pago; prog.poke[t] = p; delete prog.poke[d];
+  delete p.semEvo; p.ev = {a: 0, ar: {}, it: {}, on: 0}; delete p.segEvo; delete p.pago; prog.poke[t] = p; delete prog.poke[d]; if (prog.fav[d]) { delete prog.fav[d]; prog.fav[t] = 1; }
   if (c.r.bonus && ESPECIES[c.r.bonus] && !tem(c.r.bonus)) ganhar(c.r.bonus);   // Nincada: Shedinja vem junto prog.batalhas[d] = 0; prog.reg[t] = 1; prog.batalhas[t] = prog.batalhas[t] || 0;
   const tm = JSON.parse(localStorage.getItem(K_TIME) || '[]'); localStorage.setItem(K_TIME, JSON.stringify(tm.map(x => x === d ? t : x)));
   salvar(); return t;
