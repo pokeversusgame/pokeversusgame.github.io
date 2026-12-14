@@ -227,40 +227,60 @@ function casa() {
 
 // ---------- ONLINE AO VIVO (13/12, decisão dele: ranqueado de verdade é online, a Arena vira treino) ----------
 let buscaOn = null;
-export const timeOnline = () => { const donos = P.donos(), tm = JSON.parse(localStorage.getItem(P.K_TIME) || '[]').filter(P.tem);
-  return [...tm, ...donos.filter(d => !tm.includes(d))].filter((d, i, l) => l.indexOf(d) === i).slice(0, 3); };
+export const timeOnline = () => { const n = P.formatoOnline(), t = P.timeOnlineSalvo(); return t.length === n ? t : P.timeCompleto(n); };
+// v143 (pedido dele 14/12): formato e time escolhidos na própria tela online; um toque põe ou tira; tocar no slot de cima tira
 async function online() {
-  const c = globalThis.DC, net = RD.online(), time = timeOnline();
+  const c = globalThis.DC, net = RD.online();
   $('metaCorpo').innerHTML = `
   <div class="glass oEsq">
-    <div class="sub">ONLINE RANKED · 3V3 LIVE</div>
-    <div class="h oTit">Fight real trainers</div>
-    <div class="mut oTxt">Live battles against other players. Your rating only changes here. The Arena stays as practice against the computer.</div>
-    <div class="oRat" id="oRat">${net ? '<span class="mut">Loading rating…</span>' : ''}</div>
-    <div class="sub" style="margin-top:14px">YOUR TEAM</div>
-    <div class="oTime">${time.map(d => `<div class="hP" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
-    <div class="mut oDica">The first 3 of your team. Change the order in the Arena team picker.</div>
+    <div class="oCab"><div><div class="sub">ONLINE · LIVE</div><div class="h oTit">Fight real trainers</div></div><div class="oRat" id="oRat">${net ? '<span class="mut">Loading rating…</span>' : ''}</div></div>
+    <div class="oLinha"><div class="sub">FORMAT</div><div class="oFmt" id="oFmt"></div></div>
+    <div class="oLinha"><div class="sub" id="oTimeTit">YOUR TEAM</div><div class="oSlots" id="oSlots"></div></div>
+    <div class="oEscolha"><input class="busca" id="oBusca" placeholder="Search your Pokémon" autocomplete="off"><div class="oGrade" id="oGrade"></div></div>
     <div id="oAcao"></div>
   </div>
-  <div class="glass oDir"><div class="sub">FRIENDS</div><div id="oAm" class="oAm"></div><div class="sub" style="margin-top:20px">TOP TRAINERS</div><div id="oTop" class="oTop"><span class="mut">${net ? 'Loading…' : 'Sign in to see the ranking'}</span></div></div>`;
+  <div class="glass oDir"><div class="oAbas" id="oAbas"><div class="on" data-aba="oAm">Friends</div><div data-aba="oTop">Top trainers</div></div>
+    <div id="oAm" class="oAm"></div><div id="oTop" class="oTop" hidden><span class="mut">${net ? 'Loading…' : 'Sign in to see the ranking'}</span></div></div>`;
+  for (const b of $('oAbas').children) b.onclick = () => { for (const x of $('oAbas').children) { x.classList.toggle('on', x === b); $(x.dataset.aba).hidden = x !== b; } };
   const acao = $('oAcao');
-  amigos(net, time);
-  if (!c || !c.logado || !net) { acao.innerHTML = `<div class="mut oAviso">${c && c.pronto ? 'Online ranked needs an account, so your rating is saved and nobody can play as you.' : 'Online is unavailable right now. Check your internet.'}</div>${c && c.pronto ? '<div class="btn volt oBt" id="oEntrar">Sign in or create account</div>' : ''}`;
-    if ($('oEntrar')) $('oEntrar').onclick = () => modalConta(); return; }
-  if (time.length < 3) { acao.innerHTML = '<div class="mut oAviso">You need 3 Pokémon to play online.</div>'; return; }
-  const parado = () => { acao.innerHTML = '<div class="btn volt oBt" id="oBusca">Find a match</div><div class="mut oEst" id="oEst"></div>'; $('oBusca').onclick = buscar; };
+  let n = P.formatoOnline(), time = P.timeOnlineSalvo(), busca = '';
+  const guarda = () => P.salvarOnline(n, time);
+  function pintaFmt() { $('oFmt').innerHTML = RD.FORMATOS_ON.map(k => `<div class="${k === n ? 'on' : ''}" data-n="${k}">${k}V${k}</div>`).join('');
+    for (const b of $('oFmt').children) b.onclick = () => { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE THE FORMAT'); n = +b.dataset.n; time = time.slice(0, n); guarda(); pintaTudo(); }; }
+  function pintaSlots() { $('oTimeTit').textContent = `YOUR TEAM · ${time.length}/${n}`;
+    $('oSlots').className = 'oSlots n' + n;
+    $('oSlots').innerHTML = Array.from({length: n}, (_, i) => { const d = time[i]; if (!d) return `<div class="oSl vazio"><b>${i + 1}</b></div>`;
+      return `<div class="oSl" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}" title="Remove"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span><i>×</i></div>`; }).join('');
+    for (const b of $('oSlots').querySelectorAll('[data-d]')) b.onclick = () => tirar(+b.dataset.d); }
+  function pintaGrade() { const q = busca.trim().toUpperCase();
+    const l = P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q) || ESPECIES[d].tipos.some(t => t.startsWith(q)));
+    $('oGrade').innerHTML = l.map(d => { const i = time.indexOf(d);
+      return `<div class="oP ${i >= 0 ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${ESPECIES[d].nome}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
+    for (const b of $('oGrade').querySelectorAll('[data-d]')) b.onclick = () => { const d = +b.dataset.d; time.includes(d) ? tirar(d) : por(d); }; }
+  function por(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); if (time.length >= n) return aviso('TEAM IS FULL · TAP ONE IN YOUR TEAM TO REMOVE IT'); time.push(d); guarda(); pintaTudo(); }
+  function tirar(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); time = time.filter(x => x !== d); guarda(); pintaTudo(); }
+  function pintaTudo() { pintaFmt(); pintaSlots(); pintaGrade(); if (!buscaOn) pintaAcao(); amigos(net); }
+  $('oBusca').oninput = e => { busca = e.target.value; pintaGrade(); };
   let rank = null;
-  async function buscar() {
-    acao.innerHTML = '<div class="oBusc"><div class="oRoda"></div><div class="h" id="oEst">SEARCHING</div></div><div class="btn vid oBt" id="oCanc">Cancel</div>';
-    $('oCanc').onclick = () => { if (buscaOn) buscaOn.cancelar(); buscaOn = null; parado(); };
-    buscaOn = net;
-    try {
-      const con = await net.procurar({nick: c.nick || 'Trainer', pts: rank ? rank.pts : RD.PTS_INICIAL, aoEstado: t => { const e = $('oEst'); if (e) e.textContent = t; }});
-      buscaOn = null;
-      J.lutaOnline({...con, net, time, builds: time.map(P.build)});
-    } catch (e) { buscaOn = null; if (e.message !== 'cancelado') { aviso(e && e.code === 'permission-denied' ? 'SERVER REFUSED THE SEARCH · TRY AGAIN LATER' : 'COULD NOT CONNECT TO THE OPPONENT · TRY AGAIN'); console.warn('[online]', e); } if ($('oAcao')) parado(); }
+  function pintaAcao() {
+    if (!c || !c.logado || !net) { acao.innerHTML = `<div class="mut oAviso">${c && c.pronto ? 'Online needs an account, so your rating is saved and nobody can play as you.' : 'Online is unavailable right now. Check your internet.'}</div>${c && c.pronto ? '<div class="btn volt oBt" id="oEntrar">Sign in or create account</div>' : ''}`;
+      if ($('oEntrar')) $('oEntrar').onclick = () => modalConta(); return; }
+    const falta = n - time.length;
+    acao.innerHTML = `<div class="btn ${falta ? 'vid desl' : 'volt'} oBt" id="oBusca2">${falta ? `Pick ${falta} more Pokémon` : `Find a ${n}V${n} match`}</div>`;
+    $('oBusca2').onclick = () => { if (!falta) buscar(); };
   }
-  parado();
+  async function buscar() {
+    acao.innerHTML = `<div class="oBusc"><div class="oRoda"></div><div class="h" id="oEst">SEARCHING ${n}V${n}</div></div><div class="btn vid oBt" id="oCanc">Cancel</div>`;
+    $('oCanc').onclick = () => { if (buscaOn) buscaOn.cancelar(); buscaOn = null; pintaAcao(); };
+    buscaOn = net; const meu = [...time];
+    try {
+      const con = await net.procurar({nick: c.nick || 'Trainer', pts: rank ? rank.pts : RD.PTS_INICIAL, n, aoEstado: t => { const e = $('oEst'); if (e) e.textContent = t; }});
+      buscaOn = null;
+      J.lutaOnline({...con, net, time: meu, builds: meu.map(P.build)});
+    } catch (e) { buscaOn = null; if (e.message !== 'cancelado') { aviso(e && e.code === 'permission-denied' ? 'SERVER REFUSED THE SEARCH · TRY AGAIN LATER' : 'COULD NOT CONNECT TO THE OPPONENT · TRY AGAIN'); console.warn('[online]', e); } if ($('oAcao')) pintaAcao(); }
+  }
+  pintaTudo();
+  if (!c || !c.logado || !net) return;
   try { rank = await net.meuRank(c.nick); const tot = (rank.vit || 0) + (rank.der || 0) + (rank.emp || 0);
     if ($('oRat')) $('oRat').innerHTML = `<div class="h oPts">${rank.pts.toLocaleString('en')}</div><span class="mut">RATING · ${rank.vit || 0}W ${rank.der || 0}L${rank.emp ? ' ' + rank.emp + 'D' : ''}${tot ? '' : ' · first match pending'}</span>`;
   } catch (e) { if ($('oRat')) $('oRat').innerHTML = '<span class="mut">Rating unavailable</span>'; console.warn('[online] rank', e); }
@@ -268,33 +288,37 @@ async function online() {
   } catch (e) { if ($('oTop')) $('oTop').innerHTML = '<span class="mut">Ranking unavailable</span>'; }
 }
 
-// ---------- v140 AMIGOS (pedido dele 14/12): adicionar pelo nome de treinador, lista e luta amistosa (sem pontos) ----------
-function amigos(net, time) {
+// ---------- v140 AMIGOS (pedido dele 14/12) · v143 mais clara: seu nome, adicionar e a lista em blocos separados ----------
+function amigos(net) {
   const el = $('oAm'), c = globalThis.DC; if (!el) return;
   if (!c || !c.logado || !net) { el.innerHTML = '<span class="mut">Sign in to add friends</span>'; return; }
-  const lista = prog.amigos;
-  el.innerHTML = `<div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
-    ${c.handle ? `<div class="mut amEu">YOUR NAME · <b>${esc(c.handle)}</b></div>` : ''}
-    <div class="amLista">${lista.length ? lista.map(a => `<div class="oLin amLin"><span>${esc(a.h)}</span><div class="btn volt mini" data-luta="${a.uid}">Battle</div><div class="btn vid mini" data-troca="${a.uid}">Trade</div><div class="btn vid mini amTira" data-tira="${a.uid}" title="Remove">×</div></div>`).join('') : '<span class="mut">No friends yet</span>'}</div>`;
+  const lista = prog.amigos, n = P.formatoOnline(), foco = document.activeElement && document.activeElement.id === 'amNome', txt = $('amNome') ? $('amNome').value : '';
+  el.innerHTML = `${c.handle ? `<div class="amMeu"><div class="sub">YOUR TRAINER NAME</div><b>${esc(c.handle)}</b><span class="mut">Friends add you by this name</span></div>` : ''}
+    <div class="sub">ADD A FRIEND</div>
+    <div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Their trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
+    <div class="sub">YOUR FRIENDS · ${lista.length}</div>
+    <div class="amLista">${lista.length ? lista.map(a => `<div class="amCard"><div class="amTopo"><span class="amAv">${esc(a.h[0].toUpperCase())}</span><span class="amNm">${esc(a.h)}</span><span class="amTira" data-tira="${a.uid}">Remove</span></div>
+      <div class="amBts"><div class="btn volt mini" data-luta="${a.uid}">Battle ${n}V${n}</div><div class="btn vid mini" data-troca="${a.uid}">Trade</div></div></div>`).join('') : '<span class="mut amVazio">No friends yet</span>'}</div>`;
+  if (txt) $('amNome').value = txt; if (foco) $('amNome').focus();
   const add = async () => { const i = $('amNome'), b = $('amBt'); if (!i || b.classList.contains('desl')) return; b.classList.add('desl');
     const r = await net.acharTreinador(i.value); b.classList.remove('desl');
     if (r.erro) return aviso(r.erro);
-    const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net, time); };
+    const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); i.value = ''; aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net); };
   $('amBt').onclick = add; $('amNome').onkeydown = ev => { if (ev.key === 'Enter') add(); };
   for (const b of el.querySelectorAll('[data-tira]')) b.onclick = () => { const a = lista.find(x => x.uid === b.dataset.tira);
-    confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net, time); }); };
-  for (const b of el.querySelectorAll('[data-luta]')) b.onclick = () => convidarAmigo(net, time, lista.find(x => x.uid === b.dataset.luta));
-  for (const b of el.querySelectorAll('[data-troca]')) b.onclick = () => convidarAmigo(net, time, lista.find(x => x.uid === b.dataset.troca), 'troca');
+    confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net); }); };
+  for (const b of el.querySelectorAll('[data-luta]')) b.onclick = () => convidarAmigo(net, lista.find(x => x.uid === b.dataset.luta));
+  for (const b of el.querySelectorAll('[data-troca]')) b.onclick = () => convidarAmigo(net, lista.find(x => x.uid === b.dataset.troca), 'troca');
 }
-function convidarAmigo(net, time, a, tipo = 'luta') {
-  if (!a) return; const troca = tipo === 'troca';
-  if (troca ? P.donos().length < 2 : time.length < 3) return aviso(troca ? 'YOU NEED 2 POKÉMON TO TRADE' : 'YOU NEED 3 POKÉMON TO PLAY ONLINE');
+function convidarAmigo(net, a, tipo = 'luta') {
+  if (!a) return; const troca = tipo === 'troca', n = P.formatoOnline(), time = P.timeOnlineSalvo();
+  if (troca ? P.donos().length < 2 : time.length < n) return aviso(troca ? 'YOU NEED 2 POKÉMON TO TRADE' : `PICK ${n} POKÉMON FOR YOUR TEAM FIRST`);
   if (buscaOn) { buscaOn.cancelar(); buscaOn = null; }
   let feito = false, fim = Date.now() + 60000;
-  const fecha = modal(`<div class="h tit">${troca ? 'Trade' : 'Friendly battle'}</div><div class="mut amEspera">WAITING FOR <b>${esc(a.h).toUpperCase()}</b> · <span id="amSeg">60</span>s</div><div class="oRoda amRoda"></div>`,
+  const fecha = modal(`<div class="h tit">${troca ? 'Trade' : `Friendly battle · ${n}V${n}`}</div><div class="mut amEspera">WAITING FOR <b>${esc(a.h).toUpperCase()}</b> · <span id="amSeg">60</span>s</div><div class="oRoda amRoda"></div>`,
     m => { const f = m.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Cancel'; f.onclick = () => { if (feito) return; feito = true; clearInterval(t); net.cancelar(); fecha(); }; }, true);
   const t = setInterval(() => { const e = $('amSeg'); if (e) e.textContent = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); }, 500);
-  net.convidar(a, (globalThis.DC && DC.nick) || 'Trainer', tipo).then(con => { clearInterval(t); if (feito) return; feito = true; fecha();
+  net.convidar(a, (globalThis.DC && DC.nick) || 'Trainer', tipo, n).then(con => { clearInterval(t); if (feito) return; feito = true; fecha();
       if (troca) abrirTroca(con); else J.lutaOnline({...con, net, time, builds: time.map(P.build)}); },
     e => { clearInterval(t); if (feito) return; feito = true; fecha(); console.warn('[amigos] convite', e);
       aviso(e.message === 'sem resposta' ? a.h.toUpperCase() + ' DID NOT ANSWER' : e.code === 'permission-denied' ? 'SERVER REFUSED THE INVITE' : 'COULD NOT CONNECT · TRY AGAIN'); });
@@ -309,10 +333,11 @@ function mostrarConvite(net, cv) {
   const m = $('modalMeta');
   // nunca durante a busca ranqueada, no meio de uma luta ou por cima de outra janela aberta
   if (recusados.has(cv.de) || convAberto || buscaOn || trocaViva || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('on')) return;
-  const amigo = P.ehAmigo(cv.de), time = timeOnline(), troca = cv.tipo === 'troca', falta = troca ? P.donos().length < 2 : time.length < 3;
+  const amigo = P.ehAmigo(cv.de), troca = cv.tipo === 'troca', n = cv.n, salvo = P.timeOnlineSalvo(),
+    time = troca ? [] : salvo.length === n && P.formatoOnline() === n ? salvo : P.timeCompleto(n), falta = troca ? P.donos().length < 2 : time.length < n;
   const x = convAberto = {id: cv.id, indo: false};
-  x.fecha = modal(`<div class="h tit">${troca ? 'Trade' : 'Friendly battle'}</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> ${troca ? 'WANTS TO TRADE' : 'WANTS TO BATTLE YOU'}${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
-    ${falta ? `<div class="mut">${troca ? 'You need 2 Pokémon to trade.' : 'You need 3 Pokémon to play online.'}</div>` : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
+  x.fecha = modal(`<div class="h tit">${troca ? 'Trade' : 'Friendly battle'}</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> ${troca ? 'WANTS TO TRADE' : `WANTS A ${n}V${n} BATTLE`}${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
+    ${falta ? `<div class="mut">${troca ? 'You need 2 Pokémon to trade.' : `You need ${n} Pokémon for this battle.`}</div>` : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
     mm => { const f = mm.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Decline'; f.onclick = () => { clearInterval(t); recusados.add(cv.de); if (convAberto === x) convAberto = null; x.fecha(); }; }, true);
   const t = setInterval(() => { const e = $('amSeg'), r = Math.ceil((cv.ate - Date.now()) / 1000); if (e) e.textContent = Math.max(0, r);
     if ((r <= 0 || !$('meta').classList.contains('on')) && !x.indo) { clearInterval(t); if (convAberto === x) convAberto = null; x.fecha(); } }, 500);

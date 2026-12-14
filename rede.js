@@ -9,7 +9,10 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 119;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 120;           // os dois aparelhos precisam estar na mesma versão do jogo
+// v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
+export const FORMATOS_ON = [1, 3, 6];
+export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -183,9 +186,10 @@ export function online() {
   }
 
   // procura partida: devolve {papel, canal, partida, rival:{uid,nick,pts}}; aoEstado(texto) mostra o andamento
-  async function procurar({nick, pts, aoEstado}) {
+  async function procurar({nick, pts, n = 3, aoEstado}) {
+    const v = vDe(n);
     cancelado = false; limpar();
-    await F.setDoc(dFila(uid), {nick, pts, v: VERSAO_REDE, partida: null, t: F.serverTimestamp(), vivo: F.serverTimestamp()});
+    await F.setDoc(dFila(uid), {nick, pts, v, partida: null, t: F.serverTimestamp(), vivo: F.serverTimestamp()});
     const vivo = setInterval(() => F.updateDoc(dFila(uid), {vivo: F.serverTimestamp()}).catch(() => {}), 8000); parar.push(() => clearInterval(vivo));
     const meu = (await F.getDoc(dFila(uid))).data();
     aoEstado && aoEstado('SEARCHING FOR AN OPPONENT');
@@ -203,13 +207,13 @@ export function online() {
         const q = F.query(F.collection(db, 'fila'), F.where('partida', '==', null), F.limit(25));
         const agora = meu.vivo && meu.vivo.toMillis ? meu.vivo.toMillis() : Date.now();
         const lista = (await F.getDocs(q)).docs.map(d => ({uid: d.id, ...d.data()}))
-          .filter(o => o.uid !== uid && o.v === VERSAO_REDE && o.t && meu.t && o.t.toMillis() < meu.t.toMillis() && o.vivo && agora - o.vivo.toMillis() < 30000)
+          .filter(o => o.uid !== uid && o.v === v && o.t && meu.t && o.t.toMillis() < meu.t.toMillis() && o.vivo && agora - o.vivo.toMillis() < 30000)
           .sort((a, b) => Math.abs(a.pts - pts) - Math.abs(b.pts - pts) || a.t.toMillis() - b.t.toMillis());
         for (const o of lista) {
           const id = F.doc(F.collection(db, 'partidas')).id;
           try {
             await F.runTransaction(db, async tr => { const s = await tr.get(dFila(o.uid)); if (!s.exists() || s.data().partida) throw new Error('ocupado');
-              tr.set(dPart(id), {a: o.uid, b: uid, na: o.nick, nb: nick, estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+              tr.set(dPart(id), {a: o.uid, b: uid, na: o.nick, nb: nick, estado: 'conectando', v, criado: F.serverTimestamp(), res: {}});
               tr.update(dFila(o.uid), {partida: id}); tr.update(dFila(uid), {partida: id}); });
           } catch (e) { continue; }
           aoEstado && aoEstado('OPPONENT FOUND · CONNECTING');
@@ -278,9 +282,9 @@ export function online() {
   }
 
   // v126: revanche pela mesma conexão. Quem era o convidado cria a partida nova (a = anfitrião), igual à fila; o resto segue o caminho normal.
-  async function revanche(anfitriaoUid, na, nb) {
+  async function revanche(anfitriaoUid, na, nb, n = 3) {
     const id = F.doc(F.collection(db, 'partidas')).id;
-    await F.setDoc(dPart(id), {a: anfitriaoUid, b: uid, na: String(na || 'Trainer').slice(0, 24), nb: String(nb || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+    await F.setDoc(dPart(id), {a: anfitriaoUid, b: uid, na: String(na || 'Trainer').slice(0, 24), nb: String(nb || 'Trainer').slice(0, 24), estado: 'conectando', v: vDe(n), criado: F.serverTimestamp(), res: {}});
     return id;
   }
   // ---------- v140 AMIGOS (pedido dele 14/12) ----------
@@ -295,10 +299,10 @@ export function online() {
   // convida: cria a partida e espera o amigo aceitar (ele grava a oferta da conexão); sem resposta em 60 s, desiste
   const MARCA = '#amigo', MARCA_TROCA = '#troca';   // na = marca separa o convite de amigo (luta ou troca) das partidas da fila e das revanches
   let convite = null;   // id da partida do meu convite pendente (para avisar o amigo se eu desistir)
-  async function convidar(amigo, meuNome, tipo = 'luta') {
+  async function convidar(amigo, meuNome, tipo = 'luta', n = 3) {
     cancelado = false; limpar();
     const id = F.doc(F.collection(db, 'partidas')).id; convite = id;
-    await F.setDoc(dPart(id), {a: amigo.uid, b: uid, na: tipo === 'troca' ? MARCA_TROCA : MARCA, nb: String(meuNome || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+    await F.setDoc(dPart(id), {a: amigo.uid, b: uid, na: tipo === 'troca' ? MARCA_TROCA : MARCA, nb: String(meuNome || 'Trainer').slice(0, 24), estado: 'conectando', v: vDe(tipo === 'troca' ? 0 : n), criado: F.serverTimestamp(), res: {}});
     const desistir = () => { if (convite === id) { convite = null; F.updateDoc(dPart(id), {resposta: 'cancelado'}).catch(() => {}); } };
     const pc = new RTCPeerConnection({iceServers: ICE});
     const dcP = new Promise(ok => pc.ondatachannel = e => ok(e.channel));
@@ -315,7 +319,7 @@ export function online() {
     await F.updateDoc(dPart(id), {resposta: pc.localDescription.sdp});
     const dc = await Promise.race([dcP, new Promise((_, e) => setTimeout(() => e(new Error('timeout')), 20000))]);
     await abriu(dc);
-    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, amistosa: true, tipo, rival: {uid: amigo.uid, nick: await nomeDe(amigo.uid)}};
+    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, amistosa: true, tipo, n, rival: {uid: amigo.uid, nick: await nomeDe(amigo.uid)}};
   }
   // escuta convites: partidas abertas comigo de anfitrião, recentes e ainda sem oferta nem resposta; aoSumiu quando o outro desiste
   function ouvirConvites(aoConvite, aoSumiu) {
@@ -323,8 +327,9 @@ export function online() {
     return F.onSnapshot(q, s => { for (const m of s.docChanges()) { const d = m.doc.data(), id = m.doc.id;
       if (m.type !== 'added' || d.oferta || d.resposta) { aoSumiu && aoSumiu(id); continue; }
       const t = d.criado && d.criado.toMillis ? d.criado.toMillis() : Date.now();
-      if (Date.now() - t > (CONVITE_S + 20) * 1000 || (d.na !== MARCA && d.na !== MARCA_TROCA) || typeof d.b !== 'string' || d.b === uid || d.v !== VERSAO_REDE) continue;
-      nomeDe(d.b).then(nome => aoConvite({id, de: d.b, nome, tipo: d.na === MARCA_TROCA ? 'troca' : 'luta', ate: Math.min(t, Date.now()) + CONVITE_S * 1000})); } },
+      if (Date.now() - t > (CONVITE_S + 20) * 1000 || (d.na !== MARCA && d.na !== MARCA_TROCA) || typeof d.b !== 'string' || d.b === uid) continue;
+      const tipo = d.na === MARCA_TROCA ? 'troca' : 'luta', n = nDe(d.v); if (tipo === 'troca' ? n !== 0 : !FORMATOS_ON.includes(n)) continue;
+      nomeDe(d.b).then(nome => aoConvite({id, de: d.b, nome, tipo, n, ate: Math.min(t, Date.now()) + CONVITE_S * 1000})); } },
       e => console.warn('[amigos] convites', e && e.code));
   }
   // aceita: vira o anfitrião daquela partida

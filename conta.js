@@ -1,7 +1,7 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=142';
+import CFG from './firebase-config.js?v=143';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
@@ -19,7 +19,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=142');
+await import('./jogo.js?v=143');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 

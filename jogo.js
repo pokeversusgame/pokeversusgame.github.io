@@ -127,7 +127,8 @@ function montarFormatos(){if(desafio){const x=desafio;$('formatos').innerHTML=`<
   $('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none'}
 function marcarTime(){for(const c of document.querySelectorAll('.carta')){const i=timeSel.indexOf(+c.dataset.dex);c.classList.toggle('sel',i>=0);
     let o=c.querySelector('.ord');if(formato>1&&i>=0){if(!o){o=document.createElement('div');o.className='ord';c.appendChild(o)}o.textContent=i+1}else if(o)o.remove()}
-  $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch"><img src="home_m/${timeSel[i]}.webp"><b>${i+1}</b></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
+  $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch" data-tira="${timeSel[i]}" title="Remove"><img src="home_m/${timeSel[i]}.webp"><b>${i+1}</b><i>×</i></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
+  for(const s of $('slots').querySelectorAll('[data-tira]'))s.onclick=()=>{const d=+s.dataset.tira;timeSel=timeSel.filter(x=>x!==d);marcarTime()};   // v143: tocar no ícone de baixo tira do time
   $('lutar').classList.toggle('desl',timeSel.length!==formato);localStorage.setItem(P.K_TIME,JSON.stringify(timeSel))}
 function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($('escTopo'));montarFormatos();
   $('grade').innerHTML=P.donos().sort((a,b)=>(P.fav(b)-P.fav(a))||a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">${P.fav(d)?'<b class="fav on mini">★</b>':''}
@@ -141,7 +142,8 @@ function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($
   if(!timeSel.length){const l=P.donos().filter(ok);if(l.length)timeSel=[l[0]]}
   escolha=null;if(timeSel.length)selecionar(timeSel[0],true);else marcarTime()}
 function selecionar(d,soMostrar){const e=ESPECIES[d];if(!soMostrar&&P.descansa(d)){T.aviso(e.nome.toUpperCase()+' IS RESTING AT THE POKÉ CENTER');return}
-  if(!soMostrar){if(formato===1)timeSel=[d];else{const i=timeSel.indexOf(d);if(i>=0&&escolha===d)timeSel.splice(i,1);else if(i<0&&timeSel.length<formato)timeSel.push(d)}}
+  // v143 (pedido dele 14/12): um toque põe, outro toque tira; time cheio avisa em vez de ignorar
+  if(!soMostrar){if(formato===1)timeSel=[d];else{const i=timeSel.indexOf(d);if(i>=0)timeSel.splice(i,1);else if(timeSel.length<formato)timeSel.push(d);else T.aviso('TEAM IS FULL · TAP ONE BELOW TO REMOVE IT')}}
   escolha=d;marcarTime();
   $('escolhido').innerHTML=`<img src="home/${d}.png">`;$('escNome').textContent=e.nome;
   const ev=P.temEvo(d)?' · '+P.resumoEvo(d).txt:'';
@@ -1215,7 +1217,7 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   const encerraRev=saiu=>{if(RV.fim&&!saiu)return;RV.fim=true;RV.saiu=RV.saiu||!!saiu;clearTimeout(RV.t);if(!saiu)try{R.canal.fechar()}catch(e){}pintaRev()};
   const comecaRev=id=>{if(RV.fim||RV.morto)return;if(!id)return encerraRev(false);RV.morto=true;clearTimeout(RV.t);T.aviso('REMATCH');lutaOnline({...R.con,partida:id,rival:R.rival})};
   const juntaRev=async()=>{if(!RV.eu||!RV.ele||RV.fim||RV.indo||R.papel!=='guest')return;RV.indo=true;pintaRev();let id='teste';
-    if(R.net&&!ami){try{id=await R.net.revanche(R.rival.uid,R.rival.nick,(globalThis.DC&&DC.nick)||'Trainer')}catch(e){console.warn('[online] revanche',e);T.aviso('COULD NOT START THE REMATCH');return encerraRev(false)}}
+    if(R.net&&!ami){try{id=await R.net.revanche(R.rival.uid,R.rival.nick,(globalThis.DC&&DC.nick)||'Trainer',R.con.time.length)}catch(e){console.warn('[online] revanche',e);T.aviso('COULD NOT START THE REMATCH');return encerraRev(false)}}
     if(RV.fim)return;R.canal.enviar({k:'revId',id});comecaRev(id)};
   RV.t=setTimeout(()=>encerraRev(false),120000);
   R.canal.aoReceber(m=>{if(RV.morto)return;if(m.k==='sai')encerraRev(true);else if(m.k==='rev'){RV.ele=true;pintaRev();juntaRev()}

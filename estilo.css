@@ -715,3 +715,36 @@ body.toque .amLin .btn.mini{padding:9px 14px!important;font-size:14px}body.toque
 body.toque .corpo.troca{gap:12px}body.toque .trcEsq{padding:16px 18px;gap:8px}body.toque .trcDir{padding:14px}body.toque .trcSlot{min-height:130px;padding:8px}body.toque .trcSlot img{width:70px;height:70px}
 body.toque .trcBts .btn{padding:10px 12px;font-size:16px}body.toque .trcFeito img{width:90px;height:90px}body.toque .trcFeito .h{font-size:24px}
 body.empe .corpo.troca{grid-template-columns:1fr;overflow-y:auto;align-content:start}body.empe .trcDir{max-height:60vh}
+/* v143 online: formato e time na própria tela; amigos em blocos; arena: tocar no slot tira */
+.slots .sl.ch{cursor:pointer}.slots .sl i{position:absolute;right:3px;top:1px;font:800 normal 13px var(--h);color:#fff;opacity:.75;text-shadow:0 1px 2px #000}.slots .sl.ch:hover i{opacity:1;color:var(--coral)}
+.oEsq{gap:12px;min-height:0}.oCab{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}.oCab .oTit{font-size:44px;margin:2px 0 0}.oCab .oRat{margin-top:0}.oCab .oPts{font-size:48px}
+.oLinha{display:flex;align-items:center;gap:14px}.oLinha>.sub{width:120px;flex:none}
+.oFmt{display:flex;gap:8px}.oFmt div{padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.07);font:800 italic 18px var(--h);cursor:pointer}.oFmt div.on{background:var(--volt);color:#141a05}
+.oSlots{display:flex;gap:8px;flex:1;min-width:0}
+.oSl{position:relative;flex:1;max-width:120px;height:96px;border-radius:14px;background:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px;cursor:pointer;overflow:hidden}
+.oSl>img:first-child{width:72px;height:66px;object-fit:contain;image-rendering:pixelated}.oSl span{font:800 italic 13px var(--h);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.oSl .hIt{width:22px;height:22px;top:4px;left:4px;right:auto}.oSl i{position:absolute;top:2px;right:6px;font-style:normal;font-weight:800;font-size:16px;opacity:.8}.oSl:hover{filter:brightness(1.12)}.oSl:hover i{opacity:1;color:var(--coral)}
+.oSl.vazio{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.25);cursor:default;justify-content:center}.oSl.vazio b{color:var(--mut)}
+.oEscolha{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.oEscolha .busca{margin:0;max-width:320px}
+.oGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;overflow-y:auto;flex:1;min-height:120px;align-content:start}
+.oP{position:relative;border-radius:12px;background:rgba(255,255,255,.05);padding:4px;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center}
+.oP img{width:56px;height:56px;object-fit:contain}.oP span{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.oP.sel{outline:2px solid var(--volt);background:rgba(200,255,60,.12)}.oP b{position:absolute;top:3px;left:5px;background:var(--volt);color:#141a05;border-radius:999px;font-size:11px;min-width:18px;line-height:18px}
+#oAcao{margin-top:0;padding-top:4px}
+.oAbas{display:flex;gap:6px;margin-bottom:14px}.oAbas div{flex:1;text-align:center;padding:9px 10px;border-radius:999px;background:rgba(255,255,255,.06);font:800 italic 16px var(--h);text-transform:uppercase;cursor:pointer}.oAbas div.on{background:rgba(255,255,255,.18)}
+.oAm{gap:10px;margin-top:0}.oAm>.sub{margin-top:6px}
+.amMeu{border-radius:14px;background:rgba(255,255,255,.05);padding:12px 14px;display:flex;flex-direction:column;gap:2px}.amMeu b{font:800 italic 26px var(--h);color:var(--volt)}.amMeu .mut{font-size:12px}
+.amLista{gap:8px;max-height:none}
+.amCard{border-radius:14px;background:rgba(255,255,255,.05);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.amTopo{display:flex;align-items:center;gap:10px}.amAv{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:800}
+.amNm{flex:1;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amTira{font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;padding:4px 2px}.amTira:hover{color:var(--coral)}
+.amBts{display:flex;gap:8px}.amBts .btn{flex:1;text-align:center}
+.amVazio{font-size:13px}
+body.toque .oCab .oTit{font-size:28px}body.toque .oCab .oPts{font-size:32px}body.toque .oLinha>.sub{width:90px}body.toque .oFmt div{padding:7px 14px;font-size:15px}
+body.toque .oSl{height:78px}body.toque .oSl>img:first-child{width:56px;height:52px}body.toque .oSl span{font-size:11px}body.toque .oGrade{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}body.toque .oP img{width:46px;height:46px}
+body.toque .amBts .btn{padding:10px 12px!important;font-size:14px}body.toque .amTira{padding:8px 4px}
+body.empe .oLinha{flex-direction:column;align-items:stretch;gap:6px}body.empe .oLinha>.sub{width:auto}body.empe .oGrade{max-height:46vh}body.empe .oSlots{flex-wrap:wrap}body.empe .oSlots.n6 .oSl{flex:0 0 calc(33.33% - 6px);max-width:none}
+.oDir [hidden]{display:none!important}
+body.empe .oEsq,body.empe .oDir{height:auto;min-height:max-content}body.empe .oEscolha{flex:none}body.empe .oGrade{flex:none;height:42vh;min-height:0;max-height:none}
+body.empe .corpo.online{display:flex;flex-direction:column;gap:12px;overflow-y:auto}body.empe .corpo.online>.glass{flex:none}

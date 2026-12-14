@@ -65,13 +65,18 @@ export const poolInicial = () => Object.keys(ESPECIES).map(Number).filter(d => !
 export function escolherIniciais(lista) {
   const ok = new Set(poolInicial()), l = [...new Set(lista.map(Number))].filter(d => ok.has(d));
   if (l.length !== N_INICIAIS) return `PICK ${N_INICIAIS} POKÉMON`;
-  for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); salvar(); return null;
+  for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); prog.online = {n: 3, time: l.slice(0, 3)}; salvar(); return null;
 }
 prog.liga ??= {venc: []}; if (!Array.isArray(prog.liga.venc)) prog.liga.venc = []; prog.liga.venc = prog.liga.venc.filter((id, i, l) => LIGA.some(x => x.id === id) && l.indexOf(id) === i);   // v137 liga
 // v140 amigos (pedido dele 14/12): a lista fica no save (vai para a nuvem com ele); cada amigo = {uid, h} (h = nome de treinador)
 const UID_OK = /^[A-Za-z0-9]{10,40}$/, H_OK = /^[a-z0-9_]{3,14}$/;
 if (!Array.isArray(prog.amigos)) prog.amigos = [];
 prog.amigos = prog.amigos.filter((a, i, l) => a && UID_OK.test(a.uid) && H_OK.test(a.h) && l.findIndex(b => b && b.uid === a.uid) === i).slice(0, 50).map(a => ({uid: a.uid, h: a.h}));
+// v143 time do online separado do da Arena (pedido dele 14/12: escolher o time e o formato na própria tela online); vai no save, então segue para a nuvem
+if (!prog.online || typeof prog.online !== 'object') { const t = JSON.parse(localStorage.getItem(K_TIME) || '[]').map(Number).filter(d => prog.poke && prog.poke[d]);   // começa igual ao online antigo: o time da Arena completado até 3
+  prog.online = {n: 3, time: [...t, ...Object.keys(prog.poke || {}).map(Number).filter(d => !t.includes(d))].slice(0, 3)}; }
+if (![1, 3, 6].includes(prog.online.n)) prog.online.n = 3;
+prog.online.time = (Array.isArray(prog.online.time) ? prog.online.time : []).map(Number).filter((d, i, l) => ESPECIES[d] && l.indexOf(d) === i).slice(0, 6);
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
@@ -377,6 +382,13 @@ export const ehAmigo = uid => prog.amigos.some(a => a.uid === uid);
 export function addAmigo(uid, h) { if (!UID_OK.test(uid) || !H_OK.test(h)) return 'INVALID'; if (ehAmigo(uid)) return 'ALREADY YOUR FRIEND';
   if (prog.amigos.length >= AMIGOS_MAX) return 'FRIEND LIST IS FULL'; prog.amigos.push({uid, h}); salvar(); return null; }
 export function tirarAmigo(uid) { prog.amigos = prog.amigos.filter(a => a.uid !== uid); salvar(); }
+// ---------- v143 time e formato do online ----------
+export const formatoOnline = () => prog.online.n;
+export const timeOnlineSalvo = () => prog.online.time.filter(tem).slice(0, prog.online.n);
+export function salvarOnline(n, time) { if ([1, 3, 6].includes(n)) prog.online.n = n; prog.online.time = [...new Set(time.map(Number))].filter(tem).slice(0, 6); salvar(); }
+// time pronto para um formato: o salvo primeiro, completa com os outros (para aceitar convite de outro tamanho)
+export function timeCompleto(n) { const t = prog.online.time.filter(tem); return [...t, ...donos().filter(d => !t.includes(d))].slice(0, n); }
+
 // ---------- v142 TROCA ao vivo entre amigos (decisão dele 14/12: os dois conectados ao mesmo tempo) ----------
 // pode oferecer: tem, não está descansando, não está no time salvo, sem evolução na fila, e sobra pelo menos 1 Pokémon
 export function motivoTroca(d) { d = +d; if (!tem(d)) return 'NOT YOURS';
