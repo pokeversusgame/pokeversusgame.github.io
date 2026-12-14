@@ -1171,7 +1171,7 @@ function verTemporada(){const r=P.temporada();if(r){salvar();T.aviso(`SEASON ${r
 const PRESENTES={'3889e04f87970ba4327266df9929aaf31235bd3d155623ca8e40a3b29e35b3c4':{dex:[150],txt:'MEWTWO JOINED YOUR COLLECTION'}};
 // v128 (pedido dele: o link não chegava ao app instalado): presente ligado à conta, entregue sozinho na primeira abertura com ela, uma vez. Só a impressão do e-mail fica aqui.
 // presentes por conta (só a conta dele): cada um entra uma vez, marcado em prog.presentes. v131: 10 mil moedas e 10 mil TP a pedido dele (14/12)
-const PRESENTES_CONTA={'d5be9f217ec2a273e6dff6b5d4e211e1bb1ecd5b3ce58cf3d05fcbafa1b8669d':[{id:'conta-mewtwo-1',dex:[150],txt:'MEWTWO JOINED YOUR COLLECTION'},{id:'conta-moedas-1',moedas:10000,tp:10000,txt:'+10,000 COINS AND +10,000 TP'}]};
+const PRESENTES_CONTA={};   /* v135: presente da v131 entregue (confirmado 14/12); a lista fica vazia para o próximo */
 function presenteConta(){const l=globalThis.DC&&DC.logado&&PRESENTES_CONTA[DC.contaHash];if(!l)return;prog.presentes=prog.presentes||[];let novo=0;
   for(const g of l){if(prog.presentes.includes(g.id))continue;for(const d of g.dex||[])P.ganhar(d);if(g.moedas)prog.moedas+=g.moedas;if(g.tp)prog.tp+=g.tp;prog.presentes.push(g.id);novo++;T.aviso(g.txt)}
   if(!novo)return;salvar();const m=document.getElementById('meta');if(m&&m.classList.contains('on'))T.abrir('casa')}
