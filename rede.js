@@ -328,9 +328,8 @@ export function online() {
       e => console.warn('[amigos] convites', e && e.code));
   }
   // aceita: vira o anfitrião daquela partida
-  async function aceitar(id) { const r = await anfitriao(id);
-    F.updateDoc(dPart(id), {estado: 'jogando', inicio: F.serverTimestamp(), dur: 900}).catch(() => {});   // tira da lista de convites abertos
-    return {...r, amistosa: true}; }
+  // a partida amistosa nunca passa a 'jogando': esse estado é o que o ranking exige para cobrar/pagar pontos (regras do Firestore)
+  async function aceitar(id) { const r = await anfitriao(id); return {...r, amistosa: true}; }
   return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar,
     cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }

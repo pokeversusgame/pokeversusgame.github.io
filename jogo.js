@@ -1215,7 +1215,7 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   const encerraRev=saiu=>{if(RV.fim&&!saiu)return;RV.fim=true;RV.saiu=RV.saiu||!!saiu;clearTimeout(RV.t);if(!saiu)try{R.canal.fechar()}catch(e){}pintaRev()};
   const comecaRev=id=>{if(RV.fim||RV.morto)return;if(!id)return encerraRev(false);RV.morto=true;clearTimeout(RV.t);T.aviso('REMATCH');lutaOnline({...R.con,partida:id,rival:R.rival})};
   const juntaRev=async()=>{if(!RV.eu||!RV.ele||RV.fim||RV.indo||R.papel!=='guest')return;RV.indo=true;pintaRev();let id='teste';
-    if(R.net){try{id=await R.net.revanche(R.rival.uid,R.rival.nick,(globalThis.DC&&DC.nick)||'Trainer')}catch(e){console.warn('[online] revanche',e);T.aviso('COULD NOT START THE REMATCH');return encerraRev(false)}}
+    if(R.net&&!ami){try{id=await R.net.revanche(R.rival.uid,R.rival.nick,(globalThis.DC&&DC.nick)||'Trainer')}catch(e){console.warn('[online] revanche',e);T.aviso('COULD NOT START THE REMATCH');return encerraRev(false)}}
     if(RV.fim)return;R.canal.enviar({k:'revId',id});comecaRev(id)};
   RV.t=setTimeout(()=>encerraRev(false),120000);
   R.canal.aoReceber(m=>{if(RV.morto)return;if(m.k==='sai')encerraRev(true);else if(m.k==='rev'){RV.ele=true;pintaRev();juntaRev()}

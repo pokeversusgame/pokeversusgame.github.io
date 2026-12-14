@@ -304,15 +304,17 @@ function ouvirConvites() {
 }
 function mostrarConvite(net, cv) {
   const m = $('modalMeta');
-  if (recusados.has(cv.de) || convAberto || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('fixo')) return;
+  // nunca durante a busca ranqueada, no meio de uma luta ou por cima de outra janela aberta
+  if (recusados.has(cv.de) || convAberto || buscaOn || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('on')) return;
   const amigo = P.ehAmigo(cv.de), time = timeOnline();
   const x = convAberto = {id: cv.id, indo: false};
   x.fecha = modal(`<div class="h tit">Friendly battle</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> WANTS TO BATTLE YOU${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
     ${time.length < 3 ? '<div class="mut">You need 3 Pokémon to play online.</div>' : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
     mm => { const f = mm.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Decline'; f.onclick = () => { clearInterval(t); recusados.add(cv.de); if (convAberto === x) convAberto = null; x.fecha(); }; }, true);
   const t = setInterval(() => { const e = $('amSeg'), r = Math.ceil((cv.ate - Date.now()) / 1000); if (e) e.textContent = Math.max(0, r);
-    if (r <= 0 && !x.indo) { clearInterval(t); if (convAberto === x) convAberto = null; x.fecha(); } }, 500);
+    if ((r <= 0 || !$('meta').classList.contains('on')) && !x.indo) { clearInterval(t); if (convAberto === x) convAberto = null; x.fecha(); } }, 500);
   if ($('amAceita')) $('amAceita').onclick = async () => { if (x.indo) return; x.indo = true; clearInterval(t);
+    if (buscaOn) { buscaOn.cancelar(); buscaOn = null; }
     if (!amigo && /^[a-z0-9_]{3,14}$/.test(cv.nome)) P.addAmigo(cv.de, cv.nome);
     $('amAceita').classList.add('desl'); $('amAceita').textContent = 'Connecting…';
     try { const con = await net.aceitar(cv.id); convAberto = null; x.fecha(); J.lutaOnline({...con, net, time, builds: time.map(P.build)}); }
