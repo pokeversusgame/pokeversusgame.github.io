@@ -9,13 +9,13 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 114;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 115;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
 // ---------- codificação do estado ----------
 // campos do lutador que nunca mudam na luta (os dois aparelhos já montam iguais)
-const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'idx', 'item']);   // nome/tipos/st/vel mudam na Mega: vão no estado
+const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'movEsp', 'idx', 'item']);   // nome/tipos/st/vel mudam na Mega: vão no estado
 const arred = v => Number.isFinite(v) ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100) : (v > 0 ? 1e9 : v < 0 ? -1e9 : 0);
 
 export function emissor(L) {

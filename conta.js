@@ -1,7 +1,7 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=127';
+import CFG from './firebase-config.js?v=128';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
@@ -17,7 +17,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=127');
+await import('./jogo.js?v=128');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -96,6 +96,8 @@ async function ligarNuvem() {
     if (h) { DC.handle = DC.nick = h; localStorage.setItem(kHandle(uid), h); localStorage.setItem(kNick(uid), h); }
     else { DC.handle = ''; localStorage.removeItem(kHandle(uid)); const novo = sessionStorage.getItem('dawnclash.handleNovo');
       if (novo) { sessionStorage.removeItem('dawnclash.handleNovo'); await DC.escolherHandle(novo); } }
+    // v128: impressão (SHA-256 com sal) do e-mail da conta, para presentes ligados à conta; o e-mail em si não fica guardado
+    try { DC.contaHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pv1:' + String(u.email || '').trim().toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { DC.contaHash = ''; }
     DC.logado = true; redesenhar(); conferir(); P.aoSalvar(agendar); if (!nuvem || (local.salvoEm || 0) > (nuvem.salvoEm || 0)) { sujo = true; enviar(); }
   }
 }

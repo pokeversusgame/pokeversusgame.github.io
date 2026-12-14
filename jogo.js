@@ -298,6 +298,10 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'pedraRacha':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r*.6,t:0,d:.6});vis.tremor=.15;break;
   case 'pedraQuebra':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r,t:0,d:.9});TR.lascas(e.x,e.y,e.alto?14:7,1.1,e.alto?50:12);TR.poeira(e.x,e.y,e.r*1.6,8,1.6);vis.tremor=e.alto?.45:.25;break;
   case 'evento':vis.banner={txt:e.nome,t:0};break;
+  case 'teleporte':{const f=e.f;for(const [x,y] of [[e.x0,e.y0],[e.x,e.y]])vis.fx.push({k:'choque',x,y:y-f.raio*.6,ta:'PSYCHIC',tb:'PSYCHIC',forte:false,t:0,d:.35,seed:Math.random()*1e4});
+    const R=f._rastro||(f._rastro=[]);R.length=0;R.push({x:e.x0,y:e.y0-f.z,t:L.t-.02},{x:(e.x0*2+e.x)/3,y:(e.y0*2+e.y)/3-f.z,t:L.t-.01},{x:(e.x0+e.x*2)/3,y:(e.y0+e.y*2)/3-f.z,t:L.t});som('anim/se/PRSFX- Psycho Cut.wav',.35,1.5);break}   /* v128 teleporte */
+  case 'fase':fumaca(e.x,e.y,e.f.raio,'#2A1640');som('anim/se/PRSFX- Phantom Force2.wav',.4,1.2);if(!e.f.lado)vis.nums.push({x:e.x,y:e.y-60,t:0,txt:'PHASE!',cor:'#C9A8FF',peq:1});break;
+  case 'faseSai':fumaca(e.x,e.y,e.f.raio*.7,'#2A1640');break;
   case 'mergulha':case 'emerge':vis.fx.push({k:'choque',x:e.x,y:e.y-6,ta:'WATER',tb:'WATER',forte:false,t:0,d:.4,seed:Math.random()*1e4});som('anim/se/PRSFX- Muddy Water.wav',.3);if(e.tipo==='mergulha')vis.nums.push({x:e.x,y:e.y-60,t:0,txt:'DIVE!',cor:'#7FD6FF',peq:1});break;
   case 'zonaAviso':if(!e.f._za||L.t-e.f._za>1){e.f._za=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:e.txt,cor:e.cor||'#D0D0D0',peq:1})}break;
   case 'afunda':{const lv=e.fl==='lava';vis.fx.push({k:'choque',x:e.x,y:e.y-6,ta:lv?'FIRE':'WATER',tb:lv?'FIRE':'WATER',forte:false,t:0,d:.45,seed:Math.random()*1e4});som(lv?'anim/se/PRSFX- Bubble.wav':'anim/se/PRSFX- Muddy Water.wav',.35);vis.nums.push({x:e.x,y:e.y-60,t:0,txt:lv?'SINKING!':'SPLASH!',cor:lv?'#FF8A1E':'#7FD6FF',peq:1});break}
@@ -553,6 +557,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=.4&&!m.trocou){m.trocou=true;trocaForma(f)}   // 13/12 v113 Mega: fica branco, troca a forma no clarão e a cor volta
     if(p>=1)f._mega=null;else{const a=p<.4?p/.4:p<.45?1:Math.max(0,1-(p-.45)/.3);if(a>.02){tinta=`rgba(255,255,255,${a.toFixed(3)})`;if(p<.4&&Math.floor(L.t*30)%2)jx+=Math.sin(L.t*70)*2}}}
+  if(f.fase>0){alfa*=.42;tinta='rgba(60,20,100,.55)'}   /* v128 fase: fantasma intangível */
   if(f.cava&&f.cava.modo==='sombra')tinta=`rgba(40,10,70,${(f.cava.fase===0?Math.min(1,f.cava.t/.2):Math.max(0,1-f.cava.t/.2))*.85})`;
   if(f.furia&&!tinta)tinta=`rgba(255,40,40,${(.25+.2*Math.sin(L.t*18)).toFixed(3)})`;   /* fúria: pulsa vermelho */
   if(f.cond==='frz')tinta='rgba(150,230,255,.55)';else if(f.cond==='par'&&Math.floor(L.t*8)%3===0)tinta='rgba(255,230,60,.45)';
@@ -898,7 +903,7 @@ function montarHud(){for(const f of L.f){const e=ESPECIES[f.dex];
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
    <div style="display:flex;gap:12px;font-size:12px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#FF8A6E"></span>
-   ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●●</span><span style="color:var(--volt)" id="pulo0">'+{voa:'FLY',pula:'JUMP',pesado:'HEAVY'}[f.mob]+' · SPACE</span>'}</div></div>`}
+   ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●●</span><span style="color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
   _hud.clear();const eu=L.f[0];$('golpesEu').innerHTML=eu.golpes.map((g,i)=>`<div class="gbt" id="g${i}" style="--c:${COR_TIPO[g.t]}"><span class="k">${i+1}·${'HJKL'[i]}</span>${g.nome}<small id="gc${i}"></small><div class="cd" id="gcd${i}"></div></div>`).join('');ligarGolpes(apertaToque);$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden';$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden'}
 // HUD (12/12): só escreve no DOM o que mudou. Reescrever texto/estilo a cada quadro custava recálculo de layout no iPhone.
 const _hud=new Map();function hudTx(id,v){const k='t'+id;if(_hud.get(k)===v)return;_hud.set(k,v);const el=$(id);if(el)el.textContent=v}
@@ -911,8 +916,8 @@ function atualizarHud(){if(L&&sprTimes[0])for(let l=0;l<2;l++){const f=L.f[l],a=
   const eu=L.f[0],luta=!!(eu.feixe&&eu.feixe.luta);eu.golpes.forEach((g,i)=>{const cd=eu.cd[i];hudSt('gcd'+i,'height',(cd>0&&!luta?Math.round(cd/eu.cdTot[i]*100):0)+'%');
     const bloq=eu.item==='assaultvest'&&g.cat==='S';hudTx('gc'+i,luta?'TAP!':bloq?'VEST':cd>0?cd.toFixed(1)+'s':g.cat==='S'?'STATUS':'POW '+g.pw);hudCl('g'+i,'pronto',cd<=0&&!bloq);hudCl('g'+i,'mash',luta)});
   hudCl('golpesEu','mash',luta);
-  hudTx('esq0',(TQ()?'DODGE ':'SHIFT DODGE ')+'●'.repeat(eu.esqCargas)+'○'.repeat(2-eu.esqCargas));{const dg=L.podeCavar&&L.podeCavar(eu),dv=dg||eu.fluido==='agua'&&eu.tipos.includes('WATER'),tx=(dg?'DIG':dv?'DIVE':{voa:'FLY',pula:'JUMP',pesado:'HEAVY'}[eu.mob])+(TQ()?'':' · SPACE');hudTx('pulo0',tx);hudTx('tqPulo',dg?'DIG':dv?'DIVE':{voa:'FLY',pula:'JUMP',pesado:'HEAVY'}[eu.mob]);   // v93: o botão de toque diz o que faz (FLY/DIVE)
-hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||(eu.mob==='pesado'&&!dv)?.4:1))}
+  hudTx('esq0',(TQ()?'DODGE ':'SHIFT DODGE ')+'●'.repeat(eu.esqCargas)+'○'.repeat(2-eu.esqCargas));{const dg=L.podeCavar&&L.podeCavar(eu),dv=dg||eu.fluido==='agua'&&eu.tipos.includes('WATER'),tx=(dg?'DIG':dv?'DIVE':rotuloMov(eu))+(TQ()?'':' · SPACE');hudTx('pulo0',tx);hudTx('tqPulo',dg?'DIG':dv?'DIVE':rotuloMov(eu));   // v93: o botão de toque diz o que faz (FLY/DIVE)
+hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||eu.fase>0||(eu.mob==='pesado'&&!dv)?.4:1))}
   for(const t of L.times)for(const f of t)if(f.forma){if(sprForma[f.forma]===undefined){sprForma[f.forma]=null;carregarSprite(f.forma).then(sp=>{sprForma[f.forma]=sp}).catch(()=>{})}   // forma que não estava pré-carregada
     else if(sprForma[f.forma]&&sprTimes[f.lado][f.idx]!==sprForma[f.forma])trocaForma(f)}
   for(const l of [0,1]){const u=L.espUsado[l],v=L.energia[l];hudSt('en'+l,'width',(u?100:Math.round(v))+'%');hudCl('en'+l,'cheia',!u&&v>=100);hudCl('en'+l,'usado',u)}
@@ -1099,11 +1104,17 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
       setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else{mostra(r);RV.lib=true;pintaRev()}}).catch(()=>{mostra(0,'RATING NOT UPDATED');encerraRev(false)})}
 
 // v102: abre na tela de abertura; o jogo só começa depois do login e do nome de treinador
-function comecar(){if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa');setTimeout(verTemporada,1200)}}
+function rotuloMov(f){return f.movEsp==='tele'?'TELEPORT':f.movEsp==='fase'?'PHASE':{voa:'FLY',pula:'JUMP',pesado:'HEAVY'}[f.mob]}   // v128 movimento próprio
+function comecar(){if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa');(globalThis.DC&&DC.conferido?DC.conferido:Promise.resolve()).then(()=>setTimeout(verTemporada,1200))}}   // v128: só depois da conferência da nuvem
 // v126: virada do mês paga o prêmio da temporada (maior faixa da Arena no mês)
 function verTemporada(){const r=P.temporada();if(r){salvar();T.aviso(`SEASON ${r.mes} ENDED · ${r.faixa} · +${r.moedas} COINS`,true)}}
 // v119 (pedido dele: "na minha conta coloque um Mewtwo"): presente por link ?presente=CÓDIGO. Aqui só fica o hash do código; vale uma vez por conta logada.
 const PRESENTES={'3889e04f87970ba4327266df9929aaf31235bd3d155623ca8e40a3b29e35b3c4':{dex:[150],txt:'MEWTWO JOINED YOUR COLLECTION'}};
+// v128 (pedido dele: o link não chegava ao app instalado): presente ligado à conta, entregue sozinho na primeira abertura com ela, uma vez. Só a impressão do e-mail fica aqui.
+const PRESENTES_CONTA={'d5be9f217ec2a273e6dff6b5d4e211e1bb1ecd5b3ce58cf3d05fcbafa1b8669d':{id:'conta-mewtwo-1',dex:[150],txt:'MEWTWO JOINED YOUR COLLECTION'}};
+function presenteConta(){const g=globalThis.DC&&DC.logado&&PRESENTES_CONTA[DC.contaHash];if(!g)return;prog.presentes=prog.presentes||[];if(prog.presentes.includes(g.id))return;
+  for(const d of g.dex)P.ganhar(d);prog.presentes.push(g.id);salvar();T.aviso(g.txt);const m=document.getElementById('meta');if(m&&m.classList.contains('on'))T.abrir('casa')}
+if(globalThis.DC&&DC.conferido)DC.conferido.then(()=>setTimeout(()=>{try{presenteConta()}catch(e){console.warn('[presente]',e)}},800));
 {const cod=new URLSearchParams(location.search).get('presente');if(cod&&globalThis.DC)DC.conferido.then(async()=>{try{
   const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cod.trim().toUpperCase())))].map(b=>b.toString(16).padStart(2,'0')).join(''),g=PRESENTES[h],id=h.slice(0,12);
   if(!g){T.aviso('INVALID GIFT CODE');return}if(!DC.logado){T.aviso('SIGN IN, THEN OPEN THE GIFT LINK AGAIN');return}
@@ -1113,7 +1124,7 @@ const PRESENTES={'3889e04f87970ba4327266df9929aaf31235bd3d155623ca8e40a3b29e35b3
 T.ligar({comecar});
 T.abertura();
 // para testes automáticos
-window.__arena={get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,camadas:{AG,EF,AN},P,T,RD};
+window.__arena={get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,camadas:{AG,EF,AN},P,T,RD,presenteConta};
 T.ligar({lutaOnline});
 // teste local do online: duas abas com ?teste=host / ?teste=guest e a mesma ?sala= (sem fila nem pontos)
 {const q=new URLSearchParams(location.search),pp=q.get('teste');if(pp==='host'||pp==='guest'){const time=T.timeOnline();
