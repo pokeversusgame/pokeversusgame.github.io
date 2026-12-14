@@ -303,6 +303,11 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'fase':fumaca(e.x,e.y,e.f.raio,'#2A1640');som('anim/se/PRSFX- Phantom Force2.wav',.4,1.2);if(!e.f.lado)vis.nums.push({x:e.x,y:e.y-60,t:0,txt:'PHASE!',cor:'#C9A8FF',peq:1});break;
   case 'faseSai':fumaca(e.x,e.y,e.f.raio*.7,'#2A1640');break;
   case 'mergulha':case 'emerge':vis.fx.push({k:'choque',x:e.x,y:e.y-6,ta:'WATER',tb:'WATER',forte:false,t:0,d:.4,seed:Math.random()*1e4});som('anim/se/PRSFX- Muddy Water.wav',.3);if(e.tipo==='mergulha')vis.nums.push({x:e.x,y:e.y-60,t:0,txt:'DIVE!',cor:'#7FD6FF',peq:1});break;
+  case 'solo':{const T={derrete:['MELTED','#FFB070','PRSFX- Bubble.wav'],seca:['EVAPORATED','#FFD0A0','PRSFX- Bubble.wav'],congela:['FROZEN!','#BFEFFF','PRSFX- Ice Shard.wav'],choque:['SHOCK!','#FFE14A','PRSFX- Spark1.wav']}[e.ev];
+    if(e.ev==='nasce'){const t=e.k==='gelo'?'ICE':'WATER';vis.fx.push({k:'choque',x:e.x,y:e.y,ta:t,tb:t,forte:false,t:0,d:.3,seed:Math.random()*1e4})}
+    else if(T){vis.nums.push({x:e.x,y:e.y-34,t:0,txt:T[0],cor:T[1],peq:1});som('anim/se/'+T[2],.3);if(e.ev==='choque')vis.fx.push({k:'choque',x:e.x,y:e.y,ta:'ELECTRIC',tb:'ELECTRIC',forte:true,t:0,d:.45,seed:Math.random()*1e4})}break}
+  case 'entulho':TR.lascas(e.x,e.y,6,.9);TR.poeira(e.x,e.y,e.r*1.4,5,1.1);som('anim/se/PRSFX- Rock Blast.wav',.22);break;
+  case 'pedraQuebra':TR.lascas(e.x,e.y,7,1);TR.poeira(e.x,e.y,30,5,1.2);break;
   case 'zonaAviso':if(!e.f._za||L.t-e.f._za>1){e.f._za=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:e.txt,cor:e.cor||'#D0D0D0',peq:1})}break;
   case 'afunda':{const lv=e.fl==='lava';vis.fx.push({k:'choque',x:e.x,y:e.y-6,ta:lv?'FIRE':'WATER',tb:lv?'FIRE':'WATER',forte:false,t:0,d:.45,seed:Math.random()*1e4});som(lv?'anim/se/PRSFX- Bubble.wav':'anim/se/PRSFX- Muddy Water.wav',.35);vis.nums.push({x:e.x,y:e.y-60,t:0,txt:lv?'SINKING!':'SPLASH!',cor:lv?'#FF8A1E':'#7FD6FF',peq:1});break}
   case 'lavaCai':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.R,t:0,d:.8});TR.racha(e.x,e.y,e.R*1.4);TR.poeira(e.x,e.y,e.R,5,1.4);vis.fx.push({k:'choque',x:e.x,y:e.y-10,ta:'FIRE',tb:'FIRE',forte:true,t:0,d:.7,seed:Math.random()*1e4});vis.tremor=.45;marcaChao(e.x,e.y,{t:'FIRE',pw:100});som('anim/se/PRSFX- Heat Crash.wav',.5);break;
@@ -331,7 +336,8 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'trocaEspera':if(!vis._te||L.t-vis._te>.8){vis._te=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:`SWITCH READY IN ${Math.ceil(e.resta)}s`,cor:'#D0D0D0',peq:1})}break;
   case 'fim':break;
 }}}
-function marcaChao(x,y,g){const tipo=['ROCK','GROUND','FIGHTING','STEEL'].includes(g.t)?'cratera':g.t==='FIRE'?'queimado':g.t==='WATER'?'molhado':g.t==='ELECTRIC'?'chamuscado':g.t==='ICE'?'gelo':g.t==='POISON'?'veneno':'racha';
+function marcaChao(x,y,g){if(g.t==='ICE'||g.t==='WATER')return;   // v130: gelo e água agora deixam marca de verdade (L.solo)
+  const tipo=['ROCK','GROUND','FIGHTING','STEEL'].includes(g.t)?'cratera':g.t==='FIRE'?'queimado':g.t==='WATER'?'molhado':g.t==='ELECTRIC'?'chamuscado':g.t==='ICE'?'gelo':g.t==='POISON'?'veneno':'racha';
   if(vis.marcasChao.some(m=>Math.hypot(m.x-x,m.y-y)<40*1.5))return;vis.marcasChao.push({x,y,tipo,r:(g.pw>=80?26:18)*1.5,seed:Math.random()*1e4,t:0});if(vis.marcasChao.length>60)vis.marcasChao.shift()}
 
 // ---------- desenho ----------
@@ -444,6 +450,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   for(const m of vis.marcasChao)marca(m);
   if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);
   TR.desenharChao(c);
+  soloDesenho();
   pedras();
   for(const m of L.marcas)marcaPedra(m);
   if(L.pocas)for(const p of L.pocas)pocaLava(p);
@@ -716,6 +723,38 @@ function pedras(){for(const p of L.pedras){
   if(p.estado===1){c.save();c.strokeStyle='rgba(40,18,10,.85)';c.lineWidth=2.5;c.beginPath();let x=p.x-p.r*.5,y=p.y-p.r*.6;c.moveTo(x,y);
     for(let i=0;i<4;i++){x+=p.r*.28;y+=((i%2)?-1:1)*p.r*.25+p.r*.12;c.lineTo(x,y)}c.moveTo(p.x,p.y-p.r*.3);c.lineTo(p.x-p.r*.3,p.y+p.r*.3);c.stroke();c.restore()}
   if(p.estado===2&&!p.nova){const im=remendo(p);if(im)c.drawImage(im,p.x-im.width/2,p.y-im.height/2)}}}
+// v130: marcas de golpe no chão (L.solo) em pixel art de 3 px com contorno, cada uma desenhada uma vez e guardada
+const SOLO_PAL={gelo:{o:[43,95,134],b:[168,221,245],l:[216,244,255],w:[255,255,255],d:[111,174,214]},agua:{o:[24,66,104],b:[52,132,196],l:[112,184,236],w:[214,240,255],d:[36,100,160]}};
+const SOLO_IMG=new Map();
+function soloImg(s,q){const key=s.id+s.k+s.r+':'+q;let cv=SOLO_IMG.get(key);if(cv)return cv;if(SOLO_IMG.size>90)SOLO_IMG.clear();
+  const P=3,r=s.r/P,E=.7,w=Math.ceil(r*2.6+8),h=Math.ceil(r*2.6*E+8),cx=w/2,cy=h/2,pal=SOLO_PAL[s.k]||SOLO_PAL.agua,gelo=s.k==='gelo';
+  let sd=(s.id*7919+13)%233280;const rn=()=>(sd=(sd*9301+49297)%233280)/233280;
+  const bl=[[0,0,.82]];for(let i=0;i<8;i++){const a=i*.785+rn()*.6,d=r*(.38+rn()*.3);bl.push([Math.cos(a)*d,Math.sin(a)*d*E,.3+rn()*.22])}
+  const ru=(x,y)=>{const v=Math.sin(x*12.9898+y*78.233+s.id*3.7)*43758.5453;return v-Math.floor(v)};
+  const den=(x,y,m)=>bl.some(([bx,by,br])=>((x-cx-bx)/(r*br*m))**2+((y-cy-by)/(r*br*m*E))**2<1);
+  cv=document.createElement('canvas');cv.width=w;cv.height=h;const k=cv.getContext('2d'),im=k.createImageData(w,h),p=im.data;
+  const pin=(x,y,c)=>{const i=(y*w+x)*4;p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];p[i+3]=255};
+  const dentro=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&p[(y*w+x)*4+3]===255;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(den(x+.5,y+.5,1+(ru(x,y)-.5)*.16))pin(x,y,pal.b);
+  // miolo: gelo mais claro no alto, água mais funda no meio
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!dentro(x,y))continue;const fx=(x-cx)/r,fy=(y-cy)/(r*E);
+    if(gelo){if(fx+fy<-.35&&ru(x+7,y)>.12)pin(x,y,pal.l)}else if(fx*fx+fy*fy<.16+(ru(x,y)-.5)*.05)pin(x,y,pal.d)}
+  // borda de dentro: 1 px claro (gelo brilha em cima, água tem margem rasa)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!dentro(x,y))continue;if(!dentro(x-1,y)||!dentro(x+1,y)||!dentro(x,y-1)||!dentro(x,y+1))p[(y*w+x)*4+3]=253}
+  for(let i=3;i<p.length;i+=4)if(p[i]===253){const n=(i-3)/4,x=n%w,y=(n-x)/w;pin(x,y,gelo?(y<cy?pal.w:pal.l):pal.l)}
+  if(gelo){for(let n=0;n<6;n++){let a=n*1.047+rn()*.7,x=cx+(rn()-.5)*r*.3,y=cy+(rn()-.5)*r*.2;
+      for(let j=0;j<r*1.2;j++){const X=Math.round(x),Y=Math.round(y);if(!dentro(X,Y))break;if(!dentro(X+1,Y)||!dentro(X,Y+1)||!dentro(X-1,Y)||!dentro(X,Y-1))break;pin(X,Y,pal.d);a+=(rn()-.5)*.5;x+=Math.cos(a);y+=Math.sin(a)*E}}
+    for(let n=0;n<5;n++){const x=Math.round(cx+(rn()-.55)*r*1.2),y=Math.round(cy+(rn()-.6)*r*E);for(let j=0;j<3;j++)if(dentro(x+j,y-j))pin(x+j,y-j,pal.w)}}
+  else{const R0=q?.62:.48;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!dentro(x,y))continue;const fx=(x-cx)/r,fy=(y-cy)/(r*E),d=Math.sqrt(fx*fx+fy*fy);
+      if(Math.abs(d-R0)<.045&&ru(x,y+3)>.3)pin(x,y,pal.l);else if(Math.abs(d-R0-.26)<.035&&ru(x+5,y)>.45)pin(x,y,pal.l)}
+    for(let n=0;n<4;n++){const x=Math.round(cx+(rn()-.5)*r*1.1+(q?1:-1)),y=Math.round(cy+(rn()-.5)*r*E*.9);for(let j=0;j<2+(n%2);j++)if(dentro(x+j,y))pin(x+j,y,pal.w)}}
+  // contorno escuro de 1 px por fora
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(p[i+3])continue;if(dentro(x-1,y)||dentro(x+1,y)||dentro(x,y-1)||dentro(x,y+1)){p[i]=pal.o[0];p[i+1]=pal.o[1];p[i+2]=pal.o[2];p[i+3]=254}}
+  k.putImageData(im,0,0);SOLO_IMG.set(key,cv);return cv}
+function soloDesenho(){if(!L.solo||!L.solo.length)return;c.save();c.imageSmoothingEnabled=false;
+  for(const s of L.solo){const al=Math.min(1,(L.t-s.n)/.25,(s.t-L.t)/.8);if(al<=0)continue;const cv=soloImg(s,s.k==='agua'?Math.floor(L.t*2.5)%2:0);
+    c.globalAlpha=al*(s.k==='agua'?.92:.94);c.drawImage(cv,Math.round(s.x-cv.width*1.5),Math.round(s.y-cv.height*1.5),cv.width*3,cv.height*3)}
+  c.restore()}
 function marca(m){c.save();c.globalAlpha=.75;let s=m.seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
   if(m.tipo==='cratera'){const g=c.createRadialGradient(m.x,m.y,2,m.x,m.y,m.r);g.addColorStop(0,'rgba(60,24,14,.7)');g.addColorStop(1,'rgba(60,24,14,0)');c.fillStyle=g;c.beginPath();c.ellipse(m.x,m.y,m.r,m.r*.55,0,0,7);c.fill()}
   else if(m.tipo==='queimado'){const g=c.createRadialGradient(m.x,m.y,2,m.x,m.y,m.r);g.addColorStop(0,'rgba(30,10,5,.6)');g.addColorStop(1,'rgba(30,10,5,0)');c.fillStyle=g;c.beginPath();c.ellipse(m.x,m.y,m.r,m.r*.5,0,0,7);c.fill()}

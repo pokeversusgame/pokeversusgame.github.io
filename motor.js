@@ -3,7 +3,8 @@
 import {ESPECIES,GOLPES,MEGAS,efetividade} from './dados.js';
 export const ENERGIA_MAX=100;
 import {altura,emLava,emAgua,zonaEm,zonaIdx} from './mapa.js';
-import * as HB from './habil.js';   // 13/12 habilidades e clima
+import * as HB from './habil.js';
+import {ferir} from './arenas/vivo.js';   // 13/12 habilidades e clima
 
 export const K = 1.5, PASSO = 1/60, TEMPO_LUTA = 120;
 // Formatos da Arena (mod/84 FORMATOS, REGRAS_LUTA §10): tempo por formato; evento de pedras por formato (§11.2)
@@ -53,6 +54,7 @@ const REC_FORMA={sombra:1.15,rola:1.1,furia:1.25,chute:1.05,voo:1.15,feixe:1.2,r
 const ITEM_TIPO={silkscarf:'NORMAL',charcoal:'FIRE',mysticwater:'WATER',miracleseed:'GRASS',magnet:'ELECTRIC',nevermeltice:'ICE',blackbelt:'FIGHTING',poisonbarb:'POISON',
   softsand:'GROUND',sharpbeak:'FLYING',twistedspoon:'PSYCHIC',silverpowder:'BUG',hardstone:'ROCK',spelltag:'GHOST',dragonfang:'DRAGON',blackglasses:'DARK',metalcoat:'STEEL',fairyfeather:'FAIRY'};
 const ITEM_NOME={focussash:'FOCUS SASH',sitrus:'SITRUS BERRY',lum:'LUM BERRY',rockyhelmet:'ROCKY HELMET'};
+const SOLO_DUR={gelo:9,agua:10},SOLO_RMAX=120,SOLO_MAX=14,ENTULHO_MAX=6;
 const DANO_K=2.1, FEIXE_PERIODO=.3, FEIXE_TOTAL=2.4, TETO_DANO=.5, TETO_CRIT=.65, JANELA_COMBO=2;
 const PODER_FORMA={sombra:1.1,rola:1,furia:1,chute:1.1,voo:1.1,melee:1.05,dash:1.1,proj:1,onda:.9,cone:.85,feixe:.8,raio:.9,pilares:.95,prende:.7,barrigada:1.1,cavar:1.05};
 // golpes que mexem com o cenário, como no anime (10/12, vídeo do Onix e do Snorlax): pilares saem do chão, cauda prende,
@@ -130,7 +132,7 @@ export class Luta{
     // 13/12 especial (Mega por enquanto): barra de energia por lado; só UM item especial vale por time (o primeiro que servir no próprio Pokémon)
     this.energia=[0,0];this.espUsado=[false,false];
     for(const t of this.times)for(const f of t){const m=MEGAS[f.item];f.espOk=!!(m&&m.dex===f.dex)}   // v123 (pedido dele): todo Pokémon com a sua Mega Stone pode evoluir; a escolha é sua, mas continua 1 Mega por luta (espUsado)
-    this.pocas=[];const tab=mapa.evento==='erupcao'?ERUPCAO_FORMATO:EV_FORMATO;const ev=tab[this.formato]||tab[1];this.evProx=mapa.evento==='nenhum'?1e9:ev[0];this.evIntervalo=ev[1];this.evPedras=ev[2];this.evAtivo=null;
+    this.pocas=[];this.solo=[];const tab=mapa.evento==='erupcao'?ERUPCAO_FORMATO:EV_FORMATO;const ev=tab[this.formato]||tab[1];this.evProx=mapa.evento==='nenhum'?1e9:ev[0];this.evIntervalo=ev[1];this.evPedras=ev[2];this.evAtivo=null;
   }
   get escolhendo(){return this.esc[0]}   // 13/12 online: cada lado tem a sua faixa de troca; a tela local lê a do lado 0
   rnd(){this.seed=(this.seed*16807)%2147483647;return (this.seed-1)/2147483646}
@@ -298,7 +300,32 @@ export class Luta{
 
   // ---------- dano ----------
   // v106: golpe que toca o chão em (x,y): a arena reage (fogo queima mato, elétrico na água, gelo congela)
-  chao(g,x,y,por,R=40){if(this.mapa.aoGolpe&&g&&g.t)try{this.mapa.aoGolpe(this,g,x,y,por,R)}catch(e){console.error('aoGolpe',e)}}
+  chao(g,x,y,por,R=40){if(this.mapa.aoGolpe&&g&&g.t)try{this.mapa.aoGolpe(this,g,x,y,por,R)}catch(e){console.error('aoGolpe',e)}
+    if(g&&g.t&&g.cat!=='S')this.marcaSolo(g,x,y,por,R)}
+  // v130 (pedido dele 14/12, vídeo Slowbro x Nidoking): golpe deixa marca no chão que muda a luta e some sozinha.
+  // Gelo escorrega (Gelo não), poça atrasa (Água acelera) e conduz choque, fogo derrete gelo e seca poça, golpe de Pedra larga entulho que vira obstáculo.
+  marcaSolo(g,x,y,por,R){if(!(g.pw>=50))return;const t=g.t,Lm=this.mapa.limite;
+    const ok=(px,py)=>px>Lm.x0+24&&px<Lm.x1-24&&py>Lm.y0+24&&py<Lm.y1-14&&altura(this.mapa,px,py)>=0&&!(this.mapa.agua&&emAgua(this.mapa,px,py))&&!(this.mapa.lava&&emLava(this.mapa,px,py,this.pocas));
+    if(!ok(x,y))return;
+    const aqui=this.solo.filter(s=>hyp(s.x-x,(s.y-y)*1.43)<s.r+R*.5);
+    if(t==='FIRE'){for(const s of aqui){if(s.k==='gelo'){s.k='agua';s.t=this.t+SOLO_DUR.agua;this.emit({tipo:'solo',ev:'derrete',x:s.x,y:s.y})}
+        else if(s.t>this.t+.5){s.t=this.t+.5;this.emit({tipo:'solo',ev:'seca',x:s.x,y:s.y})}}return}
+    if(t==='ELECTRIC'){for(const s of aqui){if(s.k!=='agua'||this.t<(s.choque||0))continue;s.choque=this.t+1.2;this.emit({tipo:'solo',ev:'choque',x:s.x,y:s.y,r:s.r});
+        for(const f of this.f)if(f&&f.vivo&&f.soloId===s.id&&!f.tipos.includes('GROUND')){ferir(this,f,f.tipos.includes('WATER')?.07:.05,por);if(!f.cond&&this.rnd()<.25)this.condicao(f,'par',por)}}return}
+    if(t==='ICE'||t==='WATER'){const k=t==='ICE'?'gelo':'agua',dur=SOLO_DUR[k],r=Math.round(Math.min(SOLO_RMAX,Math.max(40,R*.8))*(g.pw>=90?1.12:1));
+      if(k==='gelo')for(const s of aqui)if(s.k==='agua'){s.k='gelo';s.t=this.t+dur;s.r=Math.min(SOLO_RMAX,Math.round(s.r*1.08));this.emit({tipo:'solo',ev:'congela',x:s.x,y:s.y})}
+      const m=this.solo.find(s=>s.k===k&&hyp(s.x-x,(s.y-y)*1.43)<s.r*.75);
+      if(m){m.t=Math.max(m.t,this.t+dur);m.r=Math.min(SOLO_RMAX,Math.round(Math.max(m.r,r)*1.04));return}
+      if(this.solo.length>=SOLO_MAX){let v=0;this.solo.forEach((s,i)=>{if(s.t<this.solo[v].t)v=i});this.solo.splice(v,1)}
+      this.solo.push({id:this.idSeq++,k,x:Math.round(x),y:Math.round(y),r,t:this.t+dur,n:this.t});this.emit({tipo:'solo',ev:'nasce',k,x,y});return}
+    if(t==='ROCK'&&g.forma!=='pilares'&&g.pw>=60&&this.t-(this._entT||0)>.6){this._entT=this.t;
+      const vivas=this.pedras.filter(p=>p.entulho&&p.estado<2);if(vivas.length>=ENTULHO_MAX){vivas[0].estado=2;this.emit({tipo:'pedraQuebra',x:vivas[0].x,y:vivas[0].y})}
+      for(let n=0;n<10;n++){const a=this.rnd()*6.283,d=(n?30:0)+this.rnd()*40,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.75,rr=18+Math.round(this.rnd()*6);
+        if(!ok(px,py)||this.pedras.some(p=>p.estado<2&&hyp(p.x-px,p.y-py)<p.r+rr+14)||this.f.some(f=>f&&f.vivo&&hyp(f.x-px,f.y-py)<f.raio+rr+6))continue;
+        this.pedras.push({x:Math.round(px),y:Math.round(py),r:rr,id:this.pedras.length,alto:false,hpMax:40,hp:40,estado:0,nova:true,entulho:true});this.emit({tipo:'entulho',x:px,y:py,r:rr});break}}}
+  passoSolo(){if(this.solo.length)this.solo=this.solo.filter(s=>s.t>this.t);
+    for(const f of this.f){if(!f)continue;let q=null;if(this.solo.length&&f.vivo&&!f.fora&&f.z<=2&&!f.sub&&f.mob!=='voa')for(const s of this.solo)if(hyp(f.x-s.x,(f.y-s.y)*1.43)<s.r*.9){q=s;if(s.k==='gelo')break}
+      f.solo=q?q.k:null;f.soloId=q?q.id:0}}
   acertar(f,alvo,g,escala){if(!alvo.vivo)return;if(g&&g.cat!=='S')this.chao(g,alvo.x,alvo.y,f,30);if(alvo.iframes>0){if(this.t<(alvo.esqAte||0))this.emit({tipo:'desviou',f:alvo});return}
     if(alvo.protegido>this.t){const fe=HB.furaEscudo(f,g);if(!fe){this.emit({tipo:'desviou',f:alvo});return}escala*=fe}
     const TG=HB.tipoGolpe(this,f,g),tg=TG.t;if(HB.imune(this,f,alvo,g,tg))return;   // 13/12 habilidades: Levitate, Water Absorb, Flash Fire…   // v103: Protect/Detect e afins (escudo curto)
@@ -432,7 +459,7 @@ export class Luta{
   // ---------- passo ----------
   passo(dt,ent){this.ev.length=0;this.quadro=(this.quadro||0)+1;if(this.fim){this.t+=dt;this.animar(dt);return}
     if(this.hitstop>0){this.hitstop-=dt;return}
-    this.t+=dt;if(!this._habIni){this._habIni=1;for(const f of this.f)HB.entra(this,f)}HB.passo(this,dt);this.passoTimes(dt);this.ganhaEnergia(0,dt*.5);this.ganhaEnergia(1,dt*.5);if(this.pocas.length)this.passoPocas(dt);
+    this.t+=dt;if(!this._habIni){this._habIni=1;for(const f of this.f)HB.entra(this,f)}HB.passo(this,dt);this.passoTimes(dt);this.ganhaEnergia(0,dt*.5);this.ganhaEnergia(1,dt*.5);if(this.pocas.length)this.passoPocas(dt);this.passoSolo();
     for(const p of this.pedras)if(p.pilar&&p.estado<2&&this.t-p.nasce>p.dura){p.estado=2;this.emit({tipo:'pedraQuebra',x:p.x,y:p.y,r:p.r,alto:true})}
     const [A,B]=this.f;
     const E=Array.isArray(ent)?ent:null;   // 13/12 online: [comando do lado 0, comando do lado 1]
@@ -489,10 +516,10 @@ export class Luta{
   // e continuam lentos enquanto saem (a lentidão acompanha o quanto estão afundados)
   // ---------- ganchos de terreno (m.regras[tipo] = {passo, vel, aderencia, podePular, pular, recarga, oculto, evitar}) ----------
   regra(f){const r=this.mapa.regras,R=r&&f&&f.zona?r[f.zona]||null:null;return R&&f.mob==='voa'?regraVoa(R):R}   // v119: quem voa/flutua não sofre o terreno (só os bônus)
-  aderencia(f){const R=this.regra(f);return R&&R.aderencia?R.aderencia(this,f):1}
+  aderencia(f){const R=this.regra(f);const a=R&&R.aderencia?R.aderencia(this,f):1;return f.solo==='gelo'&&!f.tipos.includes('ICE')?Math.min(a,.18):a}
   oculto(f){if(!f||!f.vivo||this.t<(f.reveladoAte||0))return false;   // atacar revela por 0,8 s
     const R=this.regra(f);if(R&&R.oculto&&R.oculto(this,f))return true;return !!(this.mapa.ocultoExtra&&this.mapa.ocultoExtra(this,f))}
-  multVel(f){let m=f.mult('vel')*HB.vel(this,f)*(f.vortice?.7:1)*(f.fase>0?1.3:1);if(f.item==='choicescarf')m*=1.35;if(f.cond==='par')m*=.6;{const R=this.regra(f);if(R&&R.vel)m*=R.vel(this,f)}
+  multVel(f){let m=f.mult('vel')*HB.vel(this,f)*(f.vortice?.7:1)*(f.fase>0?1.3:1);if(f.item==='choicescarf')m*=1.35;if(f.cond==='par')m*=.6;if(f.solo)m*=f.solo==='agua'?(f.tipos.includes('WATER')?1.2:.8):(f.tipos.includes('ICE')?1.2:1);{const R=this.regra(f);if(R&&R.vel)m*=R.vel(this,f)}
     if(f.fluido&&this.nativo(f,f.fluido))m*=f.fluido==='lava'?1.1:f.mergulho>0?1.25*1.25:1.25;
     else if(f.fluido)m*=.3;                                   // atolado dentro
     else if(f.afundo>.02)m*=.35+.4*(1-Math.min(1,f.afundo/.32)); // escalando a borda para sair
