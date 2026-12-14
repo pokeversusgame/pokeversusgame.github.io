@@ -173,7 +173,8 @@ async function iniciar(meu,rivalFixo,opts={}){
   for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
   // 13/12 Mega: o sprite da forma já vem carregado no começo da luta (nos dois aparelhos), para a troca ser instantânea
   for(const t of L.times)for(const f of t)if(f.espOk){const m=MEGAS[f.item];if(m&&sprForma[m.sprite]===undefined){sprForma[m.sprite]=null;carregarSprite(m.sprite).then(sp=>{sprForma[m.sprite]=sp}).catch(()=>{})}}const dex=time[0],rival=rivais[0];
-  L.modo=on?'online':opts.treino?'treino':opts.chefe?'chefe':null;if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
+  L.modo=on?'online':opts.treino?'treino':opts.chefe?'chefe':null;if(!L.modo)L.iaEsperta=[false,true];   // v124: só o rival da Arena troca por tipo e guarda a Mega
+  if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
   TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());
@@ -927,9 +928,9 @@ hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||(
 
 // banco do time (3v3/6v6): bolinhas com a vida de cada membro e o tempo até poder trocar de novo
 function banco(){for(let l=0;l<2;l++){const B=$('banco'+l);if(L.formato<2){if(B.innerHTML)B.innerHTML='';continue}
-  const chave=L.times[l].map(f=>`${f.home||f.dex}:${Math.ceil(Math.max(0,f.hp)/f.st.hp*20)}:${f===L.f[l]?1:0}`).join()+'|'+(l===0?Math.ceil(L.trocaCd[0]):'');
+  const chave=L.times[l].map(f=>`${f.home||f.dex}:${Math.ceil(Math.max(0,f.hp)/f.st.hp*20)}:${f===L.f[l]?1:0}:${f.espOk?1:0}${f.mega?1:0}`).join()+'|'+(l===0?Math.ceil(L.trocaCd[0])+':'+L.espUsado[0]:'');
   if(B._k===chave)continue;B._k=chave;
-  B.innerHTML=L.times[l].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp;return `<div class="bk ${f===L.f[l]?'at':''} ${f.hp<=0?'ko':''} ${l===0&&L.trocaCd[0]>0?'cd':''}" data-i="${i}"><img src="home/${f.home||f.dex}.png"><i style="width:${fr*40}px;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i></div>`}).join('')
+  B.innerHTML=L.times[l].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp;return `<div class="bk ${f===L.f[l]?'at':''} ${f.hp<=0?'ko':''} ${l===0&&L.trocaCd[0]>0?'cd':''}" data-i="${i}"><img src="home/${f.home||f.dex}.png"><i style="width:${fr*40}px;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i>${l===0&&f.espOk&&(f.mega||!L.espUsado[0])?`<b class="mg${f.mega?' on':''}">M</b>`:''}</div>`}).join('')
    +(l===0?`<span class="tr" style="${L.trocaCd[0]>0?'color:var(--mut)':''}">${L.trocaCd[0]>0?'SWITCH '+Math.ceil(L.trocaCd[0])+'s':(TQ()?'SWITCH READY':'TAB · SWITCH')}</span>`:'')}}
 // escolha da troca (13/12, pedido dele: "frágil e difícil de apertar o pokemon certo"; referência: cartas grandes do Real Time Arena)
 // montada uma vez por abertura (nada de redesenhar no meio de um toque); toque responde no pointerdown; fora do online a luta pausa
@@ -944,7 +945,7 @@ function faixaTroca(){const F=$('faixaTroca'),e=L.escolhendo;
   if(F._e!==e){F._e=e;F._cur=-1;F.classList.add('on');
     F.innerHTML=`<div class="ftCx"><div class="ftTopo"><div class="h ftTit">${e.ko?'WHO GOES IN NEXT?':'CHOOSE YOUR POKÉMON'}</div><div class="ftT"></div></div><div class="op">`+
      L.times[0].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp,fora=f.hp<=0||f===e.velho,c=COR_TIPO[f.tipos[0]]||'#888';
-       return `<div class="vg ${fora?'off':''}" data-i="${i}" style="--c:${c}"><span class="k">${i+1}</span><img src="home/${f.home||f.dex}.png" draggable="false"><div class="n">${f.nome}</div>`+
+       return `<div class="vg ${fora?'off':''}" data-i="${i}" style="--c:${c}"><span class="k">${i+1}</span><img src="home/${f.home||f.dex}.png" draggable="false">${f.espOk&&!f.mega&&!L.espUsado[0]&&f.hp>0?'<b class="mgv">MEGA</b>':''}<div class="n">${f.nome}</div>`+
         `<div class="tps">${f.tipos.map(t=>`<b style="background:${COR_TIPO[t]}">${t}</b>`).join('')}</div>`+
         `<div class="hp"><i style="width:${Math.round(fr*100)}%;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i></div><div class="hpn">${f.hp<=0?'FAINTED':f===e.velho?'IN BATTLE':Math.max(0,Math.ceil(f.hp))+' / '+f.st.hp}</div></div>`}).join('')+
      `</div><div class="ftPe">${e.ko?'':'<div class="btn vid ftVolta">Back</div>'}<span class="mut">${TQ()?'TAP A CARD':'CLICK A CARD · 1-'+L.times[0].length+' · ←/→ + ENTER'+(e.ko?'':' · ESC BACK')}</span></div></div>`}
@@ -965,7 +966,9 @@ const PTS_FMT={1:[18,-14],3:[24,-18],6:[32,-24]};
 function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede)return resultadoOnline();   // treino nunca registra nada
   const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,pf=PTS_FMT[L.formato]||PTS_FMT[1];
   const pts=L.chefe?0:venceu?pf[0]:empate?0:pf[1],moedas=venceu?120:empate?40:30;prog.pontos+=pts;prog.moedas+=moedas;if(venceu)prog.vitorias++;else if(!empate)prog.derrotas++;
-  for(const f of L.times[0])prog.batalhas[f.dex]=(prog.batalhas[f.dex]||0)+1;salvar();   // v119 (pedido dele): quem ficou no banco também conta a batalha para evoluir
+  for(const f of L.times[0])prog.batalhas[f.dex]=(prog.batalhas[f.dex]||0)+1;
+  if(!L.chefe)P.registrarArena({fx:P.faixaDe(prog.pontos-pts).i,lv:(L.times[1][0]._bd&&L.times[1][0]._bd.lv)||50,fmt:L.formato,ar:arenaSel,eu:L.times[0].map(f=>f.dex),rv:L.times[1].map(f=>f.dex),r:venceu?1:empate?0:-1,vivos:L.times[0].filter(f=>f.hp>0).length,kos:L.times[0].reduce((a,f)=>a+(f.kos||0),0),t:Math.round(L.fim.t)});   // v124: histórico da Arena
+  salvar();   // v119 (pedido dele): quem ficou no banco também conta a batalha para evoluir
   const lut=L.times[0].map(f=>({dex:f.dex,entrou:f.entrou,hp:f.hp,kos:f.kos||0,golpes:f.golpesDados||0,dano:f.danoFeito||0,t:f.tCampo||0,koPor:f.koPor}));
   const R=P.registrarLuta({venceu,empate,formato:L.formato,lutadores:lut,golpes:lut.reduce((a,f)=>a+f.golpes,0),dano:lut.reduce((a,f)=>a+f.dano,0),kos:lut.reduce((a,f)=>a+f.kos,0),chefe:L.chefe,raid:L.raid,arena:arenaSel,online:L.modo==='online'});
   const e=ESPECIES[eu.dex],evo=P.temEvo(eu.dex),rz=P.resumoEvo(eu.dex);

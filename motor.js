@@ -120,7 +120,7 @@ export class Luta{
     this.times=[ta.map((d,i)=>new Lutador(d,0,s0.x,s0.y,rr(0,i),!!a.ia,a.builds&&a.builds[i])),tb.map((d,i)=>new Lutador(d,1,s1.x,s1.y,rr(1,i),b.ia!==false,b.builds&&b.builds[i]))];
     for(const t of this.times)t.forEach((f,i)=>{f.idx=i;f.campoT=0;f.alt=altura(mapa,f.x,f.y);f.iaT=0;f.iaPlano=null;f.iaLado=1;f.iaLadoT=2;f.iaPausa=1.2+this.rnd();f.iaDesvioCd=0;f.iaPreso=0});
     this.f=[this.times[0][0],this.times[1][0]];
-    this.trocaCd=[0,0];this.esc=[null,null];this.entrando=[null,null];this.iaTrocaT=[1.5,1.5];
+    this.trocaCd=[0,0];this.esc=[null,null];this.entrando=[null,null];this.iaTrocaT=[1.5,1.5];this.iaEsperta=[false,false];this.iaUltTroca=[-99,-99];this.iaAlvo=[null,null];
     // 13/12 especial (Mega por enquanto): barra de energia por lado; só UM item especial vale por time (o primeiro que servir no próprio Pokémon)
     this.energia=[0,0];this.espUsado=[false,false];
     for(const t of this.times)for(const f of t){const m=MEGAS[f.item];f.espOk=!!(m&&m.dex===f.dex)}   // v123 (pedido dele): todo Pokémon com a sua Mega Stone pode evoluir; a escolha é sua, mas continua 1 Mega por luta (espUsado)
@@ -373,7 +373,8 @@ export class Luta{
     // 13/12 (pedido dele: troca frágil): jogador com 2+ no banco escolhe quem entra; rival e último do banco entram sozinhos
     if(!this.times[l][0].ia&&resta.length>1){this.esc[l]={lado:l,t:0,cur:this.times[l].indexOf(resta[0]),velho:alvo,ko:true};this.emit({tipo:'escolhaTroca',lado:l});return}
     this.entrando[l]={t:this.times[l][0].ia?.9:.6,f:this.melhorReserva(l,resta)}}
-  melhorReserva(l,resta){if(!this.times[l][0].ia||!this.f[1-l])return resta[0];const o=this.f[1-l];
+  melhorReserva(l,resta){const al=this.iaAlvo[l];this.iaAlvo[l]=null;if(al&&resta.includes(al))return al;   // v124: a IA esperta já escolheu quem entra
+    if(!this.times[l][0].ia||!this.f[1-l])return resta[0];const o=this.f[1-l];
     let melhor=resta[0],nota=-1;for(const r of resta){const n=this.notaContra(r,o)*(.4+.6*r.hp/r.st.hp);if(n>nota){nota=n;melhor=r}}return melhor}
   notaContra(f,o){let m=0;for(const g of f.golpes)if(g.cat!=='S')m=Math.max(m,efetividade(g.t,o.tipos)*(f.tipos.includes(g.t)?1.5:1));
     let r=1;for(const g of o.golpes)if(g.cat!=='S')r=Math.max(r,efetividade(g.t,f.tipos));return (m||.5)/r}
@@ -389,7 +390,7 @@ export class Luta{
     const banco=this.times[l].filter(x=>x!==f&&x.hp>0);if(!banco.length)return 'nao';
     if(this.trocaCd[l]>0){this.emit({tipo:'trocaEspera',f,resta:this.trocaCd[l]});return 'espera'}
     if(!f.ia){this.esc[l]={lado:l,t:0,cur:this.times[l].indexOf(banco[0]),velho:f,ko:false};this.emit({tipo:'escolhaTroca',lado:l});return 'escolhendo'}
-    this.recolher(f);this.entrar(l,this.melhorReserva(l,banco),.6);this.trocaCd[l]=TROCA_CD;return 'ok'}
+    this.iaUltTroca[l]=this.t;this.recolher(f);this.entrar(l,this.melhorReserva(l,banco),.6);this.trocaCd[l]=TROCA_CD;return 'ok'}
   cancelarTroca(l=0){const e=this.esc[l];if(!e||e.ko)return false;this.esc[l]=null;return true}
   recolher(f){HB.sai(this,f);if(f.cava&&f.cava.modo==='voo'){f.z=0;f.vz=0}if(f.preso)this.soltar(f);if(f.prendendo&&f.prendendo.preso)this.soltar(f.prendendo);f.salto=null;f.cava=null;f.furia=null;f.vortice=null;f.sub=false;f.toca=0;f.fora=true;f.volta=0;f.conf=0;f.preparo=null;f.feixe=null;f.dash=null;f.vx=f.vy=f.kx=f.ky=0;f.z=0;f.vz=0;f.voo=0;f.buffs=[];this.emit({tipo:'recolhe',f})}
   escolherTroca(i,l=0){const e=this.esc[l];if(!e)return false;const novo=this.times[e.lado][i];
@@ -410,8 +411,16 @@ export class Luta{
       if(!ok){const r=this.times[es.lado].findIndex(x=>x.hp>0&&x!==es.velho);if(r<0||!this.escolherTroca(r,l))this.esc[l]=null}}}}
     // IA troca (mod/40 IA_CLASSE.trocas): HP < 50%, alguém no banco com o dobro da fração, 3 s em campo, olha a cada 1,5 s, 75%
     for(let l=0;l<2;l++){const f=this.f[l];if(!f||!f.ia||this.formato<2||f.hp<=0||f.fora)continue;this.iaTrocaT[l]-=dt;if(this.iaTrocaT[l]>0)continue;this.iaTrocaT[l]=1.5;
-      const r=f.hp/f.st.hp;if(r>=.5||f.campoT<3||this.trocaCd[l]>0||f.preparo||f.feixe||f.dash||f.noAr)continue;
+      const r=f.hp/f.st.hp;if(this.iaEsperta[l]&&(this.iaPensa(l,f)||this.t-this.iaUltTroca[l]<6))continue;if(r>=.5||f.campoT<3||this.trocaCd[l]>0||f.preparo||f.feixe||f.dash||f.noAr)continue;
       if(this.times[l].some(x=>x!==f&&x.hp>0&&x.hp/x.st.hp>=2*r)&&this.rnd()<.75)this.pedirTroca(l)}}
+  // v124 (rival da Arena): barra cheia e quem está em campo não tem pedra -> troca para quem tem e faz a Mega. 8 s entre trocas.
+  // Troca por confronto de tipo foi testada (96 lutas) e deixou a IA MAIS FRACA (entrar custa tempo e golpes de graça): ficou de fora.
+  iaPensa(l,f){const o=this.f[1-l];if(!o||o.fora||o.hp<=0||f.campoT<4||this.trocaCd[l]>0||f.preparo||f.feixe||f.dash||f.noAr||this.esc[l]||this.entrando[l])return false;
+    if(this.t-this.iaUltTroca[l]<8)return false;
+    const banco=this.times[l].filter(x=>x!==f&&x.hp>0&&x.hp/x.st.hp>=.35);if(!banco.length)return false;
+    if(!this.espUsado[l]&&this.energia[l]>=ENERGIA_MAX&&!f.espOk){const m=banco.find(x=>x.espOk);
+      if(m&&this.notaContra(o,m)<2.5&&this.rnd()<.6){this.iaAlvo[l]=m;if(this.pedirTroca(l)==='ok')return true;this.iaAlvo[l]=null}}
+    return false}
   terminar(venc,porque){if(this.fim)return;for(const f of this.f){if(!f)continue;if(f.preso)this.soltar(f);f.furia=null;f.vortice=null;if(f.sub||f.cava){if(f.cava&&f.cava.modo==='voo'){f.z=Math.min(f.z,1)}f.sub=false;f.cava=null;f.toca=0;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}if(f.salto){f.salto=null;f.z=0}}this.fim={venc,porque,t:this.t};this.emit({tipo:'fim',venc,porque})}
 
   // ---------- passo ----------

@@ -491,7 +491,8 @@ function missoes() {
      <div class="mut">1 shard per mission claimed · 2 per capture challenge won. ${P.FRAG_META} shards = pick 1 of 3 legendaries.</div></div>
     <div class="sub" style="margin-top:22px">RANK</div><div class="glass rk"><div class="h" style="color:${fx.cor};font-size:40px">${fx.n}</div><div class="mut">${prog.pontos.toLocaleString('en')} PTS${prox ? ` · ${prox.min - prog.pontos} TO ${prox.n}` : ' · TOP RANK'}</div>
      <div class="faixas">${P.FAIXAS.map((f, i) => `<span style="--c:${f.cor}" class="${i <= fx.i ? 'on' : ''}">${f.n}<small>${f.min}</small></span>`).join('')}</div>
-     <div class="mut" style="margin-top:8px">Reaching a new rank lets you choose 1 of 3 Pokémon.</div></div>
+     <div class="mut" style="margin-top:8px">Reaching a new rank lets you choose 1 of 3 Pokémon.</div>
+     ${(() => { const r = P.resumoArena(20); return r.n ? `<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div class="mut">ARENA · LAST ${r.n}: <b style="color:var(--volt)">${r.v}W</b> <b style="color:var(--coral)">${r.d}L</b>${r.e ? ` ${r.e}D` : ''} · ${Math.round(r.v / r.n * 100)}%</div><div class="btn vid mini" id="bLog" style="margin-left:auto">Copy log</div></div>` : ''; })()}</div>
 </div>
    <div class="capt glass">${P.raidAberto() && !P.raidSemana().pego && P.raidSemana().dex ? raidHtml(true) : ''}${cd ? `<div class="sub" style="color:var(--coral)">CAPTURE CHALLENGE · TODAY</div><img src="home/${cap.dex}.png" class="${cap.pego ? '' : 'sil'}">
      <div class="h nm">${cap.pego ? cd.nome : '???'}</div><div class="tp">${chips(cd.tipos)}</div>
@@ -505,6 +506,8 @@ function missoes() {
     const f = modal(`<div class="h tit">Choose a legendary</div><div class="mut" style="margin:-4px 0 14px">${P.FRAG_META} shards</div><div class="gradeMini lendOp">${op.map(d => `<div class="mn" data-l="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home/${d}.png"><b>${ESPECIES[d].nome}</b></div>`).join('')}</div>`, m => {
       for (const b of m.querySelectorAll('[data-l]')) b.onclick = () => confirmar(`Take ${ESPECIES[b.dataset.l].nome}?`, () => { const r = P.trocarFragmentos(b.dataset.l); if (r) return aviso(r); f(); aviso(`${ESPECIES[b.dataset.l].nome.toUpperCase()} JOINED YOUR TEAM`, 1); abrir('missoes'); });
     }); };
+  if ($('bLog')) $('bLog').onclick = () => { const txt = JSON.stringify({v: 1, pontos: prog.pontos, hist: prog.hist || []});   // v124: para mandar o histórico da Arena
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => aviso('ARENA LOG COPIED'), () => aviso('COULD NOT COPY')); };
   if ($('bCap')) $('bCap').onclick = () => { const d = capLutador(); if (P.descansa(d)) return aviso(`${ESPECIES[d].nome.toUpperCase()} IS RESTING`); J.iniciar([d], [cap.dex], {chefe: cap.dex}); };
 }
 function raidHtml(topo) {

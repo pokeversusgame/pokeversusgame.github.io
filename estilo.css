@@ -610,3 +610,9 @@ body.empe #metaCorpo.corpo{top:calc(100px + var(--st,0px)/1.5)}
 body.empe #evo .ofertas{flex-wrap:wrap;max-width:860px}body.empe #evo .of{width:260px}
 body.empe #evo .evoTxt{min-width:0;width:840px;bottom:calc(60px + var(--sb,0px))}
 body.empe #escolha:has(#slots:not(:empty)) .grade{bottom:calc(215px + var(--sb,0px)/1.5)}
+
+/* v124: marca de quem pode Mega evoluir (fila do time e cartas da troca) */
+.banco .bk .mg{position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#1b2230;border:2px solid #FFD23F;color:#FFD23F;font:800 10px/12px var(--h);font-style:italic;text-align:center;z-index:2;box-sizing:border-box}
+.banco .bk .mg.on{background:#FFD23F;color:#1b2230}
+body.toque .banco#banco0 .bk .mg{width:24px;height:24px;font-size:14px;line-height:20px;right:3px;top:3px}
+.faixaTroca .vg .mgv{position:absolute;right:10px;top:10px;padding:3px 10px;border-radius:99px;background:#FFD23F;color:#1b2230;font:800 14px var(--h);font-style:italic;z-index:2;box-shadow:0 3px 12px rgba(255,210,63,.45)}

@@ -327,6 +327,9 @@ function contaBanco(d, venceu, arena) {
 export function contarOnline(time, venceu) {
   for (const d of time) { if (!prog.poke[d]) continue; prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; if (venceu) evDe(d).on = 1; contaBanco(d, venceu, null); }
 }
+// v124: histórico das lutas da Arena (últimas 80), para medir a dificuldade com lutas de verdade
+export function registrarArena(x) { prog.hist ??= []; prog.hist.push({d: Date.now(), ...x}); if (prog.hist.length > 80) prog.hist.splice(0, prog.hist.length - 80); }
+export function resumoArena(n = 20) { const h = (prog.hist || []).slice(-n), v = h.filter(x => x.r > 0).length, d = h.filter(x => x.r < 0).length; return {n: h.length, v, d, e: h.length - v - d}; }
 export function registrarLuta(r) {
   const tp = r.venceu ? TP_LUTA.v : r.empate ? TP_LUTA.e : TP_LUTA.d; prog.tp += tp;
   const ms = prog.missoes && prog.missoes.dia === hoje() ? prog.missoes.it : missoesHoje() && prog.missoes.it, feitas = [];
