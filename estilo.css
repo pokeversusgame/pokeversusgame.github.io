@@ -3,7 +3,7 @@
 --h:'Avenir Next Condensed','Barlow Condensed','Arial Narrow',sans-serif;--b:'Avenir Next','Segoe UI',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{position:fixed;inset:0;width:100%;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;color:var(--txt);font-family:var(--b);user-select:none}
-#palco{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden}
+#palco{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;visibility:hidden}
 .tela{display:none;position:absolute;inset:0;overflow:hidden}.tela.on{display:block}
 .bg{position:absolute;inset:0;background-size:cover;background-position:center}.veu{position:absolute;inset:0}
 h1,.h{font-family:var(--h);font-weight:800;font-style:italic;letter-spacing:.01em;text-transform:uppercase}
@@ -490,7 +490,7 @@ body.retrato.tqC #tqTroca{left:640px;top:auto;bottom:calc(394px + var(--sb,0px))
 body.retrato #tqMega{right:auto;left:760px;top:auto;bottom:calc(394px + var(--sb,0px));width:96px;height:96px}
 body.retrato .faixaTroca .op{flex-wrap:wrap;justify-content:center;max-width:820px}
 body.retrato .faixaTroca .ftCx{max-width:880px}
-@media (orientation:portrait){body.toque:not(.retrato) #girar{display:flex}}
+@media (orientation:portrait){body.toque:not(.retrato):not(.empe) #girar{display:flex}}
 body.retrato.tqC .golpes{width:900px;height:100%}
 /* v99: árvore de evolução */
 .arv{display:flex;align-items:center;justify-content:center;gap:12px}
@@ -530,3 +530,82 @@ body.retrato.tqC .golpes{width:900px;height:100%}
 .dicaNome{font-size:13px;color:var(--mut);font-weight:600;margin:-4px 0 12px;max-width:380px;text-align:left}
 .fav{position:absolute;left:10px;top:8px;z-index:4;font-size:24px;line-height:1;color:rgba(255,255,255,.35);cursor:pointer;padding:4px;text-shadow:0 2px 6px rgba(0,0,0,.5);font-style:normal}
 .fav.on{color:var(--gold)}.fav.grande{left:18px;top:16px;font-size:38px}.fav.mini{left:42px;top:9px;font-size:20px;cursor:default;pointer-events:none}
+/* ---------- 13/12 v110: MENUS com o celular EM PÉ (body.empe, ligado em jogo.js/ajustar). Palco 900 x altura da tela;
+   escolha/meta/janelas numa caixa 600 x --mh com zoom 1.5 (mesmo zoom dos menus deitados). Tudo em coluna, rolando. ---------- */
+body.empe #palco{width:900px}
+body.empe #escolha,body.empe #meta,body.empe .modalMeta{width:600px;height:var(--mh)}
+body.empe .avisoMeta{zoom:1.3;left:20px;right:20px}
+/* abertura */
+body.empe .abCentro{top:calc(var(--st,0px) + 24%)}
+body.empe .abLogo{font-size:122px}
+body.empe .abSub{font-size:20px;letter-spacing:.16em}
+body.empe .abToque{margin-top:70px}
+body.empe .abPoke .a1{left:-60px;top:auto;bottom:22%;width:400px}
+body.empe .abPoke .a2{right:-50px;top:auto;bottom:26%;width:380px}
+body.empe .abPoke .a3{left:120px;top:auto;bottom:6%;width:220px}
+body.empe .abPoke .a4{right:110px;top:auto;bottom:7%;width:180px}
+body.empe .abRod{bottom:calc(18px + var(--sb,0px));padding:0 30px}
+/* janelas */
+body.empe .modalMeta .cx{max-width:570px;max-height:calc(var(--mh) - 40px);padding:18px 18px}
+body.empe .fConta{width:100%}
+body.empe .modalMeta #mGoogle{width:100%}
+body.empe .modalMeta .gradeMini{grid-template-columns:repeat(3,1fr)}
+body.empe .modalMeta .gradeMini.lendOp{grid-template-columns:repeat(2,1fr)}
+body.empe .listaG{grid-template-columns:1fr}
+/* barra do topo em duas linhas: números e conta em cima, abas rolando embaixo */
+body.empe .top{height:auto;flex-wrap:wrap;row-gap:6px;padding:calc(6px + var(--st,0px)/1.5) 12px 6px;justify-content:flex-end}
+body.empe .top .abas{order:2;width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+body.empe .top .abas::-webkit-scrollbar{display:none}
+body.empe .top .aba{flex:none;font-size:14px;padding:8px 11px}
+body.empe .rank{margin-left:0;margin-right:auto}
+body.empe .moeda,body.empe .tpv{font-size:16px;margin-left:12px}
+body.empe .conta{margin-left:12px}
+body.empe .corpo{left:12px;right:12px;top:calc(98px + var(--st,0px)/1.5);bottom:calc(10px + var(--sb,0px)/1.5)}
+/* início */
+body.empe .corpo.casa{display:flex;flex-direction:column;gap:12px;overflow-y:auto;scrollbar-width:none;top:calc(98px + var(--st,0px)/1.5)}
+body.empe .corpo.casa>*{flex:none}
+body.empe .hMeio{order:1}body.empe .hMenu{order:2}body.empe .hEsq{order:3}
+body.empe .hTime{flex:none}
+body.empe .hSp{grid-template-columns:repeat(3,1fr)}
+body.empe .hP{height:130px}
+body.empe .hMenu{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+body.empe .hM{min-height:66px}
+body.empe .hNums{grid-template-columns:repeat(3,1fr)}
+/* cabeçalho das telas (título, contagem, filtros) em linhas */
+body.empe .cab{flex-wrap:wrap;row-gap:6px}
+body.empe .cab h1{font-size:28px}
+body.empe .cab .cnt{max-width:none;width:100%;order:3}
+body.empe .filtros{margin-left:0;order:4;width:100%;overflow-x:auto;scrollbar-width:none}
+body.empe .gradeCol{top:124px;grid-template-columns:repeat(3,1fr);gap:8px}
+body.empe .carta{height:190px}
+body.empe .carta img{width:128px}
+body.empe .carta .nm{font-size:18px}
+body.empe .barraIni{height:auto;min-height:70px;flex-wrap:wrap;padding:8px 12px;gap:8px}
+body.empe .barraIni .btn.volt{min-width:130px}
+body.empe .gradeCol.ini{bottom:96px}
+/* escolher lutador */
+body.empe #escolha>div[style*="top:84px"]{top:calc(100px + var(--st,0px)/1.5)!important;left:12px!important;right:12px}
+body.empe .grade{left:12px;right:12px;top:calc(152px + var(--st,0px)/1.5);bottom:calc(150px + var(--sb,0px)/1.5);grid-template-columns:repeat(3,1fr);gap:8px}
+body.empe .barra-time{left:12px;right:12px;bottom:calc(10px + var(--sb,0px)/1.5);height:auto;min-height:78px;flex-wrap:wrap;padding:10px 12px;gap:10px}
+body.empe .barra-time .slots{order:3;width:100%;justify-content:flex-start}
+/* ficha */
+body.empe .corpo.ficha{flex-direction:column;overflow-y:auto;scrollbar-width:none;gap:12px}
+body.empe .fEsq{width:100%;height:330px;position:relative;flex:none}
+body.empe .fEsq img{width:200px;left:auto;right:10px;transform:none;top:10px}
+body.empe .fNome{margin:150px 16px 0}
+body.empe .fEsq .nr{top:156px}
+body.empe .fMeio,body.empe .fDir{width:100%;flex:none}
+/* online */
+body.empe .corpo.online{grid-template-columns:1fr;align-content:start}
+/* loja e missões */
+body.empe .itens{flex-wrap:wrap}body.empe .it{flex:1 1 45%}
+body.empe .corpo.missoes{overflow-y:auto;scrollbar-width:none}
+body.empe .colM{position:static;width:auto;right:auto;overflow:visible}
+body.empe .capt{position:static;width:auto;margin-top:12px;overflow:visible}
+/* resultado e evolução (sem zoom, palco 900 de largura) */
+body.empe #resEsq{left:40px!important;right:40px;width:auto!important;top:calc(60px + var(--st,0px))!important}
+body.empe #resDir{left:40px!important;right:40px!important;width:auto!important;top:auto!important;bottom:calc(40px + var(--sb,0px))}
+#palco{transform:translate(-50%,-50%)}
+body.empe #metaCorpo.corpo{top:calc(100px + var(--st,0px)/1.5)}
+body.empe #evo .ofertas{flex-wrap:wrap;max-width:860px}body.empe #evo .of{width:260px}
+body.empe #evo .evoTxt{min-width:0;width:840px;bottom:calc(60px + var(--sb,0px))}

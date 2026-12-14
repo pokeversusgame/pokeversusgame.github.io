@@ -18,13 +18,14 @@ const $=id=>document.getElementById(id), S=3, TR=new Terreno();
 const pad=n=>String(n).padStart(3,'0');
 // ---------- palco escalado ----------
 // 13/12 celular em pé durante a luta: body.retrato troca o palco para 900x1600 (arena em cima, controles embaixo). Menus seguem deitados.
-let _ep=null,_iw=0,_ih=0;function ajustar(){const B=document.body,ep=B.classList.contains('toque')&&innerHeight>innerWidth&&!!document.querySelector('#luta.on');
-  if(ep===_ep&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_ep=ep;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);
-  const W=ep?900:1600,H=ep?Math.max(1600,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
-  const pl=$('palco');pl.style.height=ep?H+'px':'';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
+// 13/12 v110: menus em pé também (body.empe): palco 900 de largura e altura da tela; menus numa caixa 600 x (altura/1.5) com zoom 1.5.
+let _ep=null,_mp=null,_iw=0,_ih=0;function ajustar(){const B=document.body,pe=B.classList.contains('toque')&&innerHeight>innerWidth,naLuta=!!document.querySelector('#luta.on'),ep=pe&&naLuta,mp=pe&&!naLuta;
+  if(ep===_ep&&mp===_mp&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_ep=ep;_mp=mp;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);B.classList.toggle('empe',mp);
+  const vt=ep||mp,W=vt?900:1600,H=vt?Math.max(ep?1600:1300,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
+  const pl=$('palco');pl.style.height=vt?H+'px':'';pl.style.setProperty('--mh',Math.floor(H/1.5)+'px');pl.style.visibility='visible';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
   // iPhone com viewport-fit=cover: ilha dinâmica em cima e barra de início embaixo ficam fora dos placares e dos botões
   let si=document.getElementById('safeProbe');if(!si){si=document.createElement('div');si.id='safeProbe';si.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';B.appendChild(si)}
-  const cs=getComputedStyle(si);PALCO_T=ep?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=ep?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px')}let PALCO_H=900,PALCO_T=0,PALCO_B=0,_dy=0,_dyF=0;
+  const cs=getComputedStyle(si);PALCO_T=vt?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=vt?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px')}let PALCO_H=900,PALCO_T=0,PALCO_B=0,_dy=0,_dyF=0;
 // v108 (relato dele: o teclado do iPhone cobre a tela quase toda e esconde o campo): com um campo focado, o palco sobe
 // até o campo ficar na faixa que o teclado deixa à mostra; ao sair do campo, volta ao centro.
 function ergue(){const el=document.activeElement,vv=window.visualViewport;
@@ -32,7 +33,7 @@ function ergue(){const el=document.activeElement,vv=window.visualViewport;
   let dy=0;if(campo){const r=el.getBoundingClientRect(),t=r.top-_dy,b=r.bottom-_dy,v0=vv.offsetTop,v1=v0+vv.height;   // posição sem a subida atual
     if(b>v1-8||t<v0)dy=Math.min(0,Math.round(v0+vv.height*.62-(t+b)/2))}   // campo escondido: centro dele a 62% da faixa visível (o título cabe em cima)
   if(dy!==_dy){_dy=dy;ajustar()}}
-addEventListener('resize',ajustar);ajustar();
+addEventListener('resize',ajustar);ajustar();setInterval(ajustar,300);   // telas.js troca de tela sem passar por tela(): confere sempre
 addEventListener('focusin',()=>setTimeout(ergue,60));addEventListener('focusout',()=>setTimeout(ergue,60));
 if(window.visualViewport){visualViewport.addEventListener('resize',ergue);visualViewport.addEventListener('scroll',ergue)}
 // 12/12 (relato dele: no app instalado a tela às vezes sobe e some o menu): no iPhone, focar um campo (busca, apelido, e-mail)
