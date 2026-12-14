@@ -337,7 +337,8 @@ export function online() {
   // v144 presença dos amigos: escuta o perfil público de cada um (est + visto); devolve a função que para de escutar
   function ouvirPresenca(uids, aoMudar) {
     const pares = uids.slice(0, 50).map(u => F.onSnapshot(F.doc(db, 'perfis', u), s => { const d = s.data() || {};
-      aoMudar(u, {est: typeof d.est === 'string' ? d.est : 'off', visto: d.visto && d.visto.toMillis ? d.visto.toMillis() : 0}); }, () => {}));
+      aoMudar(u, {est: ['on', 'luta'].includes(d.est) ? d.est : 'off',   // só valores conhecidos: o perfil é gravado pelo próprio amigo
+         visto: d.visto && d.visto.toMillis ? d.visto.toMillis() : 0}); }, () => {}));
     return () => pares.forEach(p => p()); }
   async function aceitar(id, tipo = 'luta') { const r = await anfitriao(id); return {...r, amistosa: true, tipo}; }
   return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar, ouvirPresenca,

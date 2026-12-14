@@ -294,7 +294,7 @@ async function online() {
 // v144 quem está online agora: escuta o perfil dos amigos enquanto a tela online está aberta
 const pres = {}; let pararPres = null, presT = 0, repT = 0;
 const ONLINE_MS = 150000;
-const estadoAmigo = u => { const p = pres[u]; return p && p.est !== 'off' && Date.now() - p.visto < ONLINE_MS ? p.est : 'off'; };
+const estadoAmigo = u => { const p = pres[u]; return p && (p.est === 'on' || p.est === 'luta') && Number.isFinite(p.visto) && Date.now() - p.visto < ONLINE_MS ? p.est : 'off'; };   // lista fechada: o valor vai para o HTML
 function pararPresenca() { if (pararPres) pararPres(); pararPres = null; clearInterval(presT); }
 function vigiarAmigos(net) { pararPresenca(); if (!net || !net.ouvirPresenca || !prog.amigos.length) return;
   const repinta = () => { clearTimeout(repT); repT = setTimeout(() => amigos(net), 80); };
