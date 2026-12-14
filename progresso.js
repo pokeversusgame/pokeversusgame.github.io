@@ -327,6 +327,16 @@ function contaBanco(d, venceu, arena) {
 export function contarOnline(time, venceu) {
   for (const d of time) { if (!prog.poke[d]) continue; prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; if (venceu) evDe(d).on = 1; contaBanco(d, venceu, null); }
 }
+// v126: temporada mensal da Arena. Vale a MAIOR faixa alcançada no mês; na virada do mês paga moedas por ela (uma vez) e começa a próxima.
+// Os pontos não zeram (decisão: o ranking online é protegido pelo servidor e fica como está).
+export const PREMIO_TEMP = [100, 200, 350, 500, 750, 1000];
+export const mesAtual = () => hoje().slice(0, 7);
+export function temporada() { const m = mesAtual(), fx = faixaDe(prog.pontos).i;
+  if (!prog.temp || typeof prog.temp.m !== 'string') { prog.temp = {m, max: fx}; return null; }
+  if (prog.temp.m === m || m < prog.temp.m) { prog.temp.max = Math.max(prog.temp.max | 0, fx); return null; }   // relógio para trás não paga de novo
+  const i = Math.max(0, Math.min(FAIXAS.length - 1, prog.temp.max | 0)), r = {mes: prog.temp.m, faixa: FAIXAS[i].n, cor: FAIXAS[i].cor, moedas: PREMIO_TEMP[i]};
+  prog.moedas += r.moedas; prog.temp = {m, max: fx}; prog.tempUlt = r; return r; }
+export function diasTemporada() { const d = new Date(), fim = new Date(d.getFullYear(), d.getMonth() + 1, 1); return Math.max(1, Math.ceil((fim - d) / 864e5)); }
 // v124: histórico das lutas da Arena (últimas 80), para medir a dificuldade com lutas de verdade
 export function registrarArena(x) { prog.hist ??= []; prog.hist.push({d: Date.now(), ...x}); if (prog.hist.length > 80) prog.hist.splice(0, prog.hist.length - 80); }
 export function resumoArena(n = 20) { const h = (prog.hist || []).slice(-n), v = h.filter(x => x.r > 0).length, d = h.filter(x => x.r < 0).length; return {n: h.length, v, d, e: h.length - v - d}; }

@@ -9,7 +9,7 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 112;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 113;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -274,6 +274,12 @@ export function online() {
     return 0;
   }
 
-  return {uid, meuRank, ranking, procurar, comecar, terminar,
+  // v126: revanche pela mesma conexão. Quem era o convidado cria a partida nova (a = anfitrião), igual à fila; o resto segue o caminho normal.
+  async function revanche(anfitriaoUid, na, nb) {
+    const id = F.doc(F.collection(db, 'partidas')).id;
+    await F.setDoc(dPart(id), {a: anfitriaoUid, b: uid, na: String(na || 'Trainer').slice(0, 24), nb: String(nb || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+    return id;
+  }
+  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche,
     cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); }};
 }

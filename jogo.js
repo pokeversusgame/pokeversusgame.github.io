@@ -968,6 +968,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
   const pts=L.chefe?0:venceu?pf[0]:empate?0:pf[1],moedas=venceu?120:empate?40:30;prog.pontos+=pts;prog.moedas+=moedas;if(venceu)prog.vitorias++;else if(!empate)prog.derrotas++;
   for(const f of L.times[0])prog.batalhas[f.dex]=(prog.batalhas[f.dex]||0)+1;
   if(!L.chefe)P.registrarArena({fx:P.faixaDe(prog.pontos-pts).i,lv:(L.times[1][0]._bd&&L.times[1][0]._bd.lv)||50,fmt:L.formato,ar:arenaSel,eu:L.times[0].map(f=>f.dex),rv:L.times[1].map(f=>f.dex),r:venceu?1:empate?0:-1,vivos:L.times[0].filter(f=>f.hp>0).length,kos:L.times[0].reduce((a,f)=>a+(f.kos||0),0),t:Math.round(L.fim.t)});   // v124: histórico da Arena
+  if(!L.chefe)verTemporada();
   salvar();   // v119 (pedido dele): quem ficou no banco também conta a batalha para evoluir
   const lut=L.times[0].map(f=>({dex:f.dex,entrou:f.entrou,hp:f.hp,kos:f.kos||0,golpes:f.golpesDados||0,dano:f.danoFeito||0,t:f.tCampo||0,koPor:f.koPor}));
   const R=P.registrarLuta({venceu,empate,formato:L.formato,lutadores:lut,golpes:lut.reduce((a,f)=>a+f.golpes,0),dano:lut.reduce((a,f)=>a+f.dano,0),kos:lut.reduce((a,f)=>a+f.kos,0),chefe:L.chefe,raid:L.raid,arena:arenaSel,online:L.modo==='online'});
@@ -1003,7 +1004,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
 const nickSeguro=n=>String(n||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,14);
 // con = {papel:'host'|'guest', canal, partida, rival:{uid,nick}, net (rede.online() ou null no teste local), time:[dex], builds:[...]}
 function lutaOnline(con){
-  const {papel,canal,net}=con,R={papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
+  const {papel,canal,net}=con,R={con,papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
     eixo:{mx:0,my:0},golpesFila:[],buf:[],lote:[],q:0,tocando:false,envT:0,ultEnv:'',caiu:false,saiu:false,res:null};
   let dele=null,cfg=null,pronto=[false,false];const n=con.time.length;
   const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',time:con.time,builds:con.builds};
@@ -1013,7 +1014,7 @@ function lutaOnline(con){
       if(R.espera){setTimeout(()=>fecharCom('CONNECTION LOST · NO POINTS CHANGED'),1200);return true}
       if(papel==='host')L.terminar(0,'abandono');else L.fim={venc:0,porque:'abandono',t:L.t}}
     return false};
-  canal.aoReceber(m=>{R.ultima=performance.now();switch(m.k){
+  canal.aoReceber(m=>{if(R.morto)return;R.ultima=performance.now();switch(m.k){
     case 'ola':if(m.v!==RD.VERSAO_REDE){canal.enviar({k:'erro',txt:'versao'});return fecharCom('YOUR OPPONENT HAS ANOTHER GAME VERSION · RELOAD THE PAGE')}
       if(!RD.timeValido(m.time,m.builds,n)){canal.enviar({k:'erro',txt:'time'});return fecharCom('INVALID TEAM FROM OPPONENT')}
       if(!m.eco)canal.enviar({...ola,eco:true});   // o outro pode ter aberto depois do meu primeiro olá
@@ -1061,7 +1062,7 @@ function redeGuest(dt){const R=L.rede;R.enviarEntrada(false,entradas());
 function sairOnline(){const R=L&&L.rede;if(!R)return voltar();clearInterval(R.vivoT);clearInterval(R.envT);
   if(R.net&&!R.espera)R.net.terminar(R.partida,R.papel,R.rival.uid,false).catch(()=>{});
   try{R.canal.fechar()}catch(e){}if(R.net)R.net.cancelar();AG.limpar();EF.limpar();pausar(false);L=null;rodando=false;T.abrir('online')}
-function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R.envT);
+function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R.envT);R.morto=true;
   const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,ab=L.fim.porque==='abandono';
   const tempo=`${Math.floor(L.fim.t/60)}:${String(Math.floor(L.fim.t%60)).padStart(2,'0')}`;
   $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">ONLINE RANKED · VS ${nickSeguro(R.rival.nick).toUpperCase()||'RIVAL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':ab?' · OPPONENT LEFT':''}</div>
@@ -1071,18 +1072,36 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
     <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.kos||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">KOS</div></div>
     <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.danoFeito||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">DAMAGE</div></div></div>
    <div id="resPts" class="h" style="font-size:34px;margin-top:28px;color:var(--mut)">${R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
-   <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn volt" style="flex:1" id="bCont">Find another match</div></div>`;
+   <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn vid desl" id="bRevanche">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Find another match</div></div>
+   <div class="mut" id="resRev" style="margin-top:12px;font-weight:700;font-size:13px;letter-spacing:.06em;min-height:18px"></div>`;
   $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your team</div>${L.times[0].map(f=>`<div class="linha-xp"><img src="home/${f.home||f.dex}.png" ${f.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><span class="h" style="font-size:26px">${f.nome}</span><div class="mut" style="font-size:13px;font-weight:700;margin-top:4px">${f.kos||0} KOS · ${f.danoFeito||0} DAMAGE · ${Math.round(Math.max(0,f.hp)/f.st.hp*100)}% HP</div></div></div>`).join('')}`;
-  $('bRev').onclick=()=>{L=null;T.abrir('casa')};$('bCont').onclick=()=>{L=null;T.abrir('online')};tela('resultado');rodando=false;
-  try{R.canal.fechar()}catch(e){}
+  // v126: revanche pela mesma conexão (2 min para os dois pedirem). Só depois que os pontos desta luta fecharam (o servidor exige) e nunca após abandono.
+  const nomeR=nickSeguro(R.rival.nick).toUpperCase()||'YOUR OPPONENT',RV={eu:false,ele:false,lib:!R.net,fim:ab||R.canal.fechado,saiu:ab,morto:false,indo:false};
+  const pintaRev=()=>{const b=$('bRevanche'),m=$('resRev');if(!b||!m||RV.morto)return;const ok=!RV.fim&&RV.lib&&!RV.eu;b.className='btn '+(ok?'volt':'vid desl');
+    b.textContent=RV.ele&&!RV.eu&&!RV.fim?'Accept rematch':'Rematch';
+    m.textContent=RV.fim?(RV.saiu?'OPPONENT LEFT · NO REMATCH':''):!RV.lib?'REMATCH OPENS WHEN THE RATING IS SAVED':RV.indo?'STARTING REMATCH…':RV.eu&&!RV.ele?'WAITING FOR '+nomeR+'…':RV.ele&&!RV.eu?nomeR+' WANTS A REMATCH':'';m.style.color=RV.ele&&!RV.eu&&!RV.fim?'var(--volt)':''};
+  const encerraRev=saiu=>{if(RV.fim&&!saiu)return;RV.fim=true;RV.saiu=RV.saiu||!!saiu;clearTimeout(RV.t);if(!saiu)try{R.canal.fechar()}catch(e){}pintaRev()};
+  const comecaRev=id=>{if(RV.fim||RV.morto)return;if(!id)return encerraRev(false);RV.morto=true;clearTimeout(RV.t);T.aviso('REMATCH');lutaOnline({...R.con,partida:id,rival:R.rival})};
+  const juntaRev=async()=>{if(!RV.eu||!RV.ele||RV.fim||RV.indo||R.papel!=='guest')return;RV.indo=true;pintaRev();let id='teste';
+    if(R.net){try{id=await R.net.revanche(R.rival.uid,R.rival.nick,(globalThis.DC&&DC.nick)||'Trainer')}catch(e){console.warn('[online] revanche',e);T.aviso('COULD NOT START THE REMATCH');return encerraRev(false)}}
+    if(RV.fim)return;R.canal.enviar({k:'revId',id});comecaRev(id)};
+  RV.t=setTimeout(()=>encerraRev(false),120000);
+  R.canal.aoReceber(m=>{if(RV.morto)return;if(m.k==='sai')encerraRev(true);else if(m.k==='rev'){RV.ele=true;pintaRev();juntaRev()}
+    else if(m.k==='revId'&&R.papel==='host'&&RV.eu&&RV.ele)comecaRev(typeof m.id==='string'&&/^[A-Za-z0-9]{1,40}$/.test(m.id)?m.id:'')});
+  R.canal.aoFechar(()=>{if(!RV.morto)encerraRev(true)});
+  $('bRevanche').onclick=()=>{if(RV.fim||!RV.lib||RV.eu)return;RV.eu=true;R.canal.enviar({k:'rev'});pintaRev();juntaRev()};
+  $('bRev').onclick=()=>{encerraRev(false);RV.morto=true;L=null;T.abrir('casa')};$('bCont').onclick=()=>{encerraRev(false);RV.morto=true;L=null;T.abrir('online')};tela('resultado');rodando=false;
+  pintaRev();
   if(R.net){P.contarOnline(L.times[0].map(f=>f.dex),venceu);salvar()}   // v119: luta online também conta para evoluir (e a troca 'vença online')
   if(!R.net)return;const venc=empate?'empate':venceu?R.net.uid:R.rival.uid;
   const mostra=(d,txt)=>{const el=$('resPts');if(!el)return;el.style.color=d>0?'var(--volt)':d<0?'var(--coral)':'#fff';el.textContent=txt||((d>0?'+':'')+d+' RATING')};
-  R.net.terminar(R.partida,R.papel,venc,ab).then(r=>{if(r&&r.pendente){mostra(0,'+'+RD.PTS_GANHA+' RATING · CONFIRMING');const el=$('resPts');if(el)el.style.color='var(--volt)';
-      setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else mostra(r)}).catch(()=>mostra(0,'RATING NOT UPDATED'))}
+  R.net.terminar(R.partida,R.papel,venc,ab).then(r=>{if(r&&r.pendente){mostra(0,'+'+RD.PTS_GANHA+' RATING · CONFIRMING');const el=$('resPts');if(el)el.style.color='var(--volt)';encerraRev(false);
+      setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else{mostra(r);RV.lib=true;pintaRev()}}).catch(()=>{mostra(0,'RATING NOT UPDATED');encerraRev(false)})}
 
 // v102: abre na tela de abertura; o jogo só começa depois do login e do nome de treinador
-function comecar(){if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa')}}
+function comecar(){if(prog.escolher)T.abrir('inicio');else{montarEscolha();T.abrir('casa');setTimeout(verTemporada,1200)}}
+// v126: virada do mês paga o prêmio da temporada (maior faixa da Arena no mês)
+function verTemporada(){const r=P.temporada();if(r){salvar();T.aviso(`SEASON ${r.mes} ENDED · ${r.faixa} · +${r.moedas} COINS`,true)}}
 // v119 (pedido dele: "na minha conta coloque um Mewtwo"): presente por link ?presente=CÓDIGO. Aqui só fica o hash do código; vale uma vez por conta logada.
 const PRESENTES={'3889e04f87970ba4327266df9929aaf31235bd3d155623ca8e40a3b29e35b3c4':{dex:[150],txt:'MEWTWO JOINED YOUR COLLECTION'}};
 {const cod=new URLSearchParams(location.search).get('presente');if(cod&&globalThis.DC)DC.conferido.then(async()=>{try{

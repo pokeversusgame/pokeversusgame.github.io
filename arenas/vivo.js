@@ -25,12 +25,16 @@ export const semente=n=>()=>(n=(n*16807)%2147483647)/2147483647;
 // quem não é Água afunda e atola (o motor cuida da lentidão), Água nada e mergulha; gelo vira chão firme (frio)
 // v125 (pedido dele): golpe de PEDRA/TERRA na água deixa uma passagem de pedras por 10 s; com seca:true, FOGO evapora um pedaço (oásis).
 // As manchas secas ficam em L.arena.secos (vão no estado do online) e entram no frio(): a água ali vira chão, para todo mundo e para a IA.
-const SECO_DUR=10,SECO_MAX=4,SEIXOS=new WeakMap();
+const SECO_DUR=10,SECO_MAX=4,SEIXOS=new Map();
 // seixos da passagem: posições fixas por mancha (sorteio local, só visual), em anéis dentro do raio
-function seixos(d){let v=SEIXOS.get(d);if(v)return v;let h=(d.x*73856093^d.y*19349663)>>>0;const rn=()=>((h=(h*1103515245+12345)>>>0)/4294967296);v=[];
+function seixos(d){const ch=d.x+','+d.y+','+d.t;let v=SEIXOS.get(ch);if(v)return v;if(SEIXOS.size>32)SEIXOS.clear();let h=(d.x*73856093^d.y*19349663)>>>0;const rn=()=>((h=(h*1103515245+12345)>>>0)/4294967296);v=[];
   for(const [n,rr] of [[1,0],[6,.42],[10,.8]])for(let i=0;i<n;i++){const a=i/n*6.283+rn()*.5;v.push([d.x+Math.cos(a)*d.r*rr+(rn()-.5)*8,d.y+Math.sin(a)*d.r*rr/1.15+(rn()-.5)*8,15+rn()*9])}
-  SEIXOS.set(d,v);return v}
-const emSeco=(A,t,x,y)=>{for(const d of (A&&A.secos)||[])if(d.t>t&&hyp(x-d.x,(y-d.y)*1.15)<d.r)return true;return false};
+  SEIXOS.set(ch,v);return v}
+// o estado do cenário chega do outro aparelho no online: só vale o que tem o formato certo (no máximo 4, posição dentro do mapa, raio fixo pelo tipo)
+const raioSeco=d=>d.k==='p'?105:120;
+const secosOk=A=>{const s=A&&Array.isArray(A.secos)?A.secos:[];const v=[];for(let i=0;i<s.length&&v.length<SECO_MAX;i++){const d=s[i];
+  if(d&&(d.k==='p'||d.k==='s')&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&Number.isFinite(d.t)&&Math.abs(d.x)<1e4&&Math.abs(d.y)<1e4)v.push(d)}return v};
+const emSeco=(A,t,x,y)=>{for(const d of secosOk(A))if(d.t>t&&hyp(x-d.x,(y-d.y)*1.15)<raioSeco(d))return true;return false};
 export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false,seca=false}){
   const b=f=>corpo(f.x,f.y);let LC=null;
   return {
@@ -38,7 +42,7 @@ export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false,seca=false}){
     frio(x,y){const A=LC&&LC.arena;if(!A||!A.gelo)return false;if(emSeco(A,LC.t,x,y))return true;const k=corpo(x,y);return k>=0&&A.gelo[k]>LC.t},
     iniciar(A){A.gelo=Array(n).fill(0);A.choque=Array(n).fill(0);A.secos=[]},
     // passagem de pedras (base de pedra molhada + entulho) e chão evaporado (areia rachada), na grade de pixels do cenário
-    desenharSecos(c,L){const A=L.arena;if(!A||!A.secos)return;for(const d of A.secos){const r=d.t-L.t;if(r<=0)continue;const al=Math.min(1,r/1.2)*Math.min(1,(SECO_DUR-r)*5);if(al<=0)continue;
+    desenharSecos(c,L){const A=L.arena;if(!A||!A.secos)return;for(const d0 of secosOk(A)){const d={...d0,r:raioSeco(d0),rachas:Array.isArray(d0.rachas)?d0.rachas.slice(0,4).map(q=>Array.isArray(q)?q.slice(0,5).filter(p=>Array.isArray(p)&&Math.abs(+p[0])<200&&Math.abs(+p[1])<200):[]):[]};const r=Math.min(SECO_DUR,d.t-L.t);if(r<=0)continue;const al=Math.min(1,r/1.2)*Math.min(1,(SECO_DUR-r)*5);if(al<=0)continue;
       c.save();c.globalAlpha=al;
       if(d.k==='p'){const sx=seixos(d);   // seixos claros como os da margem do rio, com contorno escuro, na grade de 3 px
         pixelado(c,d.x-d.r-10,d.y-d.r-10,d.x+d.r+10,d.y+d.r+10,k=>{k.fillStyle='#6E6650';for(const q of sx){k.beginPath();k.ellipse(q[0],q[1]+3,q[2]+4,q[2]*.8+4,0,0,7);k.fill()}
