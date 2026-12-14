@@ -118,13 +118,14 @@ function modalNome() {
   const c = globalThis.DC;
   modal(`<div class="h tit">Choose your trainer name</div>
     <div class="mut" style="margin:-6px 0 14px;max-width:380px">It is unique and permanent: it shows in battles and friends find you by it.</div>
-    <input class="busca" id="mNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%">
+    <input class="busca" id="mNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" style="width:100%">
     <div class="dicaNome" style="margin-top:8px">3-14 letters, numbers or _</div>
     <div class="btn volt" id="mNomeOk">Save</div><div class="lnkConta"><a id="mSair">Sign out</a></div>`, m => {
     const nm = m.querySelector('#mNome'); nm.value = String(c.nick || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 14);
     nm.oninput = () => { const v = nm.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); if (v !== nm.value) nm.value = v; };
     m.querySelector('#mNomeOk').onclick = async () => { const b = m.querySelector('#mNomeOk'); if (b.dataset.ocupado) return; b.dataset.ocupado = 1;
       const r = await c.escolherHandle(nm.value); delete b.dataset.ocupado; if (r) return aviso(r); aviso('WELCOME, ' + c.handle.toUpperCase(), 1); entrar(); };
+    nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); m.querySelector('#mNomeOk').click(); } };   // v108: Return do teclado salva
     m.querySelector('#mSair').onclick = () => c.sair();
   }, true);
 }

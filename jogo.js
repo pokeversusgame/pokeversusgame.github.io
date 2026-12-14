@@ -18,13 +18,22 @@ const pad=n=>String(n).padStart(3,'0');
 // ---------- palco escalado ----------
 // 13/12 celular em pé durante a luta: body.retrato troca o palco para 900x1600 (arena em cima, controles embaixo). Menus seguem deitados.
 let _ep=null,_iw=0,_ih=0;function ajustar(){const B=document.body,ep=B.classList.contains('toque')&&innerHeight>innerWidth&&!!document.querySelector('#luta.on');
-  if(ep===_ep&&_iw===innerWidth&&_ih===innerHeight)return;_ep=ep;_iw=innerWidth;_ih=innerHeight;B.classList.toggle('retrato',ep);
+  if(ep===_ep&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_ep=ep;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);
   const W=ep?900:1600,H=ep?Math.max(1600,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
-  const pl=$('palco');pl.style.height=ep?H+'px':'';pl.style.transform=`translate(-50%,-50%) scale(${k})`;PALCO_H=H;
+  const pl=$('palco');pl.style.height=ep?H+'px':'';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
   // iPhone com viewport-fit=cover: ilha dinâmica em cima e barra de início embaixo ficam fora dos placares e dos botões
   let si=document.getElementById('safeProbe');if(!si){si=document.createElement('div');si.id='safeProbe';si.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';B.appendChild(si)}
-  const cs=getComputedStyle(si);PALCO_T=ep?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=ep?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px')}let PALCO_H=900,PALCO_T=0,PALCO_B=0;
+  const cs=getComputedStyle(si);PALCO_T=ep?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=ep?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px')}let PALCO_H=900,PALCO_T=0,PALCO_B=0,_dy=0,_dyF=0;
+// v108 (relato dele: o teclado do iPhone cobre a tela quase toda e esconde o campo): com um campo focado, o palco sobe
+// até o campo ficar na faixa que o teclado deixa à mostra; ao sair do campo, volta ao centro.
+function ergue(){const el=document.activeElement,vv=window.visualViewport;
+  const campo=el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&document.body.classList.contains('toque')&&vv&&vv.height<innerHeight*.85;
+  let dy=0;if(campo){const r=el.getBoundingClientRect(),t=r.top-_dy,b=r.bottom-_dy,v0=vv.offsetTop,v1=v0+vv.height;   // posição sem a subida atual
+    if(b>v1-8||t<v0)dy=Math.min(0,Math.round(v0+vv.height*.62-(t+b)/2))}   // campo escondido: centro dele a 62% da faixa visível (o título cabe em cima)
+  if(dy!==_dy){_dy=dy;ajustar()}}
 addEventListener('resize',ajustar);ajustar();
+addEventListener('focusin',()=>setTimeout(ergue,60));addEventListener('focusout',()=>setTimeout(ergue,60));
+if(window.visualViewport){visualViewport.addEventListener('resize',ergue);visualViewport.addEventListener('scroll',ergue)}
 // 12/12 (relato dele: no app instalado a tela às vezes sobe e some o menu): no iPhone, focar um campo (busca, apelido, e-mail)
 // rola até caixas com overflow:hidden e a página, e o deslocamento fica depois que o teclado fecha. Aqui o palco nunca rola.
 {const fixos=()=>[document.scrollingElement,document.documentElement,document.body,$('palco'),...document.querySelectorAll('.tela')];
