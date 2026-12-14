@@ -609,3 +609,4 @@ body.empe #resDir{left:40px!important;right:40px!important;width:auto!important;
 body.empe #metaCorpo.corpo{top:calc(100px + var(--st,0px)/1.5)}
 body.empe #evo .ofertas{flex-wrap:wrap;max-width:860px}body.empe #evo .of{width:260px}
 body.empe #evo .evoTxt{min-width:0;width:840px;bottom:calc(60px + var(--sb,0px))}
+body.empe #escolha:has(#slots:not(:empty)) .grade{bottom:calc(215px + var(--sb,0px)/1.5)}
