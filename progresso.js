@@ -4,6 +4,7 @@
 import {ESPECIES, MEGAS} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
+import {HAB_ESP} from './habil_dados.js';
 export {EVOS, OBJ_EVO, CABO};
 
 // 12/12: cada conta tem o próprio save ('local' = jogando sem conta). O save antigo 'alvoradaArena.v1' fica intocado como cópia.
@@ -16,7 +17,7 @@ export const salvar = () => { prog.salvoEm = Date.now(); localStorage.setItem(SA
 
 // ---------- regras (números provisórios) ----------
 export const SP_MAX = 32, SP_TOTAL = 66;                       // pontos de atributo: até 32 num atributo, 66 no total (1 ponto = 8 EVs)
-export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25};      // em TP
+export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25, hab: 40};      // em TP
 export const TP_LUTA = {v: 30, e: 15, d: 10}, TP_INICIAL = 300;
 export const MOEDAS_CURA = 30, DESCANSO_MS = 15 * 60e3, CHEFE_HP = 2.2, RAID_HP = 3, RAID_TENTATIVAS = 3, FRAG_META = 10;
 export const NOMES_ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPEED'];
@@ -72,7 +73,11 @@ export const tem = d => !!prog.poke[d];
 export const donos = () => Object.keys(prog.poke).map(Number);
 
 // ---------- treino (pontos) ----------
-export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d)}; }
+export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d)}; }
+// 13/12 habilidade: uma das opções da espécie (normais + oculta); sem escolha = a primeira
+export function habsDe(d) { return HAB_ESP[d] || []; }
+export function habDe(d) { const l = habsDe(d), p = prog.poke[d]; return p && l.includes(p.hab) ? p.hab : (l[0] || null); }
+export function trocarHab(d, k) { const p = prog.poke[d]; if (!p || habDe(d) === k || !habsDe(d).includes(k)) return null; if (!gastarTP(CUSTO.hab)) return 'NOT ENOUGH TP'; p.hab = k; salvar(); return null; }
 export const golpesDe = d => (prog.poke[d] && prog.poke[d].golpes) || ESPECIES[d].golpes;
 export function gastarTP(n) { if (prog.tp < n) return false; prog.tp -= n; salvar(); return true; }
 export const spLivres = p => p.spComprados - p.sp.reduce((a, b) => a + b, 0);

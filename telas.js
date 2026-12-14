@@ -15,7 +15,7 @@ const mmss = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60
 const nomeHab = s => s ? s.charAt(0) + s.slice(1).toLowerCase() : '—';
 let J = null;                     // ligações com jogo.js: {iniciar, irArena}
 let aprende = null;               // aprende.js só carrega quando a ficha abre (arquivo grande)
-const carregarAprende = () => aprende || (aprende = Promise.all([import('./aprende.js'), import('./habilidades.js')]).then(([a, h]) => ({...a, HABS: h.HABS})));
+const carregarAprende = () => aprende || (aprende = Promise.all([import('./aprende.js'), import('./habilidades.js'), import('./habil_dados.js')]).then(([a, h, n]) => ({...a, HABS: {...h.HABS, ...n.HABS_NOVAS}})));
 
 export function ligar(j) { J = {...(J || {}), ...j}; }
 
@@ -298,7 +298,7 @@ async function ficha(d) {
     <div class="sub">WEAK AGAINST</div><div class="tp">${chips(cx.fraco) || '<span class="mut">—</span>'}</div>
     ${cx.imune.length ? `<div class="sub">IMMUNE TO</div><div class="tp">${chips(cx.imune)}</div>` : ''}
     <div class="sub">HELD ITEM</div>${itemFicha(d)}${p.segEvo && P.OBJ_EVO[p.segEvo] ? `<div class="mut" style="font-size:13px;margin-top:6px">Also holding ${P.OBJ_EVO[p.segEvo].nome}, for evolution</div>` : ''}
-    <div class="sub">ABILITY</div><div class="hab">${(A.HABS[A.HABIL[d]] || [nomeHab(A.HABIL[d])])[0]}</div><div class="mut" style="font-size:14px">${(A.HABS[A.HABIL[d]] || [])[1] || ''}</div></div>
+    <div class="sub">ABILITY${P.habsDe(d).length > 1 ? ` <span class="trc" id="bHab">CHANGE · ${P.CUSTO.hab} TP</span>` : ''}</div><div class="hab">${(A.HABS[P.habDe(d)] || [nomeHab(P.habDe(d))])[0]}</div><div class="mut" style="font-size:14px">${(A.HABS[P.habDe(d)] || [])[1] || ''}</div></div>
     <div class="pn tpbox"><div class="sub">TRAINING POINTS</div><div class="tpg"><i></i>${prog.tp} TP</div>
      <div class="mut">Win battles (+${P.TP_LUTA.v}), finish missions and climb ranks to earn more. Spend them on stat points, IVs, nature and moves.</div></div>
     ${ds ? `<div class="btn vid" id="bCura">Resting ${mmss(ds)} · heal ${P.MOEDAS_CURA}</div>` : `<div class="btn volt" id="bUsar">Use in Arena</div>`}
@@ -313,6 +313,7 @@ async function ficha(d) {
   for (const b of C.querySelectorAll('[data-iv]')) b.onclick = () => { if (p.iv[+b.dataset.iv] >= 31) return; confirmar(`Max ${P.NOMES_ST[+b.dataset.iv]} IV to 31 for ${P.custoIvMax(d, +b.dataset.iv)} TP?`, () => { const r = P.ivMax(d, +b.dataset.iv); if (r) aviso(r); else aviso('IV MAXED', 1); de(); }); };
   for (const b of C.querySelectorAll('.gl .trc')) b.onclick = () => escolherGolpe(d, +b.dataset.i, known);
   $('bNat').onclick = () => escolherNat(d);
+  if ($('bHab')) $('bHab').onclick = () => escolherHab(d, A);
   $('bItem').onclick = () => escolherItem(d);
   if ($('bUsar')) $('bUsar').onclick = () => J.irArena(d);
   if ($('bCura')) $('bCura').onclick = () => { const r = P.curar(d); if (r) aviso(r); else aviso('HEALED', 1); de(); };
@@ -373,6 +374,11 @@ function escolherItem(d) {
   const f = modal(`<div class="h tit">Held item · ${ESPECIES[d].nome}</div><div class="mut" style="margin-bottom:12px">Items you own can be held by any Pokémon (a Mega Stone only by its own Pokémon). Get more in the Shop.</div>
    <div class="listaIt"><div class="itL ${!at ? 'on' : ''}" data-k=""><b>No item</b></div>${meus.map(k => `<div class="itL ${k === at ? 'on' : ''}" data-k="${k}">${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small></div></div>`).join('')}</div>`,
    m => { for (const g of m.querySelectorAll('[data-k]')) g.onclick = () => { P.equipar(d, g.dataset.k); f(); aviso(g.dataset.k ? `${P.SEGURA[g.dataset.k].nome.toUpperCase()} EQUIPPED` : 'ITEM REMOVED', 1); abrir('ficha', d); }; });
+}
+function escolherHab(d, A) {
+  const at = P.habDe(d);
+  const f = modal(`<div class="h tit">Change ability · ${P.CUSTO.hab} TP</div><div class="listaN">${P.habsDe(d).map(k => `<div class="nt ${k === at ? 'on' : ''}" data-h="${k}"><b>${(A.HABS[k] || [nomeHab(k)])[0]}</b><small>${(A.HABS[k] || [])[1] || ''}</small></div>`).join('')}</div>`,
+   m => { for (const g of m.querySelectorAll('[data-h]')) g.onclick = () => { if (g.dataset.h === at) return; const r = P.trocarHab(d, g.dataset.h); f(); if (r) aviso(r); else aviso('ABILITY CHANGED', 1); abrir('ficha', d); }; });
 }
 function escolherNat(d) {
   const p = prog.poke[d];

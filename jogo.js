@@ -9,6 +9,10 @@ import * as FX from './fx.js';
 import {carregarAnims,AnimGolpes} from './animgolpes.js';
 import {Efeitos} from './efeitos.js';
 import {Anime} from './anime.js';
+// 13/12 nomes das habilidades (para o aviso na luta)
+let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
+const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
+const CLIMA_TXT={chuva:'IT STARTED TO RAIN',sol:'THE SUNLIGHT TURNED HARSH',areia:'A SANDSTORM KICKED UP',granizo:'IT STARTED TO HAIL'},CLIMA_HUD={chuva:'RAIN',sol:'HARSH SUNLIGHT',areia:'SANDSTORM',granizo:'HAIL'};
 import * as P from './progresso.js';
 import * as T from './telas.js';
 import {joy,ligarToque,ligarGolpes} from './toque.js';
@@ -238,6 +242,8 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'pesado':if(!e.f._pz||L.t-e.f._pz>1){e.f._pz=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:'TOO HEAVY TO JUMP',cor:'#D0D0D0',peq:1})}break;
   case 'mega':{const f=e.f;f._mega={t:0,d:1.05,trocou:false};vis.fx.push({k:'mega',f,t:0,d:1.05});vis.nums.push({x:f.x,y:f.y-f.raio*2.4,t:0,txt:'MEGA EVOLUTION',cor:'#FFD23F'});vis.tremor=Math.max(vis.tremor,.22);som('anim/se/PRSFX- Cosmic Power.wav',.45);break}
   case 'energiaCheia':{if(e.lado!==0)break;const d=L.times[0].find(f=>f.espOk);if(d)vis.nums.push({x:L.f[0].x,y:L.f[0].y-L.f[0].raio*2.4,t:0,txt:'MEGA READY',cor:'#FFD23F',peq:1});break}
+  case 'hab':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.5,t:0,d:.9,txt:nomeHabL(e.k),cor:e.f.lado===0?'#8FE3FF':'#FF9DB5',peq:1});break;   // 13/12 habilidade agiu
+  case 'clima':{const f0=L.f[0];vis.nums.push({x:f0?f0.x:0,y:f0?f0.y-f0.raio*3.2:0,t:0,d:1.4,txt:e.c?CLIMA_TXT[e.c]:'THE WEATHER CLEARED',cor:{chuva:'#7FB8FF',sol:'#FFC24A',areia:'#E0B878',granizo:'#D8F0FF'}[e.c]||'#D0D0D0'});break}
   case 'item':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:e.nome,cor:'#C8FF2E',peq:1});break;
   case 'desviou':if(!e.f._dvAv||L.t-e.f._dvAv>.5){e.f._dvAv=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:'DODGED',cor:'#19D3FF',peq:1})}break;
   case 'corte':break;
@@ -248,6 +254,10 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'saltoGolpe':som('anim/se/PRSFX- Body Slam1.wav',.35);break;
   case 'pousou':{const f=e.f;if(f&&!f.sub&&!TR.proibido(f.x,f.y)){CNT.pouso++;const pes=f.mob==='pesado';TR.poeira(f.x,f.y,f.raio*(pes?1.1:.8),pes?12:8,1.1);TR.lascas(f.x,f.y,pes?4:2,pes?.8:.5);if(pes)vis.tremor=Math.max(vis.tremor,.45)}break}
   case 'barrigada':vis.tremor=.9;e.f._pousaT=L.t;e.f._pousaX=e.x;e.f._pousaY=e.y;TR.buraco(e.x,e.y+6,e.R*.5,undefined,.6);TR.racha(e.x,e.y+6,e.R*1.35);TR.placas(e.x,e.y+6,e.R*.95,8,1.15);TR.lascas(e.x,e.y,10,1.2);TR.poeira(e.x+e.R*.3,e.y+10,e.R*1.1,9,1.5);som('anim/se/PRSFX- Heavy Slam2.wav',.55);vis.nums.push({x:e.x,y:e.y-120,t:0,txt:'SLAM!',cor:'#FFFFFF'});break;
+  case 'vooSobe':TR.poeira(e.x,e.y,e.f.raio*1.3,10,1.3);TR.lascas(e.x,e.y,3,.6);vis.tremor=Math.max(vis.tremor,.15);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:e.f.raio});som('anim/se/PRSFX- Fly2.wav',.5);break;   // 13/12 Fly: rajada no chão ao decolar
+  case 'vooMira':som('anim/se/PRSFX- Aerial Ace.wav',.3,1.3);break;
+  case 'vooCai':som('anim/se/PRSFX- Brutal Swing2.wav',.45);break;
+  case 'vooPousa':vis.tremor=Math.max(vis.tremor,.65);e.f._pousaT=L.t;e.f._pousaX=e.x;e.f._pousaY=e.y;if(!TR.proibido(e.x,e.y)){TR.racha(e.x,e.y+2,e.f.raio*2.2);TR.placas(e.x,e.y+2,e.f.raio*1.8,6,1.1);TR.lascas(e.x,e.y,9,1.2,8)}TR.poeira(e.x,e.y,e.f.raio*2.2,14,1.7);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:e.f.raio*1.4,forte:1});som('anim/se/PRSFX- Flying Press2.wav',.55);break;
   case 'cavaEntra':(vis.ultRastro||(vis.ultRastro={}))[e.f.lado]={x:e.x,y:e.y};TR.buraco(e.x,e.y+2,e.f.raio*.9);TR.placas(e.x,e.y+2,e.f.raio*1.5,5,.7);TR.lascas(e.x,e.y,5,.7);TR.poeira(e.x,e.y,50,5,1.2);vis.tremor=Math.max(vis.tremor,.2);som('anim/se/PRSFX- Dig2.wav',.45);break;
   case 'rastro':{const U=vis.ultRastro||(vis.ultRastro={}),q=U[e.f.lado];if(q)TR.sulco(q.x,q.y,e.x,e.y,e.f.raio*.42);U[e.f.lado]={x:e.x,y:e.y};if(Math.random()<.5)TR.lascas(e.x,e.y,1,.45);if(Math.random()<.35)TR.poeira(e.x,e.y,26,1,.9);break}
   case 'entraToca':TR.buraco(e.x,e.y+2,e.f.raio*.9);TR.lascas(e.x,e.y,6,1,8);TR.poeira(e.x,e.y,50,8,1.3);som('anim/se/PRSFX- Dig2.wav',.4);break;   // v94: tipo Terra entra no chão
@@ -345,7 +355,8 @@ const koAtivo=()=>!!(vis.ko&&vis.ko.t<vis.ko.d);
 // camera(): decide ONDE e QUANTO (alvo); camFinal(): suaviza com o tempo real e aplica o soquinho
 function camera(dt){if(!L)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inc=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
   for(const f of L.f){if(f.fora)continue;if(f.hp<=0&&L.t-(f.koT??L.t)>1.2)continue;const h=spr[f.lado].meta.Idle.ay*S;
-    inc(f.x-f.raio*1.1,f.y+8);inc(f.x+f.raio*1.1,f.y-(f.z||0)-h-18);if(f.salto)inc(f.salto.x1,f.salto.y1);
+    inc(f.x-f.raio*1.1,f.y+8);inc(f.x+f.raio*1.1,f.y-(f.cava&&f.cava.modo==='voo'?Math.min(f.z,60):(f.z||0))-h-18);   // Fly: a câmera não sobe atrás dele (ele sai da tela)
+if(f.salto)inc(f.salto.x1,f.salto.y1);
     if(f.feixe&&f.feixe.g){try{const G=EF.geoFeixe(f);if(G)inc(G.x1,G.y1)}catch(e){}}}
   let cx=MW()/2,cy=MH()/2,zFit=1;
   if(x0<=x1){cx=(x0+x1)/2;cy=(y0+y1)/2;zFit=Math.min((CAM_FAIXA.x1-CAM_FAIXA.x0)/Math.max(1,x1-x0),(CAM_FAIXA.y1-CAM_FAIXA.y0)/Math.max(1,y1-y0))}
@@ -430,13 +441,27 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   lutaFx();linhasVel(dt);
   if(vis.flash>0){vis.flash-=dt;const P=vis.flashP;if(P){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(P.x,P.y,0,P.x,P.y,230);const a=Math.min(.55,vis.flash*2.6);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(P.x-230,P.y-230,460,460);c.restore()}}   // só luz local, nunca a tela inteira
   if(vis.luz){const q=vis.luz;q.t+=dt;if(q.t>=q.d)vis.luz=null;else{const u=q.t/q.d,R=150+90*u;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,R);g.addColorStop(0,`rgba(${q.cor},${.6*(1-u)})`);g.addColorStop(1,`rgba(${q.cor},0)`);c.fillStyle=g;c.fillRect(q.x-R,q.y-R,2*R,2*R);c.restore()}}
-  numeros(dt);c.setTransform(1,0,0,1,0,0);banner(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
-function lutador(f,dt){if(f.sub){montinho(f);return}if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome=anim(sp,f.pose);const loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
+  ventos(dt);climaTela(dt);numeros(dt);c.setTransform(1,0,0,1,0,0);banner(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
+// 13/12 Fly: lá em cima o Pokémon não aparece; só a sombra no chão, que cresce e, ao travar a mira, pisca com um anel da cor do lado
+function vooMarca(f){const v=f.cava,cor=f.lado===0?'25,211,255':'255,61,110',vt=Math.max(0,v.t);const u=v.fase===1?Math.min(1,vt/1.2):1,r=f.raio*(.7+.6*u);
+  const pis=v.fase===2?.5+.5*Math.sin(L.t*38):0;
+  c.save();c.globalAlpha=.2+.25*u+.15*pis;c.fillStyle='#000';c.beginPath();c.ellipse(f.x,f.y,r,r*.34,0,0,7);c.fill();
+  c.globalAlpha=v.fase===2?.65+.35*pis:.45*u+.2;c.strokeStyle=`rgb(${cor})`;c.lineWidth=v.fase===2?5:3;const rr=v.fase===2?f.raio*(2.8-1.6*Math.min(1,vt/.35)):r*1.2;
+  c.beginPath();c.ellipse(f.x,f.y,rr,rr*.34,0,0,7);c.stroke();
+  if(v.fase===2){c.lineWidth=3;for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4,x=f.x+Math.cos(a)*rr*1.15,y=f.y+Math.sin(a)*rr*.34*1.15;c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(a)*10,y-Math.sin(a)*4);c.stroke()}}   // mira travada: anel encolhendo + marcas
+  c.restore()}
+function ventos(dt){for(const f of L.f)if(f&&!f.fora&&f.cava&&f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))vooMarca(f);const V=vis.ventos;if(!V||!V.length)return;c.save();for(let i=V.length-1;i>=0;i--){const v=V[i];v.t+=dt;const d=v.forte?.45:.35,p=v.t/d;if(p>=1){V.splice(i,1);continue}
+  const R=v.r*(1+p*(v.forte?2.6:2));c.globalAlpha=(1-p)*.55;c.strokeStyle='#F4F1E6';c.lineWidth=(v.forte?5:3)*(1-p)+1;c.beginPath();c.ellipse(v.x,v.y,R,R*.34,0,0,7);c.stroke()}c.restore()}
+function lutador(f,dt){if(f.sub){montinho(f);return}
+  if(f.cava&&f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))return;   // lá em cima: só a marca no chão (desenhada por cima de todos, em ventos)
+  if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome=anim(sp,f.pose);const loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
   let alfa=1;if(f.hp<=0)alfa=Math.max(0,1-(L.t-(f.koT??L.t))/1.2);
   const ent=f._ent?entrada(f,dt):null;if(ent&&ent.oculto)return;if(ent)alfa*=ent.alfa;   // entrada: Pokébola, silhueta que vira o Pokémon
   // escondido (grama alta, sombra…): o rival some da tela; o seu fica meio transparente
   if(L.oculto(f)){if(f.lado===1){if(MAPA.desenharOculto)MAPA.desenharOculto(c,L,f);return}alfa*=.45}
-  if(f.iframes>0&&f.esqT<=0&&Math.floor(L.t*20)%2&&f.vivo)alfa*=.55;
+  const vooF=f.cava&&f.cava.modo==='voo'?f.cava.fase:-1;if(vooF===0)alfa*=Math.max(0,Math.min(1,1-(f.z-160)/280));   // decolando: some no alto
+  if(f.iframes>0&&f.esqT<=0&&Math.floor(L.t*20)%2&&f.vivo&&vooF<0)alfa*=.55;
+  if(vooF===0||vooF===3){c.save();c.globalAlpha=alfa*(vooF===3?.7:.45);c.strokeStyle='#F4F1E6';c.lineWidth=2;c.beginPath();for(let i=0;i<5;i++){const ox=(i-2)*f.raio*.35,y0=f.y-f.z+(vooF===3?-f.raio*2.2:f.raio*.3);c.moveTo(f.x+ox,y0);c.lineTo(f.x+ox,y0+(vooF===3?-1:1)*(40+f.raio*.8)*(.6+.4*Math.sin(i*2.1)))}c.stroke();c.restore()}   // linhas de velocidade na subida e no mergulho
   // corpo entrando/saindo do chão (Dig), pulo da barrigada e o baque da queda: pose com antecipação, peso e assentamento
   const mv=corpoMov(f);peso(f,L.hitstop>0?0:dt,nome);
   if(f.salto){const s=f.salto,u=Math.min(1,s.t/s.tot);c.save();c.globalAlpha=(.12+.3*u)*alfa;c.fillStyle='#000';c.beginPath();c.ellipse(s.x1,s.y1,f.raio*(.45+.6*u),f.raio*(.16+.2*u),0,0,7);c.fill();c.restore()}
@@ -499,7 +524,7 @@ function peso(f,dt,nome){if(!dt||!f.vivo||f.sub||f.fora)return;const v=Math.hypo
     const k=Math.min(1,dt*8);f._ux=(f._ux??ux)+(ux-(f._ux??ux))*k;f._uy=(f._uy??uy)+(uy-(f._uy??uy))*k;const n=Math.hypot(f._ux,f._uy)||1;f._ux/=n;f._uy/=n}
   f._vP=v}
 function corpoMov(f){let terra=0,hop=0,sx=1,sy=1,senta=0;
-  if(f.cava&&f.cava.fase===0){const u=Math.min(1,f.cava.t/.6);
+  if(f.cava&&f.cava.modo!=='voo'&&f.cava.fase===0){const u=Math.min(1,f.cava.t/.6);
     if(u<.3){const q=u/.3,b=Math.sin(q*Math.PI);hop=b*18;sy=1-.14*Math.sin(q*Math.PI*.5)+.18*b*(q>.5?1:0);sx=2-sy}
     else{const q=(u-.3)/.7;terra=suave(q);sx=1-.12*terra;sy=1+.08*terra}}
   const sp=f._saiT!=null?(L.t-f._saiT)/.5:9;if(sp<1){const q=1-Math.pow(1-sp,3);terra=Math.max(terra,1-q);hop=Math.sin(Math.min(1,sp*1.4)*Math.PI)*14;sy=1+.12*Math.sin(sp*Math.PI);sx=1-.08*Math.sin(sp*Math.PI)}
@@ -685,6 +710,17 @@ function efeito(e,p){switch(e.k){
     for(const [w,a] of [[7,.5],[3,1]]){c.globalAlpha=a*(1-p);c.lineWidth=w;c.beginPath();c.moveTo(e.x0,e.y0);const n=9;
       for(let i=1;i<=n;i++){const u=i/n;c.lineTo(e.x0+(e.x1-e.x0)*u+(i<n?(Math.random()-.5)*26:0),e.y0+(e.y1-e.y0)*u+(i<n?(Math.random()-.5)*26:0))}c.stroke()}
     c.restore();break}}}
+// 13/12 clima na tela: véu leve da cor do clima + partículas (chuva, areia, granizo) ou raios de sol; entra e sai devagar (sem clarão)
+function climaTela(dt){const cl=L&&L.clima&&L.clima.c;vis.climaA=Math.max(0,Math.min(1,(vis.climaA||0)+(cl?dt:-dt)*1.2));if(cl)vis.climaC=cl;const A=vis.climaA,k=vis.climaC;if(A<=0||!k)return;
+  c.save();c.setTransform(1,0,0,1,0,0);const t=L.t,W=VW,H=VH;
+  c.fillStyle={chuva:`rgba(25,45,95,${.24*A})`,sol:`rgba(255,180,70,${.09*A})`,areia:`rgba(190,150,80,${.26*A})`,granizo:`rgba(200,225,255,${.12*A})`}[k];c.fillRect(0,0,W,H);
+  const hs=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  if(k==='chuva'){c.strokeStyle=`rgba(205,225,255,${.8*A})`;c.lineWidth=2;c.beginPath();for(let i=0;i<200;i++){const v=900+hs(i+7)*500,x=((hs(i)*W*1.3+t*v*.25)%(W*1.3))-W*.15,y=(hs(i+3)*H+t*v)%(H+40)-20;c.moveTo(x,y);c.lineTo(x-9,y+30)}c.stroke()}
+  else if(k==='granizo'){c.fillStyle=`rgba(245,252,255,${.95*A})`;for(let i=0;i<130;i++){const v=380+hs(i+5)*260,x=((hs(i)*W*1.2+t*60)%(W*1.2))-W*.1,y=(hs(i+9)*H+t*v)%(H+20)-10,r=2.5+hs(i+2)*2.5;c.fillRect(x-r/2,y-r/2,r,r)}}
+  else if(k==='areia'){c.fillStyle=`rgba(235,200,130,${.85*A})`;for(let i=0;i<220;i++){const v=700+hs(i+1)*600,x=(hs(i)*W*1.2+t*v)%(W*1.2)-W*.1,y=(hs(i+4)*H+Math.sin(t*2+i)*14)%H,r=1+hs(i+6)*2.5;c.fillRect(x,y,r*2.2,r*.8)}}
+  else if(k==='sol'){c.globalCompositeOperation='lighter';const g=c.createRadialGradient(W*.12,-H*.1,0,W*.12,-H*.1,Math.max(W,H)*.9);g.addColorStop(0,`rgba(255,215,130,${.32*A})`);g.addColorStop(1,'rgba(255,200,120,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.fillStyle=`rgba(255,235,180,${.08*A})`;for(let i=0;i<5;i++){const a=.55+i*.12+Math.sin(t*.4+i)*.02;c.beginPath();c.moveTo(W*.12,-H*.1);c.lineTo(W*.12+Math.cos(a-.03)*W*2,-H*.1+Math.sin(a-.03)*W*2);c.lineTo(W*.12+Math.cos(a+.03)*W*2,-H*.1+Math.sin(a+.03)*W*2);c.closePath();c.fill()}}
+  c.restore()}
 function numeros(dt){c.save();c.setTransform(1,0,0,1,0,0);   // textos em coordenadas de TELA: tamanho fixo e presos à faixa útil, com qualquer zoom
   c.textAlign='center';for(let i=vis.nums.length-1;i>=0;i--){const n=vis.nums[i];n.t+=dt;const d=n.d||(n.peq?.9:.8);if(n.t>d){vis.nums.splice(i,1);continue}
   const u=Math.max(0,n.t)/d,wy=n.y-u*34,X=Math.max(CAM_FAIXA.x0+60,Math.min(CAM_FAIXA.x1-60,n.x*CAM.zE+CAM.tx)),y=Math.max(CAM_FAIXA.y0+25,Math.min(CAM_FAIXA.y1,wy*CAM.zE+CAM.ty)),al=n.t<0?0:u<.7?1:(1-u)/.3;c.globalAlpha=al;
@@ -772,6 +808,7 @@ function hudCl(id,cl,on){const k=id+'#'+cl;if(_hud.get(k)===on)return;_hud.set(k
 function atualizarHud(){if(L&&sprTimes[0])for(let l=0;l<2;l++){const f=L.f[l],a=f&&sprTimes[l][f.idx];if(a&&spr[l]!==a&&!L.entrando[l]){spr[l]=a;montarHud()}}for(const f of L.f){const fr=Math.max(0,f.hp/f.st.hp);hudSt('hp'+f.lado,'width',(Math.round(fr*1000)/10)+'%');
     hudSt('hp'+f.lado,'background',fr>.5?'linear-gradient(90deg,#2EC973,#5BF0A0)':fr>.2?'linear-gradient(90deg,#FFB020,#FFD060)':'linear-gradient(90deg,#FF3D3D,#FF7A6A)');
     hudTx('hpt'+f.lado,`${f.hp} / ${f.st.hp}`);hudTx('st'+f.lado,f.buffs.filter(b=>!b.debuff).map(b=>b.nome.toUpperCase()).join(' · '))}
+  if(L.modo!=='treino'){const cl=L.clima&&L.clima.c;hudTx('arRegra',cl?`${CLIMA_HUD[cl]} · ${Math.max(0,Math.ceil(L.clima.t))}s`:MAPA.regra)}   // 13/12 clima no lugar da regra da arena enquanto dura
   const eu=L.f[0],luta=!!(eu.feixe&&eu.feixe.luta);eu.golpes.forEach((g,i)=>{const cd=eu.cd[i];hudSt('gcd'+i,'height',(cd>0&&!luta?Math.round(cd/eu.cdTot[i]*100):0)+'%');
     const bloq=eu.item==='assaultvest'&&g.cat==='S';hudTx('gc'+i,luta?'TAP!':bloq?'VEST':cd>0?cd.toFixed(1)+'s':g.cat==='S'?'STATUS':'POW '+g.pw);hudCl('g'+i,'pronto',cd<=0&&!bloq);hudCl('g'+i,'mash',luta)});
   hudCl('golpesEu','mash',luta);

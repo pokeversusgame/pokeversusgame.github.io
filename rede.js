@@ -9,7 +9,7 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 102;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 103;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -42,7 +42,7 @@ export function emissor(L) {
       const s = {};
       L.times.forEach((t, l) => t.forEach((f, i) => secao('f' + l + i, lutador(f), s)));
       secao('g', {t: arred(L.t), hitstop: arred(L.hitstop), fim: enc(L.fim, 1), trocaCd: enc(L.trocaCd, 1), entrando: enc(L.entrando, 1), esc: enc(L.esc, 1), energia: enc(L.energia, 1), espUsado: enc(L.espUsado, 1),
-        evAtivo: enc(L.evAtivo, 1), evProx: arred(L.evProx), ativos: L.f.map(f => enc(f, 1))}, s);
+        evAtivo: enc(L.evAtivo, 1), evProx: arred(L.evProx), clima: enc(L.clima, 1), ativos: L.f.map(f => enc(f, 1))}, s);
       secao('j', L.proj.map(p => enc(p, 1, true)), s);
       secao('p', L.pedras.map(p => enc(p, 1, true)), s);
       secao('o', enc(L.pocas, 1), s);
@@ -98,7 +98,7 @@ export function receptor(L) {
       if (s.a) L.arena = dec(s.a);
       if (s.g) { const g = dec(s.g), inv = a => a ? [a[1], a[0]] : a;
         L.t = g.t; L.hitstop = g.hitstop; L.fim = g.fim; L.trocaCd = inv(g.trocaCd); L.entrando = inv(g.entrando); L.esc = inv(g.esc); if (g.energia) L.energia = inv(g.energia); if (g.espUsado) L.espUsado = inv(g.espUsado);
-        L.evAtivo = g.evAtivo; L.evProx = g.evProx; const at = inv(g.ativos); if (at && at[0] && at[1]) L.f = at; }
+        L.evAtivo = g.evAtivo; L.evProx = g.evProx; L.clima = g.clima && typeof g.clima.c === 'string' ? {c: g.clima.c, t: +g.clima.t || 0} : null; const at = inv(g.ativos); if (at && at[0] && at[1]) L.f = at; }
     },
     // posição do quadro seguinte (para desenhar no meio entre dois retratos de estado)
     meio(s) { for (const k in s) if (k[0] === 'f' && k.length === 3) { const f = L.times[1 - +k[1]][+k[2]], n = s[k]; if (!f || f.fora) continue;
