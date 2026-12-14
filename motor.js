@@ -67,7 +67,7 @@ export function golpe(nome){
   else g.rec=Math.round(clamp(.01195*Math.pow(Math.max(g.pw,35),1.3)*REC_FORMA[g.forma],.8,8)*REC_ARENA*20)/20;
   const pr=d.prio?1:0;
   g.alc={melee:78+pr*70,dash:120+pr*40,proj:256,raio:256,cone:160,onda:g.pw>=100?150:g.pw>=70?120:92,si:30,
-    feixe:fx?fx[2]*32*.8:0,pilares:300,prende:96,barrigada:230,cavar:380}[g.forma]*K;
+    feixe:fx?fx[2]*32*1.3:0,pilares:300,prende:96,barrigada:230,cavar:380}[g.forma]*K;
   if(g.forma==='feixe'){g.dur=fx[0];g.larg=fx[1]*2*K}
   // aviso da IA (telegrafia)
   g.aviso=g.forma==='si'?.25*1.35:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0))*1.35;
@@ -225,6 +225,7 @@ export class Luta{
     if(ef.cur&&f.hp<f.st.hp){const v=Math.max(1,Math.round(f.st.hp*ef.cur));f.hp=Math.min(f.st.hp,f.hp+v);this.emit({tipo:'dreno',f,v})}
     if(ef.dorme){f.cond=null;this.condicao(f,'slp',f)}
     if(ef.custo)f.hp=Math.max(1,f.hp-Math.round(f.st.hp*ef.custo));
+    if(ef.troca)this.voltaGolpe(f,this.outro(f));
     if(!Object.keys(e).length)return;
     const b={nome:g.nome,t:8,tipo:g.t};
     if(e.ATK){b.cargasAtk=e.ATK>=2?3:1;b.atk=e.ATK>=2?1.5:1.25;b.t=e.ATK>=2?10:8}
@@ -313,7 +314,9 @@ export class Luta{
       if(e.ele&&alvo.hp>0&&this.rnd()<(e.elep??1))this.mudaStat(alvo,e.ele,g.nome+'↓');
       if(e.eud&&this.rnd()<(e.eudp??1))this.mudaStat(f,e.eud,g.nome+'↑');}
       if(uma&&g.ef.eu&&g.nome==='Close Combat'){f.buffs=f.buffs.filter(b=>b.nome!=='CC');f.buffs.push({nome:'CC',t:4,recebeMais:1.2,tipo:'FIGHTING',debuff:1})}
-      if(uma&&g.ef.euc&&this.rnd()<g.ef.euc.p)this.aplicarEu(f,{nome:'Meteor Mash+',t:'STEEL',ef:{eu:{ATK:1}}})}
+      if(uma&&g.ef.euc&&this.rnd()<g.ef.euc.p)this.aplicarEu(f,{nome:'Meteor Mash+',t:'STEEL',ef:{eu:{ATK:1}}})
+      if(uma&&e.troca&&f.hp>0)this.voltaGolpe(f,alvo);   // 13/12 v112: U-turn, Volt Switch, Flip Turn, Parting Shot: bate e volta (no time, troca sem esperar)
+      if(uma&&e.arrasta&&alvo.hp>0)this.arrastar(alvo,f)}   // Dragon Tail, Circle Throw, Roar, Whirlwind: tira o alvo de campo (1x1: arremessa longe)
     if(alvo.prendendo&&alvo.prendendo.preso)this.soltar(alvo.prendendo);
     if(alvo.hp<=0){f.kos++;this.nocaute(alvo,f)}
   }
@@ -330,6 +333,12 @@ export class Luta{
   notaContra(f,o){let m=0;for(const g of f.golpes)if(g.cat!=='S')m=Math.max(m,efetividade(g.t,o.tipos)*(f.tipos.includes(g.t)?1.5:1));
     let r=1;for(const g of o.golpes)if(g.cat!=='S')r=Math.max(r,efetividade(g.t,f.tipos));return (m||.5)/r}
   // jogador (ou IA) pede a troca: recolhe na hora; o jogador escolhe em até 6 s, a IA escolhe já
+  // 13/12 v112 (pedido dele: "u-turn não faz um pokémon voltar"): salta para trás do alvo; com banco vivo, troca daqui a 0,3 s sem gastar a espera de troca
+  voltaGolpe(f,alvo){if(alvo){const a=Math.atan2(f.y-alvo.y,f.x-alvo.x);f.kx=Math.cos(a)*620*K;f.ky=Math.sin(a)*620*K}f.dash=null;f.trava=Math.max(f.trava||0,.22);this.emit({tipo:'volta',f});
+    if(this.formato>=2&&this.times[f.lado].some(x=>x!==f&&x.hp>0))f.volta=.3}
+  arrastar(alvo,f){const l=alvo.lado,banco=this.times[l].filter(x=>x!==alvo&&x.hp>0);
+    if(this.formato>=2&&banco.length&&!this.entrando[l]&&!this.esc[l]){this.recolher(alvo);this.entrar(l,banco[Math.floor(this.rnd()*banco.length)],.6);this.emit({tipo:'arrastado',f:alvo});return}
+    const a=Math.atan2(alvo.y-f.y,alvo.x-f.x);alvo.kx=Math.cos(a)*900*K;alvo.ky=Math.sin(a)*900*K;alvo.preparo=null;alvo.trava=Math.max(alvo.trava||0,.4);this.emit({tipo:'arrastado',f:alvo})}
   pedirTroca(l){const f=this.f[l];if(this.formato<2||this.fim||this.esc[l]||this.entrando[l])return 'nao';
     if(!f||f.hp<=0||f.noAr||f.feixe||f.dash)return 'nao';
     const banco=this.times[l].filter(x=>x!==f&&x.hp>0);if(!banco.length)return 'nao';
@@ -341,13 +350,16 @@ export class Luta{
   escolherTroca(i,l=0){const e=this.esc[l];if(!e)return false;const novo=this.times[e.lado][i];
     if(!novo||novo.hp<=0||novo===e.velho)return false;this.esc[l]=null;
     if(e.ko){this.entrar(e.lado,novo,0);return true}   // por nocaute: entra já e não conta no limite
-    this.recolher(e.velho);this.trocaCd[e.lado]=TROCA_CD;this.entrando[e.lado]={t:.35,f:novo};return true}   // volta para a bola e o novo sai logo depois
+    this.recolher(e.velho);if(!e.livre)this.trocaCd[e.lado]=TROCA_CD;this.entrando[e.lado]={t:.35,f:novo};return true}   // volta para a bola e o novo sai logo depois
   entrar(l,novo,trava){const p=(this.mapa.entrada||this.mapa.inicio)[l];
     Object.assign(novo,{fora:false,x:p.x,y:p.y,vx:0,vy:0,kx:0,ky:0,z:0,vz:0,trava:trava||0,caido:0,iframes:.6,feixe:null,dash:null,preparo:null,buffer:null,
       dir:l===0?2:6,mira:l===0?0:Math.PI,campoT:0,poseT:0,pose:'Idle',iaPlano:null,iaPausa:.8});
     novo.alt=altura(this.mapa,novo.x,novo.y);if(!this.livre(novo,novo.x,novo.y,0))this.desencalhar(novo);
     this.f[l]=novo;this.entrando[l]=null;this.emit({tipo:'entra',f:novo})}
   passoTimes(dt){for(let l=0;l<2;l++){if(this.trocaCd[l]>0)this.trocaCd[l]-=dt;const f=this.f[l];if(f)f.campoT+=dt;
+      if(f&&f.volta>0){f.volta-=dt;if(f.volta<=0){f.volta=0;const banco=this.times[l].filter(x=>x!==f&&x.hp>0);
+        if(banco.length&&f.hp>0&&!this.fim&&!this.esc[l]&&!this.entrando[l]){if(!f.ia){this.esc[l]={lado:l,t:0,cur:this.times[l].indexOf(banco[0]),velho:f,ko:false,livre:true};this.emit({tipo:'escolhaTroca',lado:l})}
+          else{this.recolher(f);this.entrar(l,this.melhorReserva(l,banco),.6)}}}}
       const e=this.entrando[l];if(e){e.t-=dt;if(e.t<=0)this.entrar(l,e.f,this.times[l][0].ia?.6:0)}}
     for(let l=0;l<2;l++){const es=this.esc[l];if(es){es.t+=dt;if(es.t>=TROCA_ESCOLHA){const ok=this.escolherTroca(es.cur,l);
       if(!ok){const r=this.times[es.lado].findIndex(x=>x.hp>0&&x!==es.velho);if(r<0||!this.escolherTroca(r,l))this.esc[l]=null}}}}
@@ -542,11 +554,13 @@ export class Luta{
       const s0=clamp(a.len/(a.len+b.len),.2,.8);a.luta=b.luta={s:s0,t:0,fa:this.forca(a.g,A,b.g),fb:this.forca(b.g,B,a.g)};a.mash=b.mash=0;
       this.choque(A.x+Math.cos(ang)*D*s0,A.y+Math.sin(ang)*D*s0,a.g,b.g,true,{luta:true})}
     const L=a.luta;L.t+=dt;a.ang=ang;b.ang=ang+Math.PI;A.mira=a.ang;B.mira=b.ang;
-    // IA aperta o botão (empurra) num ritmo próprio
-    for(const [F,bb] of [[A,a],[B,b]])if(F.ia&&this.rnd()<dt*5.5)bb.mash++;
-    const pa=L.fa*(1+a.mash*.1),pb=L.fb*(1+b.mash*.1);a.mash*=Math.pow(.2,dt);b.mash*=Math.pow(.2,dt);   // 12/12, pedido dele: quem aperta mais rápido empurra (era .06)
-    // disputa dura pelo menos 1,3 s (dá tempo de apertar); depois o mais forte avança mais rápido
-    L.s=clamp(L.s+(pa-pb)/(pa+pb)*dt*(L.t<1.3?.22:.45)+Math.sin(L.t*9)*.004,L.t<1.3?.15:0,L.t<1.3?.85:1);
+    // 13/12 v112 (pedido dele: "a disputa está aleatória, independente de quem aperta mais rápido"): quem decide é o RITMO dos toques.
+    // mash = toques recentes (cada toque soma 1 e o valor cai 80% por segundo: ~0,6 x toques por segundo). A força do golpe vira só um empurrãozinho.
+    // IA aperta num ritmo fixo (5 por segundo, sem sorteio): o jogador vence apertando mais rápido que isso.
+    for(const [F,bb] of [[A,a],[B,b]])if(F.ia){bb._iaT=(bb._iaT||0)+dt;if(bb._iaT>=.2){bb._iaT-=.2;bb.mash++}}
+    const ma=a.mash,mb=b.mash,toque=(ma-mb)/(ma+mb+2),forca=(L.fa-L.fb)/(L.fa+L.fb)*.25;a.mash*=Math.pow(.2,dt);b.mash*=Math.pow(.2,dt);
+    // disputa dura pelo menos 1,3 s (dá tempo de apertar); depois anda mais rápido
+    L.s=clamp(L.s+(toque+forca)*dt*(L.t<1.3?.5:.9),L.t<1.3?.15:0,L.t<1.3?.85:1);
     a.len=Math.max(0,D*L.s);b.len=Math.max(0,D*(1-L.s));
     // a luta segura a duração dos feixes até 3 s
     a.t=Math.min(a.t,a.g.dur-.05);b.t=Math.min(b.t,b.g.dur-.05);A.trava=Math.max(A.trava,.15);B.trava=Math.max(B.trava,.15);A.poseFixa=Math.max(A.poseFixa||0,.2);B.poseFixa=Math.max(B.poseFixa||0,.2);

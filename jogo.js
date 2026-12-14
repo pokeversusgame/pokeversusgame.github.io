@@ -272,14 +272,14 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'lavaCai':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.R,t:0,d:.8});TR.racha(e.x,e.y,e.R*1.4);TR.poeira(e.x,e.y,e.R,5,1.4);vis.fx.push({k:'choque',x:e.x,y:e.y-10,ta:'FIRE',tb:'FIRE',forte:true,t:0,d:.7,seed:Math.random()*1e4});vis.tremor=.45;marcaChao(e.x,e.y,{t:'FIRE',pw:100});som('anim/se/PRSFX- Heat Crash.wav',.5);break;
   case 'mapaFx':try{const q=()=>({x:e.x,y:e.y,h:0});AG.tocar(e.anim,{u:()=>({x:e.x,y:e.y-260,h:0}),t:q,centro:q})}catch(err){}TR.poeira(e.x,e.y,50,5,1.2);vis.tremor=Math.max(vis.tremor||0,.2);break;
   case 'pedraCai':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.R,t:0,d:.8});vis.tremor=.4;TR.racha(e.x,e.y,e.R*1.6);TR.placas(e.x,e.y,e.R*1.2,6,1);TR.lascas(e.x,e.y,9,1.1);TR.poeira(e.x,e.y,e.R,7,1.5);break;
-  case 'hesita':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'FLINCHED',cor:'#FFD23F',peq:1});break;
-  case 'confuso':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'CONFUSED',cor:'#E070C0',peq:1});break;
+  case 'hesita':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'FLINCHED',cor:'#FFD23F'});break;
+  case 'confuso':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'CONFUSED',cor:'#E070C0'});break;
   case 'confAuto':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'HURT ITSELF',cor:'#E070C0',peq:1});break;
   case 'dreno':if(+e.v>0)vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'+'+Math.round(+e.v),cor:'#5FE08A',peq:1});break;
   case 'recuo':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'RECOIL',cor:'#FF8A5C',peq:1});break;
   case 'stat':{const ch=e.ch||{},nm={ATK:'ATK',DEF:'DEF',SPA:'SP. ATK',SPD:'SP. DEF',SPE:'SPEED'},ks=Object.keys(nm).filter(k=>+ch[k]);if(!ks.length)break;const up=+ch[ks[0]]>0;
     vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:(ks.length>2?'STATS':ks.map(k=>nm[k]).join(' & '))+(up?' UP':' DOWN'),cor:up?'#7FD8FF':'#FF6B6B',peq:1});break}
-  case 'cond':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:{slp:'ASLEEP',par:'PARALYZED',psn:'POISONED',brn:'BURNED',frz:'FROZEN'}[e.c],cor:'#C060E0',peq:1});break;
+  case 'cond':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:{slp:'ASLEEP',par:'PARALYZED',psn:'POISONED',brn:'BURNED',frz:'FROZEN'}[e.c],cor:{slp:'#9AA4C8',par:'#F8D030',psn:'#C060E0',brn:'#F08030',frz:'#98D8D8'}[e.c]||'#C060E0'});break;   // 13/12 v112: maior e na cor do estado (ele não via a paralisia)
   case 'tombo':vis.tremor=Math.max(vis.tremor,.3);break;
   case 'bateuPedra':vis.tremor=Math.max(vis.tremor,.4);break;
   case 'ko':grito(e.f.dex);vis.tremor=.5;vis.ko={f:e.f,por:e.por,t:0,d:1.5};vis.golpeBig=null;vis.combo=[null,null];camPunch(.16,.2);break;
@@ -327,7 +327,7 @@ const cv=$('cv'),c=cv.getContext('2d');
 // ---------- câmera ----------
 // Degraus em que S×zoom é inteiro (3, 4, 5 e 6 px por pixel do sprite): parado, o pixel art fica nítido; só a transição é contínua.
 // Câmera de luta: enquadra os dois bem de perto (até 2x), soquinho de zoom nos golpes pesados/críticos/grandes e close no nocaute.
-const CAM_NIVEIS=[1,4/3,5/3,2],FAIXA_DEITADO={x0:170,x1:1430,y0:95,y1:760},FAIXA_EMPE={x0:24,x1:876,y0:30,y1:870};let CAM_FAIXA=FAIXA_DEITADO;
+const CAM_NIVEIS=[.75,1,4/3,5/3,2],FAIXA_DEITADO={x0:170,x1:1430,y0:95,y1:760},FAIXA_EMPE={x0:24,x1:876,y0:30,y1:870};let CAM_FAIXA=FAIXA_DEITADO;
 // 13/12 celular em pé: o canvas vira 900x900 (área de cima) e os controles ficam embaixo; VW/VH = tamanho do canvas em uso
 let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.contains('retrato'),w=ep?900:1600,h=ep?PALCO_H:900;   // 13/12 v90: em pé o canvas cobre o palco inteiro (placar e controles por cima); fora da arena, arquibancada
   CAM_FAIXA=ep?{x0:24,x1:876,y0:PALCO_T+226,y1:h-PALCO_B-420}:FAIXA_DEITADO;OY=ep?196+PALCO_T:0;   // faixa livre entre o placar e os controles: é nela que a câmera enquadra a luta
@@ -335,9 +335,9 @@ let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.con
 const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLigado',camToque);if(document.body.classList.contains('toque'))camToque();   // celular: HUD vai para o topo, controles nos cantos de baixo
 const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0};
 const CAM={...CAM_INI};window.__cam=CAM;
-function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:2}
-function camMin(){if(VW<1000)return Math.min(camMax(),4/3);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
-  const v=+localStorage.getItem('alvCamMin');return Math.min(camMax(),v>=1?v:5/3)}
+function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:4/3}   // 13/12 v112 (pedido dele): câmera mais longe, vê mais da arena (antes ia até 2x)
+function camMin(){if(VW<1000)return Math.min(camMax(),.75);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
+  const v=+localStorage.getItem('alvCamMin');return Math.min(camMax(),v>=1?v:1)}
 function camReset(){Object.assign(CAM,CAM_INI,{cx:MW()/2,cy:MH()/2,alvoX:MW()/2,alvoY:MH()/2})}
 function camPunch(k,hold=.1){CAM.pk=Math.max(CAM.pk,k);CAM.pkT=Math.max(CAM.pkT,hold)}   // k = fração extra de zoom; segura 'hold' s e volta
 function slowK(){const k=vis.ko;if(!k)return 1;const t=k.t;return t<.7?.35:t<1.2?.35+.65*(t-.7)/.5:1}   // câmera lenta curta no nocaute (só o ritmo visual do quadro)
