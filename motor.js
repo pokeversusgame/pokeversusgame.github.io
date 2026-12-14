@@ -344,7 +344,7 @@ export class Luta{
     let base=Math.floor(Math.floor(Math.floor(2*50/5+2)*g.pw*A/Math.max(D,1))/50)+2;
     const crit=g.forma!=='feixe'&&this.rnd()<HB.chanceCrit(this,f,alvo,g.crit?1/8:1/24);
     const stab=f.tipos.includes(tg);let m=(stab?1.5:1)*ef*(crit?1.5:1)*(.85+this.rnd()*.15);
-    if(f.alt>=1&&alvo.alt<1)m*=1.3;
+    if(f.alt>=1&&alvo.alt<1)m*=1.3;if(this.mapa.multDano)m*=this.mapa.multDano(this,f,alvo,g,tg)||1;   /* v135: arena muda o dano (Crystal Cave: Pedra/Terra) */
     m*=TG.m*HB.multAtq(this,f,alvo,g,tg,ef,fis,crit,stab)*HB.multDef(this,f,alvo,g,tg,ef,fis);   // habilidades e clima
     // reforços com cargas (gastam uma por golpe)
     const bAtk=f.buffs.find(b=>fis?b.cargasAtk>0:b.cargasSpa>0);if(bAtk&&escala>=1){m*=fis?bAtk.atk:bAtk.spa;if(fis)bAtk.cargasAtk--;else bAtk.cargasSpa--}
@@ -645,8 +645,8 @@ export class Luta{
       const pb=this.bateu;if(f.arremesso&&pb&&pb.alto&&hyp(f.kx,f.ky)>200){this.danoPedra(pb,70);this.emit({tipo:'bateuPedra',f,x:pb.x,y:pb.y});f.kx*=-.25;f.ky*=-.25}
       const k=Math.max(1-dt*(f.arremesso?(f.arrVoa?2.2:4.5):7),0);f.kx*=k;f.ky*=k}else{f.kx=f.ky=0}
     // pulo
-    if((f.z>0||f.vz>0)&&!f.salto&&!(f.cava&&f.cava.modo==='voo')){if(f.voo>0){f.voo-=dt;if(f.caido>0)f.voo=0;if(f.voo>0)f.vz=(VOO_ALT-f.z)*5+GRAV*dt}
-      f.vz-=GRAV*dt;f.z+=f.vz*dt;if(f.z<=0){f.z=0;f.vz=0;f.voo=0;if(f.arremesso){f.arremesso=false;f.caido=Math.max(f.caido,.3);f.kx*=.3;f.ky*=.3;this.emit({tipo:'tombo',f})}else{f.puloCd=f.mob==='voa'?VOO_CD:PULO_CD;f.puloTot=f.puloCd}const h=altura(this.mapa,f.x,f.y);if(h>=0)f.alt=h;
+    if((f.z>0||f.vz>0)&&!f.salto&&!(f.cava&&f.cava.modo==='voo')){if(f.voo>0){f.voo-=dt;if(f.caido>0)f.voo=0;if(f.voo>0)f.vz=(VOO_ALT-f.z)*5+GRAV*(this.mapa.grav||1)*dt}
+      f.vz-=GRAV*(this.mapa.grav||1)*dt;   /* v135: mapa.grav (lua = gravidade baixa) */f.z+=f.vz*dt;if(f.z<=0){f.z=0;f.vz=0;f.voo=0;if(f.arremesso){f.arremesso=false;f.caido=Math.max(f.caido,.3);f.kx*=.3;f.ky*=.3;this.emit({tipo:'tombo',f})}else{f.puloCd=f.mob==='voa'?VOO_CD:PULO_CD;f.puloTot=f.puloCd}const h=altura(this.mapa,f.x,f.y);if(h>=0)f.alt=h;
       if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);this.emit({tipo:'pousou',f})}}
   }
   desencalhar(f){for(let r=8;r<240;r+=8)for(let a=0;a<6.28;a+=.4){const x=f.x+Math.cos(a)*r,y=f.y+Math.sin(a)*r;const h=altura(this.mapa,x,y);
@@ -707,8 +707,12 @@ export class Luta{
     // ponta para em pedra alta
     const fx=f.x+Math.cos(b.ang)*b.len,fy=f.y+Math.sin(b.ang)*b.len,pd=this.bloqueio(f.x,f.y,fx,fy);
     if(pd){b.len=Math.max(0,hyp(pd.x-f.x,pd.y-f.y)-pd.r*.6);this.danoPedra(pd,b.g.pw*.8*dt)}
+    b.ref=null;if(pd&&pd.reflete&&pd.estado<2&&b.len>0){const a2=Math.atan2(o.y-pd.y,o.x-pd.x),rx=pd.x+Math.cos(a2)*(pd.r+10),ry=pd.y+Math.sin(a2)*(pd.r+10);   /* v135: ricochete no cristal */
+      let l2=Math.min(b.g.alc*.8,hyp(o.x-rx,o.y-ry)+o.raio);const p2=this.bloqueio(rx,ry,rx+Math.cos(a2)*l2,ry+Math.sin(a2)*l2);if(p2&&p2!==pd)l2=Math.max(0,hyp(p2.x-rx,p2.y-ry)-p2.r*.6);
+      b.ref={x:rx,y:ry,ang:a2,len:l2};if(!b.refAvisou){b.refAvisou=1;this.emit({tipo:'zonaAviso',f,txt:'RICOCHET!',cor:'#9FE8FF'})}}
     b.tick-=dt;if(b.tick<=0){b.tick=FEIXE_PERIODO;const ux=Math.cos(b.ang),uy=Math.sin(b.ang),px=o.x-f.x,py=o.y-f.y,u=px*ux+py*uy,lat=Math.abs(px*uy-py*ux);
-      if(u>0&&u<=b.len+o.raio&&lat<=b.g.larg+o.raio){if(o.iframes>0&&this.t>=(o.esqAte||0))b.tick=.05; // alvo ainda invulnerável: tenta de novo logo, o pulso não se perde
+      const R2=b.ref;let naRef=false;if(R2){const vx=Math.cos(R2.ang),vy=Math.sin(R2.ang),qx=o.x-R2.x,qy=o.y-R2.y,u2=qx*vx+qy*vy;naRef=u2>0&&u2<=R2.len+o.raio&&Math.abs(qx*vy-qy*vx)<=b.g.larg+o.raio}
+      if(naRef||u>0&&u<=b.len+o.raio&&lat<=b.g.larg+o.raio){if(o.iframes>0&&this.t>=(o.esqAte||0))b.tick=.05; // alvo ainda invulnerável: tenta de novo logo, o pulso não se perde
         else this.acertar(f,o,b.g,FEIXE_TOTAL/Math.max(1,Math.ceil(b.g.dur/FEIXE_PERIODO)))}}
     if(b.t>=b.g.dur){f.feixe=null}}}
 

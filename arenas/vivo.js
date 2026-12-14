@@ -208,7 +208,7 @@ export function faixa({nome,txt,cor='#E0B070',src,w,h,t0=15,ciclo=22,av=3,vel=70
 // ======================= ARMADILHA: MARCAS =======================
 // círculos de aviso perto dos lutadores; depois de 'av' s cai o golpe (raio, estalactite, gás, gêiser, entulho).
 // Quem está dentro leva dano (e às vezes uma condição). O golpe aparece com uma animação de golpe já existente (evento mapaFx).
-export function marcas({nome,txt,cor,anim,t0=12,ciclo=18,n=3,av=1.6,R=70,frac=.1,cond=null,chCond=.25,poupa=null,chave='mk',derruba=true}){
+export function marcas({nome,txt,cor,anim,t0=12,ciclo=18,n=3,av=1.6,R=70,frac=.1,cond=null,chCond=.25,poupa=null,chave='mk',derruba=true,aoCair=null,quebra=true}){   // v135: cond pode ser lista (sorteia uma); aoCair(L,m) depois de cada queda
   return {
     iniciar(A){A[chave+'N']=-1;A[chave]=[]},
     passo(L,dt,Lm,livre){const A=L.arena;if(L.t<t0||L.fim)return;const k=Math.floor((L.t-t0)/ciclo);
@@ -220,8 +220,8 @@ export function marcas({nome,txt,cor,anim,t0=12,ciclo=18,n=3,av=1.6,R=70,frac=.1
       for(let i=A[chave].length-1;i>=0;i--){const m=A[chave][i];if(L.t<m.t+av)continue;A[chave].splice(i,1);L.emit({tipo:'mapaFx',anim,x:m.x,y:m.y});
         for(const f of L.f){if(!noChao(f)||f.iframes>0)continue;if(hyp(f.x-m.x,(f.y-m.y)/.6)>R+f.raio*.3)continue;if(poupa&&poupa(f))continue;
           ferir(L,f,frac);aviso(L,f,txt,cor);if(derruba){f.caido=Math.max(f.caido||0,.35);const a=Math.atan2(f.y-m.y,f.x-m.x);f.kx=Math.cos(a)*200;f.ky=Math.sin(a)*200}
-          if(cond&&!f.cond&&L.rnd()<chCond)L.condicao(f,cond,null)}
-        for(const p of L.pedras)if(p.estado<2&&hyp(p.x-m.x,p.y-m.y)<p.r+R*.6)L.danoPedra(p,90)}},
+          if(cond&&!f.cond&&L.rnd()<chCond)L.condicao(f,Array.isArray(cond)?cond[Math.floor(L.rnd()*cond.length)]:cond,null)}
+        if(quebra)for(const p of L.pedras)if(p.estado<2&&hyp(p.x-m.x,p.y-m.y)<p.r+R*.6)L.danoPedra(p,90);if(aoCair)aoCair(L,m)}},
     desenhar(c,L){const l=L.arena[chave];if(!l||!l.length)return;c.save();for(const m of l){const u=(L.t-m.t)/av;if(u<0)continue;
       c.globalAlpha=.35+.35*Math.sin(L.t*16);c.fillStyle=cor+'55';c.strokeStyle=cor;c.lineWidth=4;c.beginPath();c.ellipse(m.x,m.y,R,R*.6,0,0,6.283);c.fill();c.stroke();
       c.globalAlpha=.85;c.beginPath();c.ellipse(m.x,m.y,R*Math.min(1,u),R*.6*Math.min(1,u),0,0,6.283);c.stroke()}c.restore()},

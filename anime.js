@@ -166,7 +166,8 @@ export class Anime {
     const c = Pix.abrir(c0);
     c.save();
     // feixes: forma sólida com contorno, corpo e miolo (jatos.js) — substitui a corrente de bolas e o monte de chamas soltas
-    if (this.geo && this._L) for (const f of this._L.f) { if (!f.feixe || !f.feixe.g) continue; let G; try { G = this.geo(f) } catch { G = null } if (!G || G.len < 8) continue; desenharJato(c, f, G, this.t); }   // v91: os seis feixes viram forma sólida (jatos.js)
+    if (this.geo && this._L) for (const f of this._L.f) { if (!f.feixe || !f.feixe.g) continue; let G; try { G = this.geo(f) } catch { G = null } if (!G || G.len < 8) continue; desenharJato(c, f, G, this.t);
+      const R = f.feixe.ref; if (R && R.len > 8) { const h = (f.raio || 30) * .6; desenharJato(c, f, { x0: R.x, y0: R.y - h, x1: R.x + Math.cos(R.ang) * R.len, y1: R.y - h + Math.sin(R.ang) * R.len, ang: R.ang, len: R.len }, this.t); } }   // v135: ricochete no cristal   // v91: os seis feixes viram forma sólida (jatos.js)
     // rastros dos projéteis
     c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     for (const r of this.rastros.values()) { const C = cor(r.t), p = r.pts;
