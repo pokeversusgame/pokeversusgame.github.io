@@ -500,8 +500,8 @@ export class Luta{
     if(f.z<=.5&&f.vivo&&!f.sub&&!this.livre(f,f.x,f.y,0))this.desencalhar(f);
     // lava (Caldeira): no chão e em cima da lava; Fogo é imune
     // afundar: no chão dentro da lava/água o corpo desce aos poucos (0,5 s) e sobe devagar ao sair
-    {const no=f.z<=2&&f.vivo&&!f.sub&&f.mob!=='voa';   // v119: voador/flutuante passa por cima de água e lava
-     f.fluido=no&&this.mapa.lava&&emLava(this.mapa,f.x,f.y,this.pocas)?'lava':no&&this.mapa.agua&&emAgua(this.mapa,f.x,f.y)?'agua':null;
+    {const no=f.z<=2&&f.vivo&&!f.sub;f.fluido=no&&this.mapa.lava&&emLava(this.mapa,f.x,f.y,this.pocas)?'lava':no&&this.mapa.agua&&emAgua(this.mapa,f.x,f.y)?'agua':null;
+     if(f.fluido&&f.mob==='voa'&&!this.nativo(f,f.fluido))f.fluido=null;   // v120: voador passa por cima de água/lava que não é dele; o nativo (Gyarados, Charizard) mantém nado, mergulho e bônus
      const alvo=!f.fluido?0:this.nativo(f,f.fluido)?(f.fluido==='lava'?.18:.3):(f.fluido==='lava'?.32:.42);
      // ganchos de terreno: zona sob os pés (só no chão) e a regra dela roda a cada passo
      f.zona=(f.z<=2&&f.vivo&&!f.sub&&this.mapa.zonas)?zonaEm(this.mapa,f.x,f.y):null;f.zonaI=f.zona?zonaIdx(this.mapa,f.x,f.y):-1;
