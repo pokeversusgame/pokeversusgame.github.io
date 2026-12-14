@@ -27,7 +27,7 @@ for(const [x,y] of [[1250,1360],[2760,1220]]){const i=PED.length;PED.push({x,y,r
 
 export const FLORESTA = {
   nome:'Forest', W, H, cavavel:true, fundo:'fundos/px/forest.png',
-  regra:'BIG MAP · ONLY WATER TYPES SWIM · ICE FREEZES WATER · ROCK MAKES STEPPING STONES · FIRE BURNS GRASS · ROLLING LOGS', evento:'nenhum',
+  regra:'BIG MAP · ONLY WATER TYPES SWIM · ICE FREEZES WATER · ROCK MAKES STEPPING STONES · FIRE BURNS GRASS · ROLLING LOGS · WIND BLOWS THEM BACK', evento:'nenhum',
   limite:{x0:200, y0:170, x1:2990, y1:1610},
   alto:[], penhasco:[], rampas:[],
   agua:{masc:AGUA, frio:(x,y)=>!!(AG.frio&&AG.frio(x,y))},   // v122: rio e lago são líquido de verdade
@@ -42,7 +42,7 @@ export const FLORESTA = {
   zonas:[{tipo:'agua',masc:AGUA},...MT.moitas.map(e=>({tipo:'mato',elip:e}))],
   iniciar(L){if(AG.ligar)AG.ligar(L);const A=L.arena={};AG.iniciar(A);MT.iniciar(A);TR.iniciar(A)},
   regras:{agua:AG.regra,mato:MT.regra},
-  aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);MT.aoGolpe(L,g,x,y,por,R)},
+  aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);MT.aoGolpe(L,g,x,y,por,R);if(TR.soprar)TR.soprar(L,g,x,y,por,R)},
   passo(L,dt){if(AG.ligar)AG.ligar(L);TR.passo(L,dt,FLORESTA.limite)},
   decor:L=>MT.decor(L),
   semMarca(x,y){return naMasc(AGUA,x,y)},

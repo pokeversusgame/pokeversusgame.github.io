@@ -45,7 +45,7 @@ const redeIdx=(x,y)=>REDE.findIndex(e=>naElip(x,y,e));
 
 export const DESERTO = {
   nome:'Desert', W, H, cavavel:true, fundo:'fundos/px/desert.png',
-  regra:'BIG MAP · SANDSTORMS · QUICKSAND PULLS · FIRE BURNS BUSHES AND DRIES THE OASIS · TUMBLEWEEDS', evento:'nenhum',
+  regra:'BIG MAP · SANDSTORMS · QUICKSAND PULLS · FIRE BURNS BUSHES AND DRIES THE OASIS · TUMBLEWEEDS · WIND BLOWS THEM BACK', evento:'nenhum',
   limite:{x0:170, y0:150, x1:3030, y1:1640},
   alto:[], penhasco:[], rampas:[],
   sprites:{cacto:{src:S+'cacto.png',w:170,ay:.95,alto:true},arenito:{src:S+'arenito.png',w:300,ay:.8},cranio:{src:S+'cranio.png',w:230,ay:.7},
@@ -67,7 +67,7 @@ export const DESERTO = {
         const v=PUXA_MIN+(PUXA_MAX-PUXA_MIN)*Math.max(0,1-d),acc=v*7;f.kx+=dx/dist*acc*dt;f.ky+=dy/dist*acc*dt;
         if(L.t-(f._qsAv||-9)>4){f._qsAv=L.t;aviso(L,f,'QUICKSAND!','#E0B060')}}},
   },
-  aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);if(g.t!=='FIRE')return;
+  aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);if(TR.soprar)TR.soprar(L,g,x,y,por,R);if(g.t!=='FIRE')return;
     for(const p of L.pedras)if(p.s==='arbusto'&&p.estado<2&&hyp(p.x-x,p.y-y)<p.r+R)acender(L,p,por)},
   // tempestade de areia: roda a cada passo para cada lutador vivo
   regrasPasso(L,f,dt){const A=L.arena,n=L.t>=T0?Math.floor((L.t-T0)/CICLO):-1;

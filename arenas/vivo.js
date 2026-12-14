@@ -168,6 +168,10 @@ export function faixa({nome,txt,cor='#E0B070',src,w,h,t0=15,ciclo=22,av=3,vel=70
   const IM=img(src);
   return {
     iniciar(A){A[chave+'N']=-1;A[chave]=null},
+    // v126 (pedido dele): golpe VOADOR (vento) que cai perto do tronco/feno manda ele de volta. Quem soprou fica protegido dessa passada.
+    soprar(L,g,x,y,por,R=40){if(!g||g.t!=='FLYING'||!por)return;const T=L.arena&&L.arena[chave];if(!T||L.t-T.t0<av||L.t<(T.sopro||0))return;
+      const dx=Math.abs(x-T.x),dy=Math.abs(y-T.y),m=R+140;if(!(vertical?(dx<h/2+m&&dy<w/2+m):(dx<w/2+m&&dy<h/2+m)))return;
+      T.dir=-T.dir;T.hit=[por.lado+':'+por.idx];T.sopro=L.t+.8;aviso(L,por,'BLOWN BACK!','#BFEFFF')},
     passo(L,dt,Lm){const A=L.arena;if(L.t<t0||L.fim)return;const n=Math.floor((L.t-t0)/ciclo);
       if(A[chave+'N']!==n){A[chave+'N']=n;const dir=L.rnd()<.5?1:-1;
         if(vertical)A[chave]={x:Lm.x0+180+L.rnd()*(Lm.x1-Lm.x0-360),dir,t0:L.t,y:dir>0?Lm.y0-200:Lm.y1+200,hit:[]};
