@@ -29,7 +29,24 @@ export const LIGA = [
 ];
 ROUPAS.push(...LIGA.filter(x => x.roupa.startsWith('l_')).map(x => ({id: x.roupa, nome: x.nome[0] + x.nome.slice(1).toLowerCase().replace(/\. ./, m => m.toUpperCase()) + ' · ' + (x.classe === 'GYM LEADER' ? 'Gym Leader' : 'Elite Four'), preco: 0, liga: x.id})));
 export const roupaValida = id => typeof id === 'string' && ROUPAS.some(r => r.id === id);
-export const src = id => 'treinadores/' + id + '.png';
+// v138 EDITOR (pedido dele 14/12: cores, título e pose de vitória). Tudo de listas fixas: nada de texto livre (vai pela rede e para o HTML).
+// Cores: só a cor principal da roupa muda (tools/arena/treinadores_cores.py), nas 15 roupas grátis que têm uma cor principal.
+export const CORES = ['red', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+export const COR_HEX = {red: '#E0483C', yellow: '#E8C23A', green: '#3FB950', teal: '#2EC4B6', blue: '#3D7BE0', purple: '#9B5DE5', pink: '#E85D9A'};
+export const COM_COR = new Set(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6']);
+export const corValida = c => c == null || CORES.includes(c);
+const comCor = (id, cor) => cor && COM_COR.has(id) && CORES.includes(cor);
+export const src = (id, cor) => 'treinadores/' + (comCor(id, cor) ? 'cor/' + id + '_' + cor : id) + '.png';
+export const srcCostas = (id, cor) => 'treinadores/costas/' + id + (comCor(id, cor) ? '_' + cor : '') + '.png';
+// títulos: os primeiros são livres; os de liga abrem com o número de líderes vencidos
+export const TITULOS = [{id: 'trainer', txt: 'TRAINER'}, {id: 'rookie', txt: 'ROOKIE'}, {id: 'ace', txt: 'ACE TRAINER'}, {id: 'ranger', txt: 'POKÉMON RANGER'},
+  {id: 'breeder', txt: 'BREEDER'}, {id: 'explorer', txt: 'EXPLORER'}, {id: 'rival', txt: 'RIVAL'}, {id: 'collector', txt: 'BADGE COLLECTOR', liga: 4},
+  {id: 'conqueror', txt: 'GYM CONQUEROR', liga: 8}, {id: 'elite', txt: 'ELITE CHALLENGER', liga: 12}, {id: 'champion', txt: 'LEAGUE CHAMPION', liga: 13}];
+export const tituloValido = id => TITULOS.some(t => t.id === id);
+export const tituloTxt = id => (TITULOS.find(t => t.id === id) || TITULOS[0]).txt;
+// pose de vitória: como o treinador comemora no campo quando o time dele vence
+export const POSES = [{id: 'pulo', nome: 'Jump'}, {id: 'giro', nome: 'Spin'}, {id: 'arremesso', nome: 'Ball toss'}, {id: 'punho', nome: 'Fist pump'}];
+export const poseValida = id => POSES.some(p => p.id === id);
 // classes de treinador da Arena, pelo tipo que mais aparece no time rival
 const CL = {hiker: 'HIKER', ruinmaniac: 'RUIN MANIAC', swimmer_m: 'SWIMMER', swimmer_f: 'SWIMMER', sailor: 'SAILOR', fisherman: 'FISHERMAN', bugcatcher: 'BUG CATCHER',
   blackbelt: 'BLACK BELT', crushgirl: 'BATTLE GIRL', birdkeeper: 'BIRD KEEPER', skytrainer_y: 'SKY TRAINER', psychic_m: 'PSYCHIC', psychic_f: 'PSYCHIC', chaneller: 'CHANNELER',

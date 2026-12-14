@@ -99,14 +99,21 @@ function liga(arg) {
 // ---------- v132 TREINADOR (pedido dele 14/12): roupa do seu treinador; o nome é o da conta (único e fixo) ----------
 function treinador() {
   const t = prog.treinador, c = globalThis.DC, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer', rAt = TRN.ROUPAS.find(x => x.id === t.roupa) || TRN.ROUPAS[0], [w, h] = TRN.TAM[t.roupa] || [80, 140];
-  const carta = r => { const tem = P.temRoupa(r.id); return `<div class="trOp ${r.id === t.roupa ? 'on' : ''} ${tem ? '' : 'trava'}" data-r="${r.id}"><img src="${TRN.src(r.id)}" alt="" loading="lazy" draggable="false"><span>${r.nome.split(' · ')[0]}</span>${tem ? '' : r.liga ? '<b class="mut">LOCKED</b>' : `<b class="cMo">${r.preco.toLocaleString('en')}</b>`}</div>`; };
-  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">YOUR TRAINER</div><div class="trPalco"><img src="${TRN.src(t.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
-    <div class="h trNm">${esc(nome)}</div><div class="mut">${esc(rAt.nome)}</div><div class="trMo"><b class="cMo">${prog.moedas.toLocaleString('en')}</b> COINS</div>
+  const carta = r => { const tem = P.temRoupa(r.id); return `<div class="trOp ${r.id === t.roupa ? 'on' : ''} ${tem ? '' : 'trava'}" data-r="${r.id}"><img src="${TRN.src(r.id, t.cor)}" alt="" loading="lazy" draggable="false"><span>${r.nome.split(' · ')[0]}</span>${tem ? '' : r.liga ? '<b class="mut">LOCKED</b>' : `<b class="cMo">${r.preco.toLocaleString('en')}</b>`}</div>`; };
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">YOUR TRAINER</div><div class="trPalco"><img src="${TRN.src(t.roupa, t.cor)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+    <div class="h trNm">${esc(nome)}</div><div class="trTit">${TRN.tituloTxt(t.titulo)}</div><div class="mut">${esc(rAt.nome)}</div><div class="trMo"><b class="cMo">${prog.moedas.toLocaleString('en')}</b> COINS</div>
     <div class="btn vid mini" id="trVolta">Back to home</div></div>
-    <div class="trDir"><div class="sub">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco && !r.liga).map(carta).join('')}</div>
+    <div class="trDir">${TRN.COM_COR.has(t.roupa) ? `<div class="sub">OUTFIT COLOR</div><div class="trCores"><div class="trCor ${t.cor ? '' : 'on'}" data-c="" title="Original"><i class="orig"></i></div>${TRN.CORES.map(k => `<div class="trCor ${t.cor === k ? 'on' : ''}" data-c="${k}" title="${k}"><i style="background:${TRN.COR_HEX[k]}"></i></div>`).join('')}</div>` : ''}
+    <div class="sub" style="margin-top:14px">TITLE</div><div class="trChips">${TRN.TITULOS.map(x => { const tem = P.temTitulo(x.id); return `<div class="trChip ${t.titulo === x.id ? 'on' : ''} ${tem ? '' : 'trava'}" data-t="${x.id}">${x.txt}${tem ? '' : ` · ${x.liga} BADGES`}</div>`; }).join('')}</div>
+    <div class="sub" style="margin-top:14px">VICTORY POSE</div><div class="trChips">${TRN.POSES.map(x => `<div class="trChip ${t.pose === x.id ? 'on' : ''}" data-p="${x.id}">${x.nome}</div>`).join('')}</div>
+    <div class="sub" style="margin-top:18px">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco && !r.liga).map(carta).join('')}</div>
     <div class="sub" style="margin-top:18px">LEAGUE OUTFITS · BEAT THEM IN THE TRAINER LEAGUE</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.liga).map(carta).join('')}</div>
     <div class="sub" style="margin-top:18px">CHAMPION OUTFITS · ${TRN.PRECO_CAMPEAO.toLocaleString('en')} COINS EACH</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.preco).map(carta).join('')}</div></div>`;
   $('trVolta').onclick = () => abrir('casa');
+  const mc = $('metaCorpo'), fica = () => { const y = mc.querySelector('.trDir').scrollTop; refazer('treinador'); const d = $('metaCorpo').querySelector('.trDir'); if (d) d.scrollTop = y; };
+  for (const b of mc.querySelectorAll('.trCor')) b.onclick = () => { P.usarCor(b.dataset.c || null); fica(); };
+  for (const b of mc.querySelectorAll('.trChip[data-t]')) b.onclick = () => { if (P.usarTitulo(b.dataset.t)) { const x = TRN.TITULOS.find(y => y.id === b.dataset.t); return aviso(`BEAT ${x.liga} TRAINER LEAGUE OPPONENTS FIRST`); } fica(); };
+  for (const b of mc.querySelectorAll('.trChip[data-p]')) b.onclick = () => { P.usarPose(b.dataset.p); fica(); };
   for (const b of $('metaCorpo').querySelectorAll('.trOp')) b.onclick = () => {
     const id = b.dataset.r, r = TRN.ROUPAS.find(x => x.id === id);
     if (P.temRoupa(id)) { P.usarRoupa(id); return refazer('treinador'); }
@@ -183,7 +190,7 @@ function casa() {
     ['loja', 'Shop', `Pokémon and ${Object.keys(P.SEGURA).length} held items`], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">
-    <div class="hTr" id="hTrE" title="Edit trainer"><div class="hAv tr" style="--c:${fx.cor}"><img src="${TRN.src(prog.treinador.roupa)}" alt="" draggable="false"></div><div><div class="h hNm">${esc(nome)}</div>
+    <div class="hTr" id="hTrE" title="Edit trainer"><div class="hAv tr" style="--c:${fx.cor}"><img src="${TRN.src(prog.treinador.roupa, prog.treinador.cor)}" alt="" draggable="false"></div><div><div class="h hNm">${esc(nome)}</div>
       <div class="mut hSt">${c && c.logado ? 'Progress saved to your account' : 'Playing on this device only'}</div><div class="hTrBt">EDIT TRAINER</div></div></div>
     ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}
     <div class="hRk" style="--c:${fx.cor}"><div class="h">${fx.n}</div><span>${prog.pontos.toLocaleString('en')} PTS</span></div>

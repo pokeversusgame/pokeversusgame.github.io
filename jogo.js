@@ -192,8 +192,9 @@ async function iniciar(meu,rivalFixo,opts={}){
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent=MAPA.regra;
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
   $('relRot').textContent=L.modo==='online'?'ONLINE RANKED · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):LG?`${LG.classe} ${LG.nome} · `+(NOME_FMT[L.formato]||'1V1 DUEL'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
-  L.trn=[{id:prog.treinador.roupa,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:'YOU'},
-    on?{id:TRN.roupaValida(on.R.rival&&on.R.rival.tr)?on.R.rival.tr:'m0',nome:(nickSeguro(on.R.rival&&on.R.rival.nick)||'RIVAL').toUpperCase(),classe:'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
+  const pt=prog.treinador,rv=on&&on.R.rival||{};   // v138: cor, título e pose (de listas fixas; o do rival online é conferido ao chegar)
+  L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
+    on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   tcNovo();montarHud();tela('luta');if(!on)introTreinadores();setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150);   // v119: o grito sai quando cada um acende
   AG.limpar();EF.limpar();AN.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
@@ -202,7 +203,7 @@ async function iniciar(meu,rivalFixo,opts={}){
 let trT=[];
 function introTreinadores(){for(const t of trT)clearTimeout(t);trT=[];let el=$('trIntro');if(!el){el=document.createElement('div');el.id='trIntro';$('luta').appendChild(el)}
   if(!L||!L.trn){el.innerHTML='';return}
-  const card=(t,lado,quem)=>{if(!t)return'';const [w,h]=TRN.TAM[t.id]||[80,140];return `<div class="tC ${lado}"><img src="${TRN.src(t.id)}" width="${w*2}" height="${h*2}" alt=""><div class="tx"><small>${t.classe}</small><b>${t.nome.replace(/[<>&"]/g,'')}</b><em>${quem}</em></div></div>`};
+  const card=(t,lado,quem)=>{if(!t)return'';const [w,h]=TRN.TAM[t.id]||[80,140];return `<div class="tC ${lado}"><img src="${TRN.src(t.id,t.cor)}" width="${w*2}" height="${h*2}" alt=""><div class="tx"><small>${t.classe}</small><b>${t.nome.replace(/[<>&"]/g,'')}</b><em>${quem}</em></div></div>`};
   const n=f=>f&&f.nome?f.nome.toUpperCase():'';
   el.innerHTML=card(L.trn[0],'e','GO! '+n(L.f[0])+'!')+card(L.trn[1],'d',L.modo==='online'?'GO! '+n(L.f[1])+'!':'WANTS TO BATTLE!');
   const [a,b]=el.querySelectorAll('.tC'),liga=(x,on,ms)=>x&&trT.push(setTimeout(()=>x.classList.toggle('on',on),ms));
@@ -236,20 +237,24 @@ function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransfo
   for(let l=0;l<2;l++){const T0=L.trn[l],st=TC[l];if(!T0||!st)continue;st.t+=dt;
     if(L.fim&&!st.fim){st.fim=1;const v=L.fim.venc;if(v===l){st.a='vence';st.t=0;st.b={txt:l===0?'WE WON!':'TOO EASY!',t:0}}else if(v===1-l){st.a='perde';st.t=0;st.b={txt:'NO WAY...',t:0}}}
     if(st.d&&st.t>st.d&&st.a!=='vence'&&st.a!=='perde'){st.a='parado';st.t=0;st.d=0}
-    const S=trSlot(l),u=st.t,costas=l===0&&temCostas(T0.id);let q=0,dx=0,dy=Math.round(Math.sin(L.t*2.1+l*1.7)*1.5),al=1;
+    const S=trSlot(l),u=st.t,costas=l===0&&temCostas(T0.id);let gira=false,q=0,dx=0,dy=Math.round(Math.sin(L.t*2.1+l*1.7)*1.5),al=1;
     if(st.a==='joga'){q=u<.1?0:u<.2?1:u<.32?2:u<.55?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*8)}}
     else if(st.a==='aponta'){q=u<.08?2:3;if(!costas)dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*6)}
     else if(st.a==='vibra'){q=3;dy-=Math.round(Math.abs(Math.sin(u/.95*Math.PI*2))*16)}
     else if(st.a==='abala'){q=0;dx=Math.round(Math.sin(u*42)*4*(1-u/.75))}
-    else if(st.a==='vence'){q=Math.floor(u/.25)%2?3:4;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*1.8))*18)}
+    else if(st.a==='vence'){const p=T0.pose||'pulo';   // v138: pose de vitória escolhida no editor (só movimento, o desenho não estica)
+      if(p==='giro'){q=4;gira=Math.floor(u/.18)%2===1;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*2.8))*8)}
+      else if(p==='arremesso'){const v=u%1.1;q=v<.12?0:v<.24?1:v<.36?2:v<.6?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,v/.45)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,v/.45)*Math.PI)*8)}}
+      else if(p==='punho'){q=3;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*4.2))*7)}
+      else{q=Math.floor(u/.25)%2?3:4;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*1.8))*18)}}
     else if(st.a==='perde'){q=0;dy+=6;al=.8}
-    const img=costas?trImg('treinadores/costas/'+T0.id+'.png'):trImg(TRN.src(T0.id));if(!img)continue;
+    const img=costas?trImg(TRN.srcCostas(T0.id,T0.cor)):trImg(TRN.src(T0.id,T0.cor));if(!img)continue;
     const [fw,fh]=costas?[TR_CW,TR_CH]:(TRN.TAM[T0.id]||[img.naturalWidth,img.naturalHeight]),k=S.s*(costas?1:TR_CH/fh),w=Math.round(fw*k),h=Math.round(fh*k);
     const x=Math.round(S.x-w/2+dx),y=Math.round(S.y-h+dy);
     // fica transparente quando um Pokémon passa por trás dele
     const z=CAM.zE||1;for(const f of L.f){if(!f||f.fora)continue;const fx=f.x*z+CAM.tx,fy=(f.y-(f.z||0))*z+CAM.ty;if(fx>x-30&&fx<x+w+30&&fy>y-20&&fy<S.y+60){al=Math.min(al,.3);break}}
     c.globalAlpha=.35*al;c.fillStyle='#000';c.beginPath();c.ellipse(S.x,S.y,w*.36,7*S.s,0,0,7);c.fill();
-    c.globalAlpha=al;if(costas)c.drawImage(img,q*TR_CW,0,TR_CW,TR_CH,x,y,w,h);else c.drawImage(img,x,y,w,h);
+    c.globalAlpha=al;if(gira){c.save();c.translate(x+w/2,0);c.scale(-1,1);c.translate(-(x+w/2),0)}if(costas)c.drawImage(img,q*TR_CW,0,TR_CW,TR_CH,x,y,w,h);else c.drawImage(img,x,y,w,h);if(gira)c.restore();
     // nome embaixo dos pés (só o rival: o seu fica colado no painel)
     if(l===1){c.globalAlpha=.85*al;c.font=`800 italic ${Math.round(15*S.s+3)}px ${FONTE}`;c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#0B0E14';
     const nm=(l===0?'YOU':((T0.classe&&T0.classe!=='ONLINE RIVAL'?T0.classe+' ':'')+T0.nome)).replace(/[<>&"]/g,'').slice(0,22);c.strokeText(nm,S.x,S.y+8*S.s);c.fillStyle='#FF3D6E';c.fillText(nm,S.x,S.y+8*S.s)}
@@ -1134,7 +1139,7 @@ function lutaOnline(con){
   const {papel,canal,net}=con,R={con,papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
     eixo:{mx:0,my:0},golpesFila:[],buf:[],lote:[],q:0,tocando:false,envT:0,ultEnv:'',caiu:false,saiu:false,res:null};
   let dele=null,cfg=null,pronto=[false,false];const n=con.time.length;
-  const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',tr:prog.treinador.roupa,time:con.time,builds:con.builds};
+  const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',tr:prog.treinador.roupa,cor:prog.treinador.cor,tit:prog.treinador.titulo,pose:prog.treinador.pose,time:con.time,builds:con.builds};
   const fecharCom=txt=>{clearInterval(R.vivoT);clearInterval(R.envT);T.aviso(txt);try{canal.fechar()}catch(e){}if(net)net.cancelar();L=null;rodando=false;T.abrir('online')};
   R.vigiar=()=>{if(!L||L.fim||R.caiu)return false;
     if(canal.fechado||performance.now()-R.ultima>(R.espera?20000:6000)){R.caiu=true;$('aviso').style.opacity=1;$('aviso').textContent=R.saiu?'OPPONENT LEFT':'CONNECTION LOST';
@@ -1145,7 +1150,7 @@ function lutaOnline(con){
     case 'ola':if(m.v!==RD.VERSAO_REDE){canal.enviar({k:'erro',txt:'versao'});return fecharCom('YOUR OPPONENT HAS ANOTHER GAME VERSION · RELOAD THE PAGE')}
       if(!RD.timeValido(m.time,m.builds,n)){canal.enviar({k:'erro',txt:'time'});return fecharCom('INVALID TEAM FROM OPPONENT')}
       if(!m.eco)canal.enviar({...ola,eco:true});   // o outro pode ter aberto depois do meu primeiro olá
-      if(dele)return;dele=m;R.rival={...R.rival,tr:TRN.roupaValida(m.tr)?m.tr:'m0',nick:R.rival.uid!=='teste'?nickSeguro(R.rival.nick):(nickSeguro(m.nick)||'TEST')};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
+      if(dele)return;dele=m;R.rival={...R.rival,tr:TRN.roupaValida(m.tr)?m.tr:'m0',cor:TRN.corValida(m.cor)?m.cor:null,tit:TRN.tituloValido(m.tit)?m.tit:null,pose:TRN.poseValida(m.pose)?m.pose:'pulo',nick:R.rival.uid!=='teste'?nickSeguro(R.rival.nick):(nickSeguro(m.nick)||'TEST')};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
     case 'cfg':cfg=m;if(dele)montar();break;
     case 'pronto':pronto[1]=true;tentarComecar();break;
     case 'go':comecarGuest();break;

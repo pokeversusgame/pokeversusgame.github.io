@@ -5,7 +5,7 @@ import {ESPECIES, MEGAS} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
 import {HAB_ESP} from './habil_dados.js';
-import {ROUPAS, roupaValida, LIGA, LIGA_REVANCHE} from './treinadores.js';
+import {ROUPAS, roupaValida, LIGA, LIGA_REVANCHE, TITULOS, corValida, tituloValido, poseValida} from './treinadores.js';
 export {EVOS, OBJ_EVO, CABO};
 
 // 12/12: cada conta tem o próprio save ('local' = jogando sem conta). O save antigo 'alvoradaArena.v1' fica intocado como cópia.
@@ -69,6 +69,7 @@ export function escolherIniciais(lista) {
 }
 prog.liga ??= {venc: []}; if (!Array.isArray(prog.liga.venc)) prog.liga.venc = []; prog.liga.venc = prog.liga.venc.filter((id, i, l) => LIGA.some(x => x.id === id) && l.indexOf(id) === i);   // v137 liga
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
+prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
 salvar();
 
@@ -373,6 +374,11 @@ export function ligaAtual() { const i = LIGA.findIndex(x => !prog.liga.venc.incl
 export function venceuLiga(id) { const x = LIGA.find(y => y.id === id); if (!x) return null; const prim = !prog.liga.venc.includes(id);
   if (prim) { prog.liga.venc.push(id); prog.moedas += x.moedas; if (x.roupa.startsWith('c_') && !prog.treinador.comprados.includes(x.roupa)) prog.treinador.comprados.push(x.roupa); } else prog.moedas += LIGA_REVANCHE;
   salvar(); return {prim, moedas: prim ? x.moedas : LIGA_REVANCHE, roupa: prim ? x.roupa : null, ins: x.ins}; }
+// v138 editor: cor da roupa, título (os de liga pedem líderes vencidos) e pose de vitória
+export const temTitulo = id => { const t = TITULOS.find(x => x.id === id); return !!t && (!t.liga || prog.liga.venc.length >= t.liga); };
+export function usarCor(c) { if (!corValida(c)) return 'INVALID'; prog.treinador.cor = c || null; salvar(); return null; }
+export function usarTitulo(id) { if (!temTitulo(id)) return 'LOCKED'; prog.treinador.titulo = id; salvar(); return null; }
+export function usarPose(id) { if (!poseValida(id)) return 'INVALID'; prog.treinador.pose = id; salvar(); return null; }
 export function buildLiga(d, lv) { const b = buildRival(d, false); b.lv = lv; return b; }
 export function usarRoupa(id) { if (!temRoupa(id)) return 'LOCKED'; prog.treinador.roupa = id; salvar(); return null; }
 export function comprarRoupa(id) { const r = ROUPAS.find(x => x.id === id); if (!r) return 'UNKNOWN'; if (temRoupa(id)) return null;
