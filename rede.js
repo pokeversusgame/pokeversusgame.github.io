@@ -9,7 +9,7 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 107;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 108;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -114,6 +114,7 @@ export function timeValido(time, builds, n) {
     if (!Array.isArray(b.iv) || b.iv.length !== 6 || b.iv.some(v => !Number.isInteger(v) || v < 0 || v > 31)) return false;
     if (!Array.isArray(b.ev) || b.ev.length !== 6 || b.ev.some(v => !Number.isInteger(v) || v < 0 || v > 252) || b.ev.reduce((a, v) => a + v, 0) > (SP_TOTAL + 12) * 8) return false;   // build(): ev = pontos × 8, teto 252
     if (b.item != null && !SEGURA[b.item]) return false;
+    if (b.lv != null) return false;   // v121: nível acima do 50 é só do rival da Arena; online todo mundo é 50
     if (b.golpes != null && (!Array.isArray(b.golpes) || b.golpes.length !== 4 || b.golpes.some(g => !GOLPES[g]))) return false;
     return true; });
 }

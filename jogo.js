@@ -105,12 +105,15 @@ let formato=+(localStorage.getItem('alvArenaFormato')||1),timeSel=[];
 // v104: arenaPref pode ser 'random' (sorteia a cada luta); arenaSel é sempre a arena de verdade da luta
 let arenaPref=localStorage.getItem('alvArenaMapa')||'quarry';if(arenaPref!=='random'&&!ARENAS[arenaPref])arenaPref='quarry';
 let arenaSel=arenaPref==='random'?'quarry':arenaPref;let MAPA=ARENAS[arenaSel];
-const sortearArena=()=>{const k=Object.keys(ARENAS).filter(a=>a!==arenaSel);return k[Math.floor(Math.random()*k.length)]};
+// v121 (pedido dele: "o random não está caindo todos os cenários"): saco embaralhado guardado no aparelho — passa por todos os cenários antes de repetir
+const sortearArena=()=>{let s=[];try{s=JSON.parse(localStorage.getItem('alvArenaSaco')||'[]').filter(a=>ARENAS[a])}catch(e){}
+  if(!s.length){s=Object.keys(ARENAS);for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}if(s[0]===arenaSel&&s.length>1)s.push(s.shift())}
+  const a=s.shift();localStorage.setItem('alvArenaSaco',JSON.stringify(s));return a};
 const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
 function montarFormatos(){$('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
   $('formatos').innerHTML+='<span style="width:14px"></span>'+`<div class="${arenaPref==='random'?'on':''}" data-a="random">RANDOM</div>`+Object.entries(ARENAS).map(([k,a])=>`<div class="${k===arenaPref?'on':''}" data-a="${k}">${a.nome.replace('The ','').toUpperCase()}</div>`).join('');
   for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);montarFormatos()};
-  $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · ALL AT LV 50';
+  $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · RIVALS LV '+P.NIVEL_RIVAL[P.faixaDe(P.prog.pontos).i];
   for(const d of $('formatos').querySelectorAll('[data-n]'))d.onclick=()=>{formato=+d.dataset.n;localStorage.setItem('alvArenaFormato',formato);timeSel=timeSel.slice(0,formato);montarFormatos();marcarTime()};
   $('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none'}
 function marcarTime(){for(const c of document.querySelectorAll('.carta')){const i=timeSel.indexOf(+c.dataset.dex);c.classList.toggle('sel',i>=0);
@@ -159,14 +162,14 @@ addEventListener('blur',()=>teclas.clear());
 
 async function iniciar(meu,rivalFixo,opts={}){
   const time=Array.isArray(meu)?meu:[meu],n=time.length;
-  let rivais=rivalFixo?[].concat(rivalFixo):[];const pool=Object.keys(ESPECIES).map(Number).filter(d=>!time.includes(d)&&!rivais.includes(d));
+  let rivais=rivalFixo?[].concat(rivalFixo):[];const pool=opts.online||opts.treino||rivalFixo?Object.keys(ESPECIES).map(Number).filter(d=>!time.includes(d)&&!rivais.includes(d)):P.poolRival(time,[...time,...rivais]);   // v121: rival do porte do seu time
   while(rivais.length<n&&pool.length)rivais.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   sprTimes=await Promise.all([time,rivais].map(t=>Promise.all(t.map(carregarSprite))));spr=[sprTimes[0][0],sprTimes[1][0]];
   const raio=sp=>Math.max(18,Math.min(46,sp.meta.Idle.fw*S*.32));
   if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;else if(!opts.online)arenaSel=arenaPref==='random'?sortearArena():arenaPref;
   MAPA=ARENAS[arenaSel];if(fundoImg.src.indexOf(MAPA.fundo)<0){fundoImg.src=MAPA.fundo}
   const on=opts.online;
-  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:rivais.map(d=>P.buildRival(d))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});
+  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});
   for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
   // 13/12 Mega: o sprite da forma já vem carregado no começo da luta (nos dois aparelhos), para a troca ser instantânea
   for(const t of L.times)for(const f of t)if(f.espOk){const m=MEGAS[f.item];if(m&&sprForma[m.sprite]===undefined){sprForma[m.sprite]=null;carregarSprite(m.sprite).then(sp=>{sprForma[m.sprite]=sp}).catch(()=>{})}}const dex=time[0],rival=rivais[0];
@@ -890,7 +893,7 @@ function koTexto(dt){const k=vis.ko;if(!k)return;k.t+=dt;if(k.t>=k.d+.1){vis.ko=
 const itHud=f=>f.item&&P.SEGURA[f.item]?`<img class="itHud" src="itens/${P.SEGURA[f.item].img}.png" title="${P.SEGURA[f.item].nome}">`:'';
 function montarHud(){for(const f of L.f){const e=ESPECIES[f.dex];
   $(f.lado===0?'hudEu':'hudRival').innerHTML=`<div class="face" style="background:linear-gradient(160deg,${COR_TIPO[f.tipos[0]]},#1b2230)"><img src="home/${f.home||f.dex}.png"></div>
-   <div style="flex:1;min-width:0;${f.lado?'text-align:right':''}"><div style="display:flex;align-items:center;gap:8px;${f.lado?'justify-content:flex-end':''}">${f.lado?itHud(f)+chips(f.tipos)+`<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`:`<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`+chips(f.tipos)+itHud(f)}</div>
+   <div style="flex:1;min-width:0;${f.lado?'text-align:right':''}"><div style="display:flex;align-items:center;gap:8px;${f.lado?'justify-content:flex-end':''}">${f.lado?itHud(f)+chips(f.tipos)+`${f._bd&&f._bd.lv>50?`<span class="h" style="font-size:16px;opacity:.75">LV ${f._bd.lv}</span>`:''}<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`:`<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`+chips(f.tipos)+itHud(f)}</div>
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
    <div style="display:flex;gap:12px;font-size:12px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#FF8A6E"></span>

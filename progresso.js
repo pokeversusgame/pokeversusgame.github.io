@@ -99,15 +99,26 @@ export function trocarGolpe(d, i, nome) {
 }
 
 // rivais: IV e natureza sorteados como os seus; a cada faixa ganham 10 pontos de atributo espalhados
-export function buildRival(d) {
-  const i = faixaDe(prog.pontos).i, sp = [0, 0, 0, 0, 0, 0];
-  for (let k = 0; k < i * 10; k++) { const j = sorteio(6); if (sp[j] < SP_MAX) sp[j]++; }
-  let item = null; const chance = [0, .5, .75, .75, 1, 1][i];
-  if (d && Math.random() < chance) { const e = ESPECIES[d], tp = Object.keys(SEGURA).find(k => SEGURA[k].t === e.tipos[0]);
+// v121 (pedido dele: "com somente 1 pokémon forte estou conseguindo derrotar 6"): rival da Arena mais forte — nível 54 a 64 pela faixa,
+// 66 pontos de atributo como um time treinado (ataque principal, velocidade e vida), IVs altos e quase sempre com objeto
+export const NIVEL_RIVAL = [54, 56, 58, 60, 62, 64];
+export function buildRival(d, chefe) {
+  const i = faixaDe(prog.pontos).i, e = d && ESPECIES[d], sp = [0, 0, 0, 0, 0, 0];
+  if (chefe || !e) { for (let k = 0; k < i * 10; k++) { const j = sorteio(6); if (sp[j] < SP_MAX) sp[j]++; } }   // chefe/raide/captura: como antes
+  else { const at = e.st[1] >= e.st[3] ? 1 : 3, def = e.st[2] >= e.st[4] ? 2 : 4; sp[at] = SP_MAX; sp[5] = 18; sp[0] = 10; sp[def] = 6; }
+  let item = null; const chance = (chefe ? [0, .5, .75, .75, 1, 1] : [.7, .8, .9, 1, 1, 1])[i];
+  if (d && Math.random() < chance) { const tp = Object.keys(SEGURA).find(k => SEGURA[k].t === e.tipos[0]);
     const cl = Object.keys(SEGURA).filter(k => !SEGURA[k].t && !SEGURA[k].mega && (k !== 'eviolite' || e.evo));
     item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
   { const pedra = d && Object.keys(SEGURA).find(k => SEGURA[k].mega === d); if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
-  return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
+  if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
+  return {iv: Array.from({length: 6}, () => 22 + sorteio(10)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i]};
+}
+// v121: rivais da Arena do mesmo porte do seu Pokémon mais forte (antes vinha qualquer espécie, até Caterpie e Magikarp)
+export function poolRival(meu, fora) {
+  const ref = Math.max(...meu.map(bst)), leg = meu.some(d => LENDARIOS.has(d)) || ref >= 600, todos = Object.keys(ESPECIES).map(Number).filter(d => !fora.includes(d));
+  for (const [lo, hi] of [[-40, 50], [-70, 80], [-110, 120]]) { const p = todos.filter(d => { const b = bst(d); return b >= ref + lo && b <= ref + hi && (leg || !LENDARIOS.has(d)); }); if (p.length >= 12) return p; }
+  return todos;
 }
 
 // ---------- nível de Arena (só exibição; a luta segue no nível 50) ----------
