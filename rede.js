@@ -227,6 +227,7 @@ export function online() {
     const p = (await F.getDoc(dPart(id))).data();
     await new Promise((ok, erro) => { const t = setTimeout(() => erro(new Error('sem resposta')), 25000);
       const pare = F.onSnapshot(dPart(id), async s => { const d = s.data(); if (!d || !d.resposta || pc.remoteDescription) return;
+        if (d.resposta === 'cancelado') { clearTimeout(t); pare(); return erro(new Error('desistiu')); }
         clearTimeout(t); pare(); try { await pc.setRemoteDescription({type: 'answer', sdp: d.resposta}); ok(); } catch (e) { erro(e); } }); });
     await abriu(dc);
     F.deleteDoc(dFila(uid)).catch(() => {});
@@ -282,6 +283,54 @@ export function online() {
     await F.setDoc(dPart(id), {a: anfitriaoUid, b: uid, na: String(na || 'Trainer').slice(0, 24), nb: String(nb || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
     return id;
   }
-  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche,
-    cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); }};
+  // ---------- v140 AMIGOS (pedido dele 14/12) ----------
+  // Sem coleção nova: a lista fica no save de cada um; o convite é uma partida comum (b = quem convida, a = o amigo, que vira o
+  // anfitrião), que as regras atuais já deixam criar e só os dois leem. O amigo escuta as partidas abertas com ele (a == ele).
+  // Luta entre amigos não mexe no ranking (o jogo não chama comecar/terminar nelas).
+  const CONVITE_S = 60;
+  async function acharTreinador(h) { h = String(h || '').toLowerCase().trim(); if (!/^[a-z0-9_]{3,14}$/.test(h)) return {erro: 'USE 3-14 LETTERS, NUMBERS OR _'};
+    try { const u = await F.getDoc(F.doc(db, 'usuarios', h)); if (!u.exists()) return {erro: 'NO TRAINER WITH THIS NAME'};
+      const id = u.data().uid; if (id === uid) return {erro: 'THAT IS YOU'}; return {uid: id, h}; } catch (e) { return {erro: 'NO CONNECTION'}; } }
+  async function perfilDe(u) { try { const s = await F.getDoc(F.doc(db, 'perfis', u)); return s.exists() ? s.data() : null; } catch (e) { return null; } }
+  // convida: cria a partida e espera o amigo aceitar (ele grava a oferta da conexão); sem resposta em 60 s, desiste
+  const MARCA = '#amigo';   // na = MARCA separa o convite de amigo das partidas da fila e das revanches
+  let convite = null;   // id da partida do meu convite pendente (para avisar o amigo se eu desistir)
+  async function convidar(amigo, meuNome) {
+    cancelado = false; limpar();
+    const id = F.doc(F.collection(db, 'partidas')).id; convite = id;
+    await F.setDoc(dPart(id), {a: amigo.uid, b: uid, na: MARCA, nb: String(meuNome || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+    const desistir = () => { if (convite === id) { convite = null; F.updateDoc(dPart(id), {resposta: 'cancelado'}).catch(() => {}); } };
+    const pc = new RTCPeerConnection({iceServers: ICE});
+    const dcP = new Promise(ok => pc.ondatachannel = e => ok(e.channel));
+    let oferta;
+    try {
+      oferta = await new Promise((ok, erro) => { let pare = () => {};
+        const t = setTimeout(() => { pare(); erro(new Error('sem resposta')); }, CONVITE_S * 1000);
+        pare = F.onSnapshot(dPart(id), s => { const d = s.data(); if (d && d.oferta) { clearTimeout(t); pare(); ok(d.oferta); } }, e => { clearTimeout(t); erro(e); });
+        parar.push(() => { clearTimeout(t); pare(); erro(new Error('cancelado')); }); });
+    } catch (e) { desistir(); try { pc.close(); } catch (x) {} throw e; }
+    parar = []; convite = null;
+    await pc.setRemoteDescription({type: 'offer', sdp: oferta});
+    await pc.setLocalDescription(await pc.createAnswer()); await esperarIce(pc);
+    await F.updateDoc(dPart(id), {resposta: pc.localDescription.sdp});
+    const dc = await Promise.race([dcP, new Promise((_, e) => setTimeout(() => e(new Error('timeout')), 20000))]);
+    await abriu(dc);
+    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, amistosa: true, rival: {uid: amigo.uid, nick: await nomeDe(amigo.uid)}};
+  }
+  // escuta convites: partidas abertas comigo de anfitrião, recentes e ainda sem oferta nem resposta; aoSumiu quando o outro desiste
+  function ouvirConvites(aoConvite, aoSumiu) {
+    const q = F.query(F.collection(db, 'partidas'), F.where('a', '==', uid), F.where('estado', '==', 'conectando'));
+    return F.onSnapshot(q, s => { for (const m of s.docChanges()) { const d = m.doc.data(), id = m.doc.id;
+      if (m.type !== 'added' || d.oferta || d.resposta) { aoSumiu && aoSumiu(id); continue; }
+      const t = d.criado && d.criado.toMillis ? d.criado.toMillis() : Date.now();
+      if (Date.now() - t > (CONVITE_S + 20) * 1000 || d.na !== MARCA || typeof d.b !== 'string' || d.b === uid || d.v !== VERSAO_REDE) continue;
+      nomeDe(d.b).then(nome => aoConvite({id, de: d.b, nome, ate: Math.min(t, Date.now()) + CONVITE_S * 1000})); } },
+      e => console.warn('[amigos] convites', e && e.code));
+  }
+  // aceita: vira o anfitrião daquela partida
+  async function aceitar(id) { const r = await anfitriao(id);
+    F.updateDoc(dPart(id), {estado: 'jogando', inicio: F.serverTimestamp(), dur: 900}).catch(() => {});   // tira da lista de convites abertos
+    return {...r, amistosa: true}; }
+  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar,
+    cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }

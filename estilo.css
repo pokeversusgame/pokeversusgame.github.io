@@ -687,3 +687,12 @@ body:not(.empe) .corpo.liga .trPalco,body:not(.empe) .corpo.treinador .trPalco{f
 body:not(.empe) .corpo.liga .trPalco img,body:not(.empe) .corpo.treinador .trPalco img{max-height:100%;width:auto;height:auto}
 body:not(.empe) .corpo.liga .trEsq>*:not(.trPalco),body:not(.empe) .corpo.treinador .trEsq>*:not(.trPalco){flex:none}
 body.empe .corpo.treino .gradeMini{grid-template-columns:repeat(5,1fr)}   /* em pé, 7 colunas cortavam os nomes */
+/* v140 amigos */
+.oAm{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.amAdd{display:flex;gap:8px}.amAdd .busca{flex:1;min-width:0;margin:0}
+.amEu{font-size:12px;font-weight:700;letter-spacing:.06em}.amEu b{color:var(--volt)}
+.amLista{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+.amLin{padding:6px 8px 6px 12px}.amLin .btn.mini{padding:6px 12px}.amTira{width:34px;text-align:center;padding:6px 0!important}
+.amEspera{font-weight:700;letter-spacing:.06em;margin:-4px 0 14px}.amEspera b{color:#fff}.amRoda{margin:6px auto 14px}
+.modalMeta.fixo .fechar.amFecha{display:block}
+body.toque .amLin .btn.mini{padding:9px 14px!important;font-size:14px}body.toque .amTira{min-width:38px}body.toque #amBt{padding:9px 14px}

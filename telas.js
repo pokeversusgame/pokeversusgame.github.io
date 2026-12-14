@@ -131,6 +131,7 @@ export function abrir(aba, arg) {
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
   if (aba === 'arena') return J.irArena();
+  ouvirConvites();
   const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
   const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' || aba === 'liga' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
   $('metaCorpo').innerHTML = ''; $('metaCorpo').className = 'corpo ' + aba;
@@ -240,8 +241,9 @@ async function online() {
     <div class="mut oDica">The first 3 of your team. Change the order in the Arena team picker.</div>
     <div id="oAcao"></div>
   </div>
-  <div class="glass oDir"><div class="sub">TOP TRAINERS</div><div id="oTop" class="oTop"><span class="mut">${net ? 'Loading…' : 'Sign in to see the ranking'}</span></div></div>`;
+  <div class="glass oDir"><div class="sub">FRIENDS</div><div id="oAm" class="oAm"></div><div class="sub" style="margin-top:20px">TOP TRAINERS</div><div id="oTop" class="oTop"><span class="mut">${net ? 'Loading…' : 'Sign in to see the ranking'}</span></div></div>`;
   const acao = $('oAcao');
+  amigos(net, time);
   if (!c || !c.logado || !net) { acao.innerHTML = `<div class="mut oAviso">${c && c.pronto ? 'Online ranked needs an account, so your rating is saved and nobody can play as you.' : 'Online is unavailable right now. Check your internet.'}</div>${c && c.pronto ? '<div class="btn volt oBt" id="oEntrar">Sign in or create account</div>' : ''}`;
     if ($('oEntrar')) $('oEntrar').onclick = () => modalConta(); return; }
   if (time.length < 3) { acao.innerHTML = '<div class="mut oAviso">You need 3 Pokémon to play online.</div>'; return; }
@@ -263,6 +265,58 @@ async function online() {
   } catch (e) { if ($('oRat')) $('oRat').innerHTML = '<span class="mut">Rating unavailable</span>'; console.warn('[online] rank', e); }
   try { const top = await net.ranking(20); if ($('oTop')) $('oTop').innerHTML = top.length ? top.map((r, i) => `<div class="oLin ${r.uid === net.uid ? 'eu' : ''}"><b>${i + 1}</b><span>${esc(r.nick || 'Trainer')}</span><em>${(r.pts || 0).toLocaleString('en')}</em></div>`).join('') : '<span class="mut">No matches yet. Be the first.</span>';
   } catch (e) { if ($('oTop')) $('oTop').innerHTML = '<span class="mut">Ranking unavailable</span>'; }
+}
+
+// ---------- v140 AMIGOS (pedido dele 14/12): adicionar pelo nome de treinador, lista e luta amistosa (sem pontos) ----------
+function amigos(net, time) {
+  const el = $('oAm'), c = globalThis.DC; if (!el) return;
+  if (!c || !c.logado || !net) { el.innerHTML = '<span class="mut">Sign in to add friends</span>'; return; }
+  const lista = prog.amigos;
+  el.innerHTML = `<div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
+    ${c.handle ? `<div class="mut amEu">YOUR NAME · <b>${esc(c.handle)}</b></div>` : ''}
+    <div class="amLista">${lista.length ? lista.map(a => `<div class="oLin amLin"><span>${esc(a.h)}</span><div class="btn volt mini" data-luta="${a.uid}">Battle</div><div class="btn vid mini amTira" data-tira="${a.uid}" title="Remove">×</div></div>`).join('') : '<span class="mut">No friends yet</span>'}</div>`;
+  const add = async () => { const i = $('amNome'), b = $('amBt'); if (!i || b.classList.contains('desl')) return; b.classList.add('desl');
+    const r = await net.acharTreinador(i.value); b.classList.remove('desl');
+    if (r.erro) return aviso(r.erro);
+    const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net, time); };
+  $('amBt').onclick = add; $('amNome').onkeydown = ev => { if (ev.key === 'Enter') add(); };
+  for (const b of el.querySelectorAll('[data-tira]')) b.onclick = () => { const a = lista.find(x => x.uid === b.dataset.tira);
+    confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net, time); }); };
+  for (const b of el.querySelectorAll('[data-luta]')) b.onclick = () => convidarAmigo(net, time, lista.find(x => x.uid === b.dataset.luta));
+}
+function convidarAmigo(net, time, a) {
+  if (!a) return; if (time.length < 3) return aviso('YOU NEED 3 POKÉMON TO PLAY ONLINE');
+  if (buscaOn) { buscaOn.cancelar(); buscaOn = null; }
+  let feito = false, fim = Date.now() + 60000;
+  const fecha = modal(`<div class="h tit">Friendly battle</div><div class="mut amEspera">WAITING FOR <b>${esc(a.h).toUpperCase()}</b> · <span id="amSeg">60</span>s</div><div class="oRoda amRoda"></div>`,
+    m => { const f = m.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Cancel'; f.onclick = () => { if (feito) return; feito = true; clearInterval(t); net.cancelar(); fecha(); }; }, true);
+  const t = setInterval(() => { const e = $('amSeg'); if (e) e.textContent = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); }, 500);
+  net.convidar(a, (globalThis.DC && DC.nick) || 'Trainer').then(con => { clearInterval(t); if (feito) return; feito = true; fecha();
+      J.lutaOnline({...con, net, time, builds: time.map(P.build)}); },
+    e => { clearInterval(t); if (feito) return; feito = true; fecha(); console.warn('[amigos] convite', e);
+      aviso(e.message === 'sem resposta' ? a.h.toUpperCase() + ' DID NOT ANSWER' : e.code === 'permission-denied' ? 'SERVER REFUSED THE INVITE' : 'COULD NOT CONNECT · TRY AGAIN'); });
+}
+// convites recebidos: começa a ouvir assim que a conta está ligada; só aparece nos menus (nunca no meio de uma luta)
+let ouvindo = null, convAberto = null; const recusados = new Set();
+function ouvirConvites() {
+  const c = globalThis.DC; if (ouvindo || !c || !c.logado) return; const net = RD.online(); if (!net) return;
+  ouvindo = net.ouvirConvites(cv => mostrarConvite(net, cv), id => { if (convAberto && convAberto.id === id && !convAberto.indo) { convAberto.fecha(); convAberto = null; aviso('INVITE CANCELLED'); } });
+}
+function mostrarConvite(net, cv) {
+  const m = $('modalMeta');
+  if (recusados.has(cv.de) || convAberto || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('fixo')) return;
+  const amigo = P.ehAmigo(cv.de), time = timeOnline();
+  const x = convAberto = {id: cv.id, indo: false};
+  x.fecha = modal(`<div class="h tit">Friendly battle</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> WANTS TO BATTLE YOU${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
+    ${time.length < 3 ? '<div class="mut">You need 3 Pokémon to play online.</div>' : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
+    mm => { const f = mm.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Decline'; f.onclick = () => { clearInterval(t); recusados.add(cv.de); if (convAberto === x) convAberto = null; x.fecha(); }; }, true);
+  const t = setInterval(() => { const e = $('amSeg'), r = Math.ceil((cv.ate - Date.now()) / 1000); if (e) e.textContent = Math.max(0, r);
+    if (r <= 0 && !x.indo) { clearInterval(t); if (convAberto === x) convAberto = null; x.fecha(); } }, 500);
+  if ($('amAceita')) $('amAceita').onclick = async () => { if (x.indo) return; x.indo = true; clearInterval(t);
+    if (!amigo && /^[a-z0-9_]{3,14}$/.test(cv.nome)) P.addAmigo(cv.de, cv.nome);
+    $('amAceita').classList.add('desl'); $('amAceita').textContent = 'Connecting…';
+    try { const con = await net.aceitar(cv.id); convAberto = null; x.fecha(); J.lutaOnline({...con, net, time, builds: time.map(P.build)}); }
+    catch (e) { console.warn('[amigos] aceitar', e); convAberto = null; x.fecha(); aviso(e && e.message === 'desistiu' ? 'INVITE CANCELLED' : 'COULD NOT CONNECT · TRY AGAIN'); } };
 }
 
 // ---------- COLEÇÃO ----------

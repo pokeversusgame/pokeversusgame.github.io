@@ -1136,7 +1136,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
 const nickSeguro=n=>String(n||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,14);
 // con = {papel:'host'|'guest', canal, partida, rival:{uid,nick}, net (rede.online() ou null no teste local), time:[dex], builds:[...]}
 function lutaOnline(con){
-  const {papel,canal,net}=con,R={con,papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
+  const {papel,canal,net}=con,rk=net&&!con.amistosa,R={con,papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
     eixo:{mx:0,my:0},golpesFila:[],buf:[],lote:[],q:0,tocando:false,envT:0,ultEnv:'',caiu:false,saiu:false,res:null};
   let dele=null,cfg=null,pronto=[false,false];const n=con.time.length;
   const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',tr:prog.treinador.roupa,cor:prog.treinador.cor,tit:prog.treinador.titulo,pose:prog.treinador.pose,time:con.time,builds:con.builds};
@@ -1168,9 +1168,9 @@ function lutaOnline(con){
     if(papel==='host'){R.em=RD.emissor(L);pronto[0]=true;tentarComecar()}
     else{R.rc=RD.receptor(L);canal.enviar({k:'pronto'});R.envT=setInterval(()=>{if(R.L&&L&&L.rede===R)enviarEntrada(true)},100)}}
   async function tentarComecar(){if(papel!=='host'||!pronto[0]||!pronto[1]||R.comecou)return;R.comecou=true;
-    try{if(net)await net.comecar(R.partida,'host',L.tempoMax)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
+    try{if(rk)await net.comecar(R.partida,'host',L.tempoMax)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
     canal.enviar({k:'go'});R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now();introTreinadores()}
-  async function comecarGuest(){if(R.comecou)return;R.comecou=true;try{if(net)await net.comecar(R.partida,'guest',0)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
+  async function comecarGuest(){if(R.comecou)return;R.comecou=true;try{if(rk)await net.comecar(R.partida,'guest',0)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
     R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now();introTreinadores()}
   function enviarEntrada(forca,e){const o=e&&(e.golpe!=null||e.esquiva||e.pulo||e.troca||e.escolha!=null||e.cursor||e.cancela||e.para!=null||e.especial)?{golpe:e.golpe,esquiva:e.esquiva,pulo:e.pulo,troca:e.troca,escolha:e.escolha,cursor:e.cursor,cancela:e.cancela,para:e.para,especial:e.especial}:null;
     const mx=e?Math.round(e.mx*100)/100:R.eixo.mx,my=e?Math.round(e.my*100)/100:R.eixo.my,ch=mx+','+my;if(e)R.eixo={mx,my};
@@ -1192,23 +1192,23 @@ function redeGuest(dt){const R=L.rede;R.enviarEntrada(false,entradas());
     L.ev=R.rc.eventos(t.ev||[]);tratarEventos();camera(PASSO)}
   if(!R.buf.length)acum=Math.min(acum,PASSO)}
 function sairOnline(){const R=L&&L.rede;if(!R)return voltar();clearInterval(R.vivoT);clearInterval(R.envT);
-  if(R.net&&!R.espera)R.net.terminar(R.partida,R.papel,R.rival.uid,false).catch(()=>{});
+  if(R.net&&!R.con.amistosa&&!R.espera)R.net.terminar(R.partida,R.papel,R.rival.uid,false).catch(()=>{});
   try{R.canal.fechar()}catch(e){}if(R.net)R.net.cancelar();AG.limpar();EF.limpar();pausar(false);L=null;rodando=false;T.abrir('online')}
 function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R.envT);R.morto=true;
-  const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,ab=L.fim.porque==='abandono';
+  const ami=!!R.con.amistosa,[eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,ab=L.fim.porque==='abandono';
   const tempo=`${Math.floor(L.fim.t/60)}:${String(Math.floor(L.fim.t%60)).padStart(2,'0')}`;
-  $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">ONLINE RANKED · VS ${nickSeguro(R.rival.nick).toUpperCase()||'RIVAL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':ab?' · OPPONENT LEFT':''}</div>
+  $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">${ami?'FRIENDLY':'ONLINE RANKED'} · VS ${nickSeguro(R.rival.nick).toUpperCase()||'RIVAL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':ab?' · OPPONENT LEFT':''}</div>
    <h1 style="font-size:150px;line-height:.95;color:${venceu?'var(--volt)':empate?'#fff':'var(--coral)'};text-shadow:0 10px 50px rgba(0,0,0,.4)">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
    <div style="display:flex;gap:46px;margin-top:30px">
     <div><div class="h" style="font-size:44px">${tempo}</div><div class="mut" style="font-size:12px;font-weight:700">TIME</div></div>
     <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.kos||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">KOS</div></div>
     <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.danoFeito||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">DAMAGE</div></div></div>
-   <div id="resPts" class="h" style="font-size:34px;margin-top:28px;color:var(--mut)">${R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
-   <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn vid desl" id="bRevanche">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Find another match</div></div>
+   <div id="resPts" class="h" style="font-size:34px;margin-top:28px;color:var(--mut)">${ami?'FRIENDLY · NO RATING':R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
+   <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn vid desl" id="bRevanche">Rematch</div><div class="btn volt" style="flex:1" id="bCont">${ami?'Friends':'Find another match'}</div></div>
    <div class="mut" id="resRev" style="margin-top:12px;font-weight:700;font-size:13px;letter-spacing:.06em;min-height:18px"></div>`;
   $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your team</div>${L.times[0].map(f=>`<div class="linha-xp"><img src="home_m/${f.home||f.dex}.webp" ${f.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><span class="h" style="font-size:26px">${f.nome}</span><div class="mut" style="font-size:13px;font-weight:700;margin-top:4px">${f.kos||0} KOS · ${f.danoFeito||0} DAMAGE · ${Math.round(Math.max(0,f.hp)/f.st.hp*100)}% HP</div></div></div>`).join('')}`;
   // v126: revanche pela mesma conexão (2 min para os dois pedirem). Só depois que os pontos desta luta fecharam (o servidor exige) e nunca após abandono.
-  const nomeR=nickSeguro(R.rival.nick).toUpperCase()||'YOUR OPPONENT',RV={eu:false,ele:false,lib:!R.net,fim:ab||R.canal.fechado,saiu:ab,morto:false,indo:false};
+  const nomeR=nickSeguro(R.rival.nick).toUpperCase()||'YOUR OPPONENT',RV={eu:false,ele:false,lib:!R.net||ami,fim:ab||R.canal.fechado,saiu:ab,morto:false,indo:false};
   const pintaRev=()=>{const b=$('bRevanche'),m=$('resRev');if(!b||!m||RV.morto)return;const ok=!RV.fim&&RV.lib&&!RV.eu;b.className='btn '+(ok?'volt':'vid desl');
     b.textContent=RV.ele&&!RV.eu&&!RV.fim?'Accept rematch':'Rematch';
     m.textContent=RV.fim?(RV.saiu?'OPPONENT LEFT · NO REMATCH':''):!RV.lib?'REMATCH OPENS WHEN THE RATING IS SAVED':RV.indo?'STARTING REMATCH…':RV.eu&&!RV.ele?'WAITING FOR '+nomeR+'…':RV.ele&&!RV.eu?nomeR+' WANTS A REMATCH':'';m.style.color=RV.ele&&!RV.eu&&!RV.fim?'var(--volt)':''};
@@ -1224,8 +1224,8 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   $('bRevanche').onclick=()=>{if(RV.fim||!RV.lib||RV.eu)return;RV.eu=true;R.canal.enviar({k:'rev'});pintaRev();juntaRev()};
   $('bRev').onclick=()=>{encerraRev(false);RV.morto=true;L=null;T.abrir('casa')};$('bCont').onclick=()=>{encerraRev(false);RV.morto=true;L=null;T.abrir('online')};tela('resultado');rodando=false;
   pintaRev();
-  if(R.net){P.contarOnline(L.times[0].map(f=>f.dex),venceu);salvar()}   // v119: luta online também conta para evoluir (e a troca 'vença online')
-  if(!R.net)return;const venc=empate?'empate':venceu?R.net.uid:R.rival.uid;
+  if(R.net&&!ami){P.contarOnline(L.times[0].map(f=>f.dex),venceu);salvar()}   // v119: luta online também conta para evoluir (e a troca 'vença online')
+  if(!R.net||ami)return;const venc=empate?'empate':venceu?R.net.uid:R.rival.uid;
   const mostra=(d,txt)=>{const el=$('resPts');if(!el)return;el.style.color=d>0?'var(--volt)':d<0?'var(--coral)':'#fff';el.textContent=txt||((d>0?'+':'')+d+' RATING')};
   R.net.terminar(R.partida,R.papel,venc,ab).then(r=>{if(r&&r.pendente){mostra(0,'+'+RD.PTS_GANHA+' RATING · CONFIRMING');const el=$('resPts');if(el)el.style.color='var(--volt)';encerraRev(false);
       setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else{mostra(r);RV.lib=true;pintaRev()}}).catch(()=>{mostra(0,'RATING NOT UPDATED');encerraRev(false)})}
@@ -1257,7 +1257,7 @@ window.__arena={get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,cama
 T.ligar({lutaOnline});
 // teste local do online: duas abas com ?teste=host / ?teste=guest e a mesma ?sala= (sem fila nem pontos)
 {const q=new URLSearchParams(location.search),pp=q.get('teste');if(pp==='host'||pp==='guest'){const time=T.timeOnline();
-  setTimeout(()=>lutaOnline({papel:pp,canal:RD.canalLocal(q.get('sala')||'x',pp,+q.get('atraso')||0),partida:'teste',rival:{uid:'teste',nick:'TEST'},net:null,time,builds:time.map(P.build)}),+q.get('espera')||300)}}
+  setTimeout(()=>lutaOnline({papel:pp,canal:RD.canalLocal(q.get('sala')||'x',pp,+q.get('atraso')||0),partida:'teste',amistosa:q.has('amigo'),rival:{uid:'teste',nick:'TEST'},net:null,time,builds:time.map(P.build)}),+q.get('espera')||300)}}
 // v134: depuração das áreas de acerto (window.__hb=1 no console). Não muda nada no jogo.
 function hbDebug(c){c.save();c.lineWidth=2;
   for(const f of L.f){if(f.fora||f.hp<=0)continue;

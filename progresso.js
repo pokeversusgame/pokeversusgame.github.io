@@ -68,6 +68,10 @@ export function escolherIniciais(lista) {
   for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); salvar(); return null;
 }
 prog.liga ??= {venc: []}; if (!Array.isArray(prog.liga.venc)) prog.liga.venc = []; prog.liga.venc = prog.liga.venc.filter((id, i, l) => LIGA.some(x => x.id === id) && l.indexOf(id) === i);   // v137 liga
+// v140 amigos (pedido dele 14/12): a lista fica no save (vai para a nuvem com ele); cada amigo = {uid, h} (h = nome de treinador)
+const UID_OK = /^[A-Za-z0-9]{10,40}$/, H_OK = /^[a-z0-9_]{3,14}$/;
+if (!Array.isArray(prog.amigos)) prog.amigos = [];
+prog.amigos = prog.amigos.filter((a, i, l) => a && UID_OK.test(a.uid) && H_OK.test(a.h) && l.findIndex(b => b && b.uid === a.uid) === i).slice(0, 50).map(a => ({uid: a.uid, h: a.h}));
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
@@ -368,6 +372,11 @@ export function registrarLuta(r) {
 // v132 treinador: roupa em uso e roupas de campeão compradas com moedas
 export const temRoupa = id => { const r = ROUPAS.find(x => x.id === id); return !!r && (r.liga ? prog.liga.venc.includes(r.liga) : !r.preco || prog.treinador.comprados.includes(id)); };
 // v137 LIGA: degrau i abre quando o anterior foi vencido; vencer pela 1ª vez paga as moedas do líder e libera a roupa dele (o campeão libera a roupa do Blue)
+export const AMIGOS_MAX = 50;
+export const ehAmigo = uid => prog.amigos.some(a => a.uid === uid);
+export function addAmigo(uid, h) { if (!UID_OK.test(uid) || !H_OK.test(h)) return 'INVALID'; if (ehAmigo(uid)) return 'ALREADY YOUR FRIEND';
+  if (prog.amigos.length >= AMIGOS_MAX) return 'FRIEND LIST IS FULL'; prog.amigos.push({uid, h}); salvar(); return null; }
+export function tirarAmigo(uid) { prog.amigos = prog.amigos.filter(a => a.uid !== uid); salvar(); }
 export const ligaAberta = i => i === 0 || (i > 0 && i < LIGA.length && prog.liga.venc.includes(LIGA[i - 1].id));
 export const ligaVenceu = id => prog.liga.venc.includes(id);
 export function ligaAtual() { const i = LIGA.findIndex(x => !prog.liga.venc.includes(x.id)); return i < 0 ? LIGA.length - 1 : i; }
