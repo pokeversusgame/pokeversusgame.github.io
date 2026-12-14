@@ -1,12 +1,14 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=141';
+import CFG from './firebase-config.js?v=142';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
 export const HANDLE_OK = /^[a-z0-9_]{3,14}$/;
-globalThis.DC_CONTA = ativo;
+// teste local de troca (só 127.0.0.1 com ?livre): ?conta=X separa o save de cada aba sem mexer na nuvem
+const contaTeste = location.hostname === '127.0.0.1' && /[?&]livre/.test(location.search) && (new URLSearchParams(location.search).get('conta') || '').replace(/[^a-z0-9]/gi, '');
+globalThis.DC_CONTA = contaTeste ? 'teste_' + contaTeste : ativo;
 // v102: handle = nome de treinador único e permanente (aparece nas lutas). conferido = promessa que resolve quando a conta foi checada.
 let conferir; const conferido = new Promise(r => conferir = r);
 const DC = globalThis.DC = {pronto: false, logado: ativo !== 'local', handle: localStorage.getItem(kHandle(ativo)) || '',
@@ -17,7 +19,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=141');
+await import('./jogo.js?v=142');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -69,6 +71,7 @@ async function ligarNuvem() {
     catch (e) { console.warn('[conta] nome', e && (e.code || e.message)); return e && (e.message === 'ocupado' || e.code === 'permission-denied') ? 'THIS NAME IS TAKEN' : 'COULD NOT SAVE · TRY AGAIN'; }
     DC.handle = DC.nick = h; localStorage.setItem(kHandle(u.uid), h); localStorage.setItem(kNick(u.uid), h); return null; };
   DC.recuperar = async email => { try { await A.sendPasswordResetEmail(auth, String(email).trim()); return null; } catch (e) { return erroEmail(e); } };
+  DC.salvarNuvem = () => { sujo = true; return enviar(); };   // v142: troca grava na nuvem na hora
   DC.sair = async () => { await enviar(); await A.signOut(auth); localStorage.setItem(K_CONTA, 'local'); recarregar(); };
 
   const falhou = e => { console.warn('[conta] falha ao ligar a conta', e && (e.code || e.message));

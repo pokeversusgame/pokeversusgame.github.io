@@ -696,3 +696,22 @@ body.empe .corpo.treino .gradeMini{grid-template-columns:repeat(5,1fr)}   /* em 
 .amEspera{font-weight:700;letter-spacing:.06em;margin:-4px 0 14px}.amEspera b{color:#fff}.amRoda{margin:6px auto 14px}
 .modalMeta.fixo .fechar.amFecha{display:block}
 body.toque .amLin .btn.mini{padding:9px 14px!important;font-size:14px}body.toque .amTira{min-width:38px}body.toque #amBt{padding:9px 14px}
+/* v142 troca */
+.corpo.troca{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.trcEsq{padding:28px 32px;display:flex;flex-direction:column;gap:14px;min-height:0}.trcDir{padding:24px 26px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.trcPar{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trcSlot{border-radius:18px;background:rgba(255,255,255,.05);padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:200px;justify-content:center;text-align:center}
+.trcSlot .sub{align-self:flex-start}.trcSlot img{width:120px;height:120px;object-fit:contain}.trcSlot b{font-size:20px}.trcSlot em{font-style:normal;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.05em}
+.trcSlot em.ruim{color:var(--coral)}.trcSlot.ok{outline:2px solid var(--volt)}
+.trcEst{font-weight:700;letter-spacing:.06em;font-size:13px;min-height:18px}
+.trcBts{display:flex;gap:10px;margin-top:auto}.trcBts .btn{flex:1;text-align:center;padding:14px 18px;font-size:20px}
+.trcGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;overflow-y:auto;min-height:0;flex:1;align-content:start}
+.trcGrade.desl{opacity:.45;pointer-events:none}
+.trcP{border-radius:14px;background:rgba(255,255,255,.05);padding:6px;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center}
+.trcP img{width:64px;height:64px;object-fit:contain}.trcP span{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.trcP em{font-style:normal;font-size:9px;font-weight:700;color:var(--mut);letter-spacing:.04em}
+.trcP.desl{opacity:.4;cursor:default}.trcP.sel{outline:2px solid var(--volt)}
+.trcFeito{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:auto 0}.trcFeito img{width:150px;height:150px;object-fit:contain}.trcFeito .h{font-size:34px}
+body.toque .corpo.troca{gap:12px}body.toque .trcEsq{padding:16px 18px;gap:8px}body.toque .trcDir{padding:14px}body.toque .trcSlot{min-height:130px;padding:8px}body.toque .trcSlot img{width:70px;height:70px}
+body.toque .trcBts .btn{padding:10px 12px;font-size:16px}body.toque .trcFeito img{width:90px;height:90px}body.toque .trcFeito .h{font-size:24px}
+body.empe .corpo.troca{grid-template-columns:1fr;overflow-y:auto;align-content:start}body.empe .trcDir{max-height:60vh}

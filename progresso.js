@@ -1,7 +1,7 @@
 // Alvorada Arena — progresso do jogador (só neste aparelho, localStorage).
 // 11/12: coleção (Pokémon que você tem), treino por pontos no estilo Champions (TP ganhos em lutas e missões,
 // gastos em pontos de atributo, IV, natureza e golpes), evolução por batalhas, Centro Pokémon, faixas, missões, loja e captura.
-import {ESPECIES, MEGAS} from './dados.js';
+import {ESPECIES, MEGAS, GOLPES} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
 import {HAB_ESP} from './habil_dados.js';
@@ -377,6 +377,31 @@ export const ehAmigo = uid => prog.amigos.some(a => a.uid === uid);
 export function addAmigo(uid, h) { if (!UID_OK.test(uid) || !H_OK.test(h)) return 'INVALID'; if (ehAmigo(uid)) return 'ALREADY YOUR FRIEND';
   if (prog.amigos.length >= AMIGOS_MAX) return 'FRIEND LIST IS FULL'; prog.amigos.push({uid, h}); salvar(); return null; }
 export function tirarAmigo(uid) { prog.amigos = prog.amigos.filter(a => a.uid !== uid); salvar(); }
+// ---------- v142 TROCA ao vivo entre amigos (decisão dele 14/12: os dois conectados ao mesmo tempo) ----------
+// pode oferecer: tem, não está descansando, não está no time salvo, sem evolução na fila, e sobra pelo menos 1 Pokémon
+export function motivoTroca(d) { d = +d; if (!tem(d)) return 'NOT YOURS';
+  if (descansa(d)) return 'RESTING'; if (JSON.parse(localStorage.getItem(K_TIME) || '[]').includes(d)) return 'IN YOUR TEAM';
+  if (prog.fila.some(x => x.d === d)) return 'EVOLUTION PENDING'; if (donos().length < 2) return 'YOUR ONLY POKÉMON'; return null; }
+// o que vai pelo canal: só os dados de treino (item e progresso de evolução ficam com o dono)
+export function fichaTroca(d) { const p = prog.poke[+d]; if (!p) return null;
+  return {iv: [...p.iv], sp: [...p.sp], spComprados: p.spComprados, nat: p.nat, golpes: p.golpes ? [...p.golpes] : null, xp: p.xp, v: p.v, ko: p.ko, lutas: p.lutas, hab: p.hab}; }
+// confere e limpa a ficha que chegou; inválida = null
+export function limparFicha(d, e) { d = +d; if (!ESPECIES[d] || !e || typeof e !== 'object') return null;
+  const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, n = x => Number.isFinite(x) && x >= 0 && x < 1e9 ? Math.floor(x) : 0;
+  if (!Array.isArray(e.iv) || e.iv.length !== 6 || !e.iv.every(x => int(x, 0, 31))) return null;
+  const meu = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);   // nada de 'constructor' e afins
+  if (!Array.isArray(e.sp) || e.sp.length !== 6 || !e.sp.every(x => int(x, 0, SP_MAX))) return null;
+  const soma = e.sp.reduce((a, b) => a + b, 0); if (soma > SP_TOTAL + 12) return null;   // mesmo teto do online (timeValido)
+  const spc = Math.max(soma, int(e.spComprados, 0, SP_TOTAL + 12) ? e.spComprados : 0);
+  if (!meu(NATUREZAS, e.nat)) return null;
+  let golpes = null; if (e.golpes != null) { if (!Array.isArray(e.golpes) || e.golpes.length !== 4 || !e.golpes.every(g => meu(GOLPES, g)) || new Set(e.golpes).size !== 4) return null; golpes = [...e.golpes]; }
+  const p = {iv: [...e.iv], sp: [...e.sp], spComprados: spc, nat: e.nat, golpes, xp: n(e.xp), v: n(e.v), ko: n(e.ko), lutas: n(e.lutas), ev: {a: 0, ar: {}, it: {}, on: 0}};
+  if (typeof e.hab === 'string' && habsDe(d).includes(e.hab)) p.hab = e.hab; return p; }
+// recebe primeiro, entrega depois: se a conexão cair no meio, ninguém perde o Pokémon
+export function receberTroca(d, e) { d = +d; if (tem(d)) return 'YOU ALREADY HAVE IT'; const p = limparFicha(d, e); if (!p) return 'INVALID POKÉMON';
+  prog.poke[d] = p; prog.reg[d] = 1; if (prog.batalhas[d] == null) prog.batalhas[d] = 0; salvar(); return null; }
+export function darTroca(d) { d = +d; if (!tem(d)) return; delete prog.poke[d]; delete prog.fav[d];
+  const tm = JSON.parse(localStorage.getItem(K_TIME) || '[]'); if (tm.includes(d)) localStorage.setItem(K_TIME, JSON.stringify(tm.filter(x => x !== d))); salvar(); }
 export const ligaAberta = i => i === 0 || (i > 0 && i < LIGA.length && prog.liga.venc.includes(LIGA[i - 1].id));
 export const ligaVenceu = id => prog.liga.venc.includes(id);
 export function ligaAtual() { const i = LIGA.findIndex(x => !prog.liga.venc.includes(x.id)); return i < 0 ? LIGA.length - 1 : i; }

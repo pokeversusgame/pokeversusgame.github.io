@@ -130,6 +130,7 @@ export function abrir(aba, arg) {
   clearInterval(relogio);
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
+  if (trocaViva) fecharTroca();
   if (aba === 'arena') return J.irArena();
   ouvirConvites();
   const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
@@ -274,7 +275,7 @@ function amigos(net, time) {
   const lista = prog.amigos;
   el.innerHTML = `<div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
     ${c.handle ? `<div class="mut amEu">YOUR NAME · <b>${esc(c.handle)}</b></div>` : ''}
-    <div class="amLista">${lista.length ? lista.map(a => `<div class="oLin amLin"><span>${esc(a.h)}</span><div class="btn volt mini" data-luta="${a.uid}">Battle</div><div class="btn vid mini amTira" data-tira="${a.uid}" title="Remove">×</div></div>`).join('') : '<span class="mut">No friends yet</span>'}</div>`;
+    <div class="amLista">${lista.length ? lista.map(a => `<div class="oLin amLin"><span>${esc(a.h)}</span><div class="btn volt mini" data-luta="${a.uid}">Battle</div><div class="btn vid mini" data-troca="${a.uid}">Trade</div><div class="btn vid mini amTira" data-tira="${a.uid}" title="Remove">×</div></div>`).join('') : '<span class="mut">No friends yet</span>'}</div>`;
   const add = async () => { const i = $('amNome'), b = $('amBt'); if (!i || b.classList.contains('desl')) return; b.classList.add('desl');
     const r = await net.acharTreinador(i.value); b.classList.remove('desl');
     if (r.erro) return aviso(r.erro);
@@ -283,16 +284,18 @@ function amigos(net, time) {
   for (const b of el.querySelectorAll('[data-tira]')) b.onclick = () => { const a = lista.find(x => x.uid === b.dataset.tira);
     confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net, time); }); };
   for (const b of el.querySelectorAll('[data-luta]')) b.onclick = () => convidarAmigo(net, time, lista.find(x => x.uid === b.dataset.luta));
+  for (const b of el.querySelectorAll('[data-troca]')) b.onclick = () => convidarAmigo(net, time, lista.find(x => x.uid === b.dataset.troca), 'troca');
 }
-function convidarAmigo(net, time, a) {
-  if (!a) return; if (time.length < 3) return aviso('YOU NEED 3 POKÉMON TO PLAY ONLINE');
+function convidarAmigo(net, time, a, tipo = 'luta') {
+  if (!a) return; const troca = tipo === 'troca';
+  if (troca ? P.donos().length < 2 : time.length < 3) return aviso(troca ? 'YOU NEED 2 POKÉMON TO TRADE' : 'YOU NEED 3 POKÉMON TO PLAY ONLINE');
   if (buscaOn) { buscaOn.cancelar(); buscaOn = null; }
   let feito = false, fim = Date.now() + 60000;
-  const fecha = modal(`<div class="h tit">Friendly battle</div><div class="mut amEspera">WAITING FOR <b>${esc(a.h).toUpperCase()}</b> · <span id="amSeg">60</span>s</div><div class="oRoda amRoda"></div>`,
+  const fecha = modal(`<div class="h tit">${troca ? 'Trade' : 'Friendly battle'}</div><div class="mut amEspera">WAITING FOR <b>${esc(a.h).toUpperCase()}</b> · <span id="amSeg">60</span>s</div><div class="oRoda amRoda"></div>`,
     m => { const f = m.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Cancel'; f.onclick = () => { if (feito) return; feito = true; clearInterval(t); net.cancelar(); fecha(); }; }, true);
   const t = setInterval(() => { const e = $('amSeg'); if (e) e.textContent = Math.max(0, Math.ceil((fim - Date.now()) / 1000)); }, 500);
-  net.convidar(a, (globalThis.DC && DC.nick) || 'Trainer').then(con => { clearInterval(t); if (feito) return; feito = true; fecha();
-      J.lutaOnline({...con, net, time, builds: time.map(P.build)}); },
+  net.convidar(a, (globalThis.DC && DC.nick) || 'Trainer', tipo).then(con => { clearInterval(t); if (feito) return; feito = true; fecha();
+      if (troca) abrirTroca(con); else J.lutaOnline({...con, net, time, builds: time.map(P.build)}); },
     e => { clearInterval(t); if (feito) return; feito = true; fecha(); console.warn('[amigos] convite', e);
       aviso(e.message === 'sem resposta' ? a.h.toUpperCase() + ' DID NOT ANSWER' : e.code === 'permission-denied' ? 'SERVER REFUSED THE INVITE' : 'COULD NOT CONNECT · TRY AGAIN'); });
 }
@@ -305,11 +308,11 @@ function ouvirConvites() {
 function mostrarConvite(net, cv) {
   const m = $('modalMeta');
   // nunca durante a busca ranqueada, no meio de uma luta ou por cima de outra janela aberta
-  if (recusados.has(cv.de) || convAberto || buscaOn || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('on')) return;
-  const amigo = P.ehAmigo(cv.de), time = timeOnline();
+  if (recusados.has(cv.de) || convAberto || buscaOn || trocaViva || Date.now() > cv.ate || !$('meta').classList.contains('on') || m.classList.contains('on')) return;
+  const amigo = P.ehAmigo(cv.de), time = timeOnline(), troca = cv.tipo === 'troca', falta = troca ? P.donos().length < 2 : time.length < 3;
   const x = convAberto = {id: cv.id, indo: false};
-  x.fecha = modal(`<div class="h tit">Friendly battle</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> WANTS TO BATTLE YOU${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
-    ${time.length < 3 ? '<div class="mut">You need 3 Pokémon to play online.</div>' : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
+  x.fecha = modal(`<div class="h tit">${troca ? 'Trade' : 'Friendly battle'}</div><div class="mut amEspera"><b>${esc(cv.nome).toUpperCase()}</b> ${troca ? 'WANTS TO TRADE' : 'WANTS TO BATTLE YOU'}${amigo ? '' : ' · NOT ON YOUR FRIEND LIST'} · <span id="amSeg"></span>s</div>
+    ${falta ? `<div class="mut">${troca ? 'You need 2 Pokémon to trade.' : 'You need 3 Pokémon to play online.'}</div>` : `<div class="btn volt oBt" id="amAceita">${amigo ? 'Accept' : 'Add friend and accept'}</div>`}`,
     mm => { const f = mm.querySelector('.fechar'); f.classList.add('amFecha'); f.textContent = 'Decline'; f.onclick = () => { clearInterval(t); recusados.add(cv.de); if (convAberto === x) convAberto = null; x.fecha(); }; }, true);
   const t = setInterval(() => { const e = $('amSeg'), r = Math.ceil((cv.ate - Date.now()) / 1000); if (e) e.textContent = Math.max(0, r);
     if ((r <= 0 || !$('meta').classList.contains('on')) && !x.indo) { clearInterval(t); if (convAberto === x) convAberto = null; x.fecha(); } }, 500);
@@ -317,8 +320,88 @@ function mostrarConvite(net, cv) {
     if (buscaOn) { buscaOn.cancelar(); buscaOn = null; }
     if (!amigo && /^[a-z0-9_]{3,14}$/.test(cv.nome)) P.addAmigo(cv.de, cv.nome);
     $('amAceita').classList.add('desl'); $('amAceita').textContent = 'Connecting…';
-    try { const con = await net.aceitar(cv.id); convAberto = null; x.fecha(); J.lutaOnline({...con, net, time, builds: time.map(P.build)}); }
+    try { const con = await net.aceitar(cv.id, cv.tipo); convAberto = null; x.fecha(); if (troca) abrirTroca(con); else J.lutaOnline({...con, net, time, builds: time.map(P.build)}); }
     catch (e) { console.warn('[amigos] aceitar', e); convAberto = null; x.fecha(); aviso(e && e.message === 'desistiu' ? 'INVITE CANCELLED' : 'COULD NOT CONNECT · TRY AGAIN'); } };
+}
+
+// ---------- v142 TROCA ao vivo entre amigos (decisão dele 14/12) ----------
+// cada um escolhe um, os dois confirmam; o anfitrião conduz: tcommit → o convidado recebe (trec) → o anfitrião recebe e entrega (tfim) → o convidado entrega.
+// recebe antes de entregar: se a conexão cair no meio, alguém fica com uma cópia a mais, mas ninguém perde o Pokémon.
+const TROCA_V = 1;
+let trocaViva = null;
+function fecharTroca(txt) { const S = trocaViva; if (!S) return; trocaViva = null; S.morto = true; clearTimeout(S.relogio); try { S.canal.fechar(); } catch (e) {} if (txt) aviso(txt); }
+function abrirTroca(con) {
+  abrir('online');
+  const canal = con.canal, host = con.papel === 'host', nome = esc(con.rival.nick || 'Trainer').toUpperCase();
+  const S = trocaViva = {canal, morto: false, meu: null, dele: null, ficha: null, okEu: false, okEle: false, fase: 'escolha', donosDele: null, busca: '', recebi: false};
+  const corpo = $('metaCorpo'); corpo.className = 'corpo troca';
+  corpo.innerHTML = `<div class="glass trcEsq" id="trcEsq"></div><div class="glass trcDir"><div class="sub">YOUR POKÉMON</div>
+    <input class="busca" id="trcBusca" placeholder="Search" autocomplete="off"><div class="trcGrade" id="trcGrade"></div></div>`;
+  const enviar = o => canal.enviar(o), nm = d => ESPECIES[d].nome;
+  const info = f => f ? `<em>IV ${f.iv.reduce((a, b) => a + b, 0)} · ${String(f.nat).toUpperCase()}</em>` : '';
+  const estado = () => S.fase === 'trocando' ? 'TRADING…' : !S.meu ? 'PICK A POKÉMON TO OFFER' : !S.dele ? `WAITING FOR ${nome} TO PICK`
+    : P.tem(S.dele) ? `YOU ALREADY HAVE ${nm(S.dele).toUpperCase()} · ASK FOR ANOTHER` : S.okEu && !S.okEle ? `WAITING FOR ${nome} TO CONFIRM`
+    : S.okEle && !S.okEu ? `${nome} CONFIRMED` : 'BOTH PICKED · CONFIRM TO TRADE';
+  function pintaEsq() { if (S.morto && S.fase !== 'feito') return; const e = $('trcEsq'); if (!e) return;
+    if (S.fase === 'feito') { const g = S.ganhou;
+      e.innerHTML = `<div class="sub">TRADE · ${nome}</div><div class="trcFeito"><img src="home_m/${g}.webp"><div class="h">Trade complete</div><div class="mut">${nm(g).toUpperCase()} JOINED YOUR COLLECTION</div></div>
+        <div class="trcBts"><div class="btn ${S.morto ? 'vid desl' : 'volt'}" id="trcDeNovo">Trade again</div><div class="btn vid" id="trcSai">Done</div></div>`;
+      $('trcDeNovo').onclick = () => { if (S.morto) return; S.fase = 'escolha'; pintaEsq(); pintaGrade(); };
+      $('trcSai').onclick = () => { fecharTroca(); abrir('online'); }; return; }
+    const meuF = S.meu ? P.fichaTroca(S.meu) : null, jaTem = S.dele && P.tem(S.dele), pode = S.meu && S.dele && !jaTem && S.fase === 'escolha' && !S.okEu;
+    e.innerHTML = `<div class="sub">TRADE · ${nome}</div><div class="trcPar">
+      <div class="trcSlot ${S.okEu ? 'ok' : ''}"><div class="sub">YOU GIVE</div>${S.meu ? `<img src="home_m/${S.meu}.webp"><b>${nm(S.meu)}</b>${info(meuF)}` : '<span class="mut">Pick one below</span>'}</div>
+      <div class="trcSlot ${S.okEle ? 'ok' : ''}"><div class="sub">YOU GET</div>${S.dele ? `<img src="home_m/${S.dele}.webp"><b>${nm(S.dele)}</b>${jaTem ? '<em class="ruim">ALREADY YOURS</em>' : info(S.ficha)}` : `<span class="mut">${nome} is choosing</span>`}</div></div>
+      <div class="mut trcEst">${estado()}</div>
+      <div class="trcBts"><div class="btn ${pode ? 'volt' : 'vid desl'}" id="trcOk">${S.okEu ? 'Confirmed' : 'Confirm trade'}</div><div class="btn vid" id="trcSai">Leave</div></div>`;
+    $('trcOk').onclick = () => { if (!(S.meu && S.dele && !P.tem(S.dele) && S.fase === 'escolha' && !S.okEu) || P.motivoTroca(S.meu)) return;
+      S.okEu = true; enviar({k: 'tok', meu: S.meu, dele: S.dele}); pintaEsq(); pintaGrade(); tentar(); };
+    $('trcSai').onclick = () => { fecharTroca(); abrir('online'); };
+  }
+  function pintaGrade() { const g = $('trcGrade'); if (!g || S.fase !== 'escolha') { if (g && S.fase !== 'escolha') g.classList.add('desl'); return; } g.classList.remove('desl');
+    const b = S.busca.toLowerCase(), l = P.donos().sort((a, c) => a - c).filter(d => !b || nm(d).toLowerCase().includes(b));
+    g.classList.toggle('desl', S.okEu);
+    g.innerHTML = l.map(d => { const m = P.motivoTroca(d) || (S.donosDele && S.donosDele.has(d) ? 'THEY HAVE IT' : null);
+      return `<div class="trcP ${m ? 'desl' : ''} ${S.meu === d ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${nm(d)}</span>${m ? `<em>${m}</em>` : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
+    for (const c of g.querySelectorAll('.trcP:not(.desl)')) c.onclick = () => escolher(+c.dataset.d); }
+  function escolher(d) { if (S.fase !== 'escolha' || S.okEu || P.motivoTroca(d)) return; S.meu = d; S.okEu = S.okEle = false;
+    enviar({k: 'tpick', d, p: P.fichaTroca(d)}); pintaEsq(); pintaGrade(); }
+  function tentar() { if (!host || !S.okEu || !S.okEle || S.fase !== 'escolha' || P.tem(S.dele) || P.motivoTroca(S.meu) || !P.limparFicha(S.dele, S.ficha)) return;
+    S.fase = 'trocando'; vigiar(); enviar({k: 'tcommit', dar: S.meu, receber: S.dele}); pintaEsq(); pintaGrade(); }
+  function feito() { const deu = S.meu, ganhou = S.dele; S.fase = 'feito'; S.ganhou = ganhou; S.recebi = false; clearTimeout(S.relogio); nuvem();
+    if (S.donosDele) { S.donosDele.delete(ganhou); S.donosDele.add(deu); } S.meu = S.dele = S.ficha = null; S.okEu = S.okEle = false;
+    aviso(nm(ganhou).toUpperCase() + ' JOINED YOUR COLLECTION', 1); pintaEsq(); pintaGrade(); }
+  const nuvem = () => { try { globalThis.DC && DC.salvarNuvem && DC.salvarNuvem(); } catch (e) {} };
+  // depois de uma falha os dois mandam de novo o que estão oferecendo, para ninguém ficar com a escolha velha do outro
+  const reenvia = () => { if (S.meu) enviar({k: 'tpick', d: S.meu, p: P.fichaTroca(S.meu)}); };
+  const reset = () => { clearTimeout(S.relogio); S.fase = 'escolha'; S.okEu = S.okEle = false; pintaEsq(); pintaGrade(); reenvia(); };
+  const vigiar = () => { clearTimeout(S.relogio); S.relogio = setTimeout(() => { if (S.fase === 'trocando' && !S.morto) { fecharTroca('TRADE TIMED OUT'); abrir('online'); } }, 20000); };
+  function saiu() { if (S.morto) return; S.morto = true; clearTimeout(S.relogio); if (trocaViva === S) trocaViva = null;
+    if (S.fase === 'feito') { aviso(nome + ' LEFT'); pintaEsq(); return; }
+    aviso(nome + ' LEFT THE TRADE'); if ($('meta').classList.contains('on') && $('metaCorpo').classList.contains('troca')) abrir('online'); }
+  canal.aoReceber(m => { if (S.morto || !m || typeof m.k !== 'string') return;
+    switch (m.k) {
+      case 'tola': if (m.v !== TROCA_V) { fecharTroca('YOUR FRIEND HAS ANOTHER GAME VERSION · RELOAD THE PAGE'); return abrir('online'); }
+        if (Array.isArray(m.donos)) S.donosDele = new Set(m.donos.slice(0, 2000).map(Number).filter(d => ESPECIES[d])); pintaGrade(); break;
+      case 'tpick': { const d = +m.d; if (!ESPECIES[d] || S.fase === 'trocando') break; if (S.fase === 'feito') S.fase = 'escolha';
+        if (P.limparFicha(d, m.p)) { S.dele = d; S.ficha = m.p; } else { S.dele = S.ficha = null; aviso('INVALID POKÉMON FROM YOUR FRIEND'); }
+        S.okEu = S.okEle = false; pintaEsq(); pintaGrade(); break; }
+      case 'tok': if (+m.meu === S.dele && +m.dele === S.meu && S.fase === 'escolha') { S.okEle = true; pintaEsq(); tentar(); } break;
+      case 'tcommit': if (host || S.fase !== 'escolha') break;
+        if (+m.dar !== S.dele || +m.receber !== S.meu || !S.okEu || !S.okEle || P.motivoTroca(S.meu)) { enviar({k: 'tfalha'}); reset(); break; }
+        { const e = P.receberTroca(S.dele, S.ficha); if (e) { enviar({k: 'tfalha'}); aviso(e); reset(); break; } }
+        S.fase = 'trocando'; S.recebi = true; vigiar(); nuvem(); enviar({k: 'trec'}); pintaEsq(); pintaGrade(); break;
+      case 'trec': if (!host || S.fase !== 'trocando') break;
+        { const e = P.receberTroca(S.dele, S.ficha); if (e) { aviso(e); enviar({k: 'tdesfaz'}); reset(); break; } } P.darTroca(S.meu); enviar({k: 'tfim'}); feito(); break;
+      case 'tdesfaz': if (host || S.fase !== 'trocando' || !S.recebi) break; P.darTroca(S.dele); S.recebi = false; nuvem(); aviso('TRADE FAILED · TRY AGAIN'); reset(); break;
+      case 'tfim': if (host || S.fase !== 'trocando') break; P.darTroca(S.meu); feito(); break;
+      case 'tfalha': if (!host || S.fase !== 'trocando') break; aviso('TRADE FAILED · TRY AGAIN'); reset(); break;
+      case 'sai': saiu(); break;
+    } });
+  canal.aoFechar(saiu);
+  $('trcBusca').oninput = ev => { S.busca = ev.target.value; pintaGrade(); };
+  enviar({k: 'tola', v: TROCA_V, donos: P.donos()});
+  pintaEsq(); pintaGrade();
 }
 
 // ---------- COLEÇÃO ----------
@@ -667,3 +750,7 @@ function evolucao(d, t) {
   $('eParar').onclick = () => { clearTimeout(fim); prog.poke[d].semEvo = true; P.salvar(); s.classList.remove('anda'); aviso(`${e.nome.toUpperCase()} DID NOT EVOLVE`); setTimeout(seguirFila, 900); };
 }
 function telaEvo() { for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'evo'); }
+// teste local da troca: duas abas em 127.0.0.1 com ?livre&conta=a&troca=host&sala=X e ?livre&conta=b&troca=guest&sala=X
+{ const q = new URLSearchParams(location.search), pp = q.get('troca');
+  if (location.hostname === '127.0.0.1' && q.has('livre') && (pp === 'host' || pp === 'guest'))
+    setTimeout(() => abrirTroca({papel: pp, canal: RD.canalLocal(q.get('sala') || 'x', pp), rival: {nick: pp === 'host' ? 'GUEST' : 'HOST'}}), 1500); }

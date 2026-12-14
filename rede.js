@@ -293,12 +293,12 @@ export function online() {
       const id = u.data().uid; if (id === uid) return {erro: 'THAT IS YOU'}; return {uid: id, h}; } catch (e) { return {erro: 'NO CONNECTION'}; } }
   async function perfilDe(u) { try { const s = await F.getDoc(F.doc(db, 'perfis', u)); return s.exists() ? s.data() : null; } catch (e) { return null; } }
   // convida: cria a partida e espera o amigo aceitar (ele grava a oferta da conexão); sem resposta em 60 s, desiste
-  const MARCA = '#amigo';   // na = MARCA separa o convite de amigo das partidas da fila e das revanches
+  const MARCA = '#amigo', MARCA_TROCA = '#troca';   // na = marca separa o convite de amigo (luta ou troca) das partidas da fila e das revanches
   let convite = null;   // id da partida do meu convite pendente (para avisar o amigo se eu desistir)
-  async function convidar(amigo, meuNome) {
+  async function convidar(amigo, meuNome, tipo = 'luta') {
     cancelado = false; limpar();
     const id = F.doc(F.collection(db, 'partidas')).id; convite = id;
-    await F.setDoc(dPart(id), {a: amigo.uid, b: uid, na: MARCA, nb: String(meuNome || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
+    await F.setDoc(dPart(id), {a: amigo.uid, b: uid, na: tipo === 'troca' ? MARCA_TROCA : MARCA, nb: String(meuNome || 'Trainer').slice(0, 24), estado: 'conectando', v: VERSAO_REDE, criado: F.serverTimestamp(), res: {}});
     const desistir = () => { if (convite === id) { convite = null; F.updateDoc(dPart(id), {resposta: 'cancelado'}).catch(() => {}); } };
     const pc = new RTCPeerConnection({iceServers: ICE});
     const dcP = new Promise(ok => pc.ondatachannel = e => ok(e.channel));
@@ -315,7 +315,7 @@ export function online() {
     await F.updateDoc(dPart(id), {resposta: pc.localDescription.sdp});
     const dc = await Promise.race([dcP, new Promise((_, e) => setTimeout(() => e(new Error('timeout')), 20000))]);
     await abriu(dc);
-    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, amistosa: true, rival: {uid: amigo.uid, nick: await nomeDe(amigo.uid)}};
+    return {papel: 'guest', canal: canalRtc(pc, dc), partida: id, amistosa: true, tipo, rival: {uid: amigo.uid, nick: await nomeDe(amigo.uid)}};
   }
   // escuta convites: partidas abertas comigo de anfitrião, recentes e ainda sem oferta nem resposta; aoSumiu quando o outro desiste
   function ouvirConvites(aoConvite, aoSumiu) {
@@ -323,13 +323,13 @@ export function online() {
     return F.onSnapshot(q, s => { for (const m of s.docChanges()) { const d = m.doc.data(), id = m.doc.id;
       if (m.type !== 'added' || d.oferta || d.resposta) { aoSumiu && aoSumiu(id); continue; }
       const t = d.criado && d.criado.toMillis ? d.criado.toMillis() : Date.now();
-      if (Date.now() - t > (CONVITE_S + 20) * 1000 || d.na !== MARCA || typeof d.b !== 'string' || d.b === uid || d.v !== VERSAO_REDE) continue;
-      nomeDe(d.b).then(nome => aoConvite({id, de: d.b, nome, ate: Math.min(t, Date.now()) + CONVITE_S * 1000})); } },
+      if (Date.now() - t > (CONVITE_S + 20) * 1000 || (d.na !== MARCA && d.na !== MARCA_TROCA) || typeof d.b !== 'string' || d.b === uid || d.v !== VERSAO_REDE) continue;
+      nomeDe(d.b).then(nome => aoConvite({id, de: d.b, nome, tipo: d.na === MARCA_TROCA ? 'troca' : 'luta', ate: Math.min(t, Date.now()) + CONVITE_S * 1000})); } },
       e => console.warn('[amigos] convites', e && e.code));
   }
   // aceita: vira o anfitrião daquela partida
   // a partida amistosa nunca passa a 'jogando': esse estado é o que o ranking exige para cobrar/pagar pontos (regras do Firestore)
-  async function aceitar(id) { const r = await anfitriao(id); return {...r, amistosa: true}; }
+  async function aceitar(id, tipo = 'luta') { const r = await anfitriao(id); return {...r, amistosa: true, tipo}; }
   return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar,
     cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }
