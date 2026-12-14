@@ -219,7 +219,7 @@ let TC=[null,null];
 function tcNovo(){TC=[0,1].map(()=>({a:'parado',t:0,d:0,b:null,ap:-9,bt:-9,fim:0}))}
 function trSlot(l){const ep=document.body.classList.contains('retrato'),tq=document.body.classList.contains('toque');
   if(ep)return l===0?{x:64,y:CAM_FAIXA.y1+40,s:.68}:{x:VW-60,y:CAM_FAIXA.y0+250,s:.68};   // em pé: o rival fica abaixo do botão de pausa
-  if(tq)return l===0?{x:92,y:600,s:.82}:{x:VW-92,y:420,s:.82};
+  if(tq)return l===0?{x:92,y:600,s:.82}:{x:VW-92,y:282,s:.76};   // v139: deitado, o rival sobe para o vão entre o placar e o botão de troca (antes ficava atrás dos golpes)
   return l===0?{x:96,y:742,s:.95}:{x:VW-92,y:318,s:.92}}
 function tcAcao(l,a,txt){const s=TC[l];if(!s||!L||!L.trn||!L.trn[l]||s.a==='vence'||s.a==='perde')return;
   if(a==='aponta'){if(s.a!=='parado'||L.t-s.ap<2.2)return;s.ap=L.t}
