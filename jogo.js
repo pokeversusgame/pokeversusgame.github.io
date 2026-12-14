@@ -158,9 +158,9 @@ async function iniciar(meu,rivalFixo,opts={}){
   L.modo=on?'online':opts.treino?'treino':opts.chefe?'chefe':null;if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
-  TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal);
+  TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());
   vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9]};camReset();
-  $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;$('arNome').textContent=MAPA.nome;$('arRegra').textContent=MAPA.regra;
+  $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent=MAPA.regra;
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
   $('relRot').textContent=L.modo==='online'?'ONLINE RANKED · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
   montarHud();tela('luta');grito(dex);setTimeout(()=>grito(rival),700);
@@ -259,6 +259,7 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'zonaAviso':if(!e.f._za||L.t-e.f._za>1){e.f._za=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:e.txt,cor:e.cor||'#D0D0D0',peq:1})}break;
   case 'afunda':{const lv=e.fl==='lava';vis.fx.push({k:'choque',x:e.x,y:e.y-6,ta:lv?'FIRE':'WATER',tb:lv?'FIRE':'WATER',forte:false,t:0,d:.45,seed:Math.random()*1e4});som(lv?'anim/se/PRSFX- Bubble.wav':'anim/se/PRSFX- Muddy Water.wav',.35);vis.nums.push({x:e.x,y:e.y-60,t:0,txt:lv?'SINKING!':'SPLASH!',cor:lv?'#FF8A1E':'#7FD6FF',peq:1});break}
   case 'lavaCai':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.R,t:0,d:.8});TR.racha(e.x,e.y,e.R*1.4);TR.poeira(e.x,e.y,e.R,5,1.4);vis.fx.push({k:'choque',x:e.x,y:e.y-10,ta:'FIRE',tb:'FIRE',forte:true,t:0,d:.7,seed:Math.random()*1e4});vis.tremor=.45;marcaChao(e.x,e.y,{t:'FIRE',pw:100});som('anim/se/PRSFX- Heat Crash.wav',.5);break;
+  case 'mapaFx':try{const q=()=>({x:e.x,y:e.y,h:0});AG.tocar(e.anim,{u:()=>({x:e.x,y:e.y-260,h:0}),t:q,centro:q})}catch(err){}TR.poeira(e.x,e.y,50,5,1.2);vis.tremor=Math.max(vis.tremor||0,.2);break;
   case 'pedraCai':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.R,t:0,d:.8});vis.tremor=.4;TR.racha(e.x,e.y,e.R*1.6);TR.placas(e.x,e.y,e.R*1.2,6,1);TR.lascas(e.x,e.y,9,1.1);TR.poeira(e.x,e.y,e.R,7,1.5);break;
   case 'hesita':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'FLINCHED',cor:'#FFD23F',peq:1});break;
   case 'confuso':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'CONFUSED',cor:'#E070C0',peq:1});break;
@@ -287,7 +288,7 @@ function marcaChao(x,y,g){const tipo=['ROCK','GROUND','FIGHTING','STEEL'].includ
   if(vis.marcasChao.some(m=>Math.hypot(m.x-x,m.y-y)<40*1.5))return;vis.marcasChao.push({x,y,tipo,r:(g.pw>=80?26:18)*1.5,seed:Math.random()*1e4,t:0});if(vis.marcasChao.length>60)vis.marcasChao.shift()}
 
 // ---------- desenho ----------
-const fundoImg=new Image();fundoImg.src=PEDREIRA.fundo;fundoImg.onload=()=>{for(const k in remendos)delete remendos[k]};const FK=2048/1600,remendos={};
+const fundoImg=new Image();fundoImg.src=PEDREIRA.fundo;fundoImg.onload=()=>{for(const k in remendos)delete remendos[k];FK=fundoImg.naturalWidth/MW()};let FK=2048/1600;const remendos={};const MW=()=>MAPA.W||1600,MH=()=>MAPA.H||900;   // v106: tamanho do mundo vem da arena
 function remendo(p){if(remendos[p.id])return remendos[p.id];if(!fundoImg.complete)return null;
   const R=p.r*1.5,D=Math.ceil(R*2),cv2=document.createElement('canvas');cv2.width=cv2.height=D;const k=cv2.getContext('2d');
   // procura um pedaço de chão limpo por perto, no mesmo nível
@@ -326,7 +327,7 @@ const CAM={...CAM_INI};window.__cam=CAM;
 function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:2}
 function camMin(){if(VW<1000)return Math.min(camMax(),4/3);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
   const v=+localStorage.getItem('alvCamMin');return Math.min(camMax(),v>=1?v:5/3)}
-function camReset(){Object.assign(CAM,CAM_INI)}
+function camReset(){Object.assign(CAM,CAM_INI,{cx:MW()/2,cy:MH()/2,alvoX:MW()/2,alvoY:MH()/2})}
 function camPunch(k,hold=.1){CAM.pk=Math.max(CAM.pk,k);CAM.pkT=Math.max(CAM.pkT,hold)}   // k = fração extra de zoom; segura 'hold' s e volta
 function slowK(){const k=vis.ko;if(!k)return 1;const t=k.t;return t<.7?.35:t<1.2?.35+.65*(t-.7)/.5:1}   // câmera lenta curta no nocaute (só o ritmo visual do quadro)
 const koAtivo=()=>!!(vis.ko&&vis.ko.t<vis.ko.d);
@@ -335,7 +336,7 @@ function camera(dt){if(!L)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inc=(x,
   for(const f of L.f){if(f.fora)continue;if(f.hp<=0&&L.t-(f.koT??L.t)>1.2)continue;const h=spr[f.lado].meta.Idle.ay*S;
     inc(f.x-f.raio*1.1,f.y+8);inc(f.x+f.raio*1.1,f.y-(f.z||0)-h-18);if(f.salto)inc(f.salto.x1,f.salto.y1);
     if(f.feixe&&f.feixe.g){try{const G=EF.geoFeixe(f);if(G)inc(G.x1,G.y1)}catch(e){}}}
-  let cx=800,cy=450,zFit=1;
+  let cx=MW()/2,cy=MH()/2,zFit=1;
   if(x0<=x1){cx=(x0+x1)/2;cy=(y0+y1)/2;zFit=Math.min((CAM_FAIXA.x1-CAM_FAIXA.x0)/Math.max(1,x1-x0),(CAM_FAIXA.y1-CAM_FAIXA.y0)/Math.max(1,y1-y0))}
   CAM.zFit=zFit;
   // degrau: desce na hora (ninguém sai da tela); sobe só depois de caber com folga por 0,7 s
@@ -360,7 +361,7 @@ function camFinal(dt){const ko=koAtivo(),zA=CAM.zA;
   // o soquinho nunca esconde ninguém: passa do degrau só até o que ainda enquadra os dois (no nocaute, sem esse limite)
   let zE=CAM.z*(1+CAM.punch);if(!ko)zE=Math.min(zE,Math.min(2.3,Math.max(CAM.z*1.04,CAM.zFit)));CAM.zE=Math.max(CAM.z,zE);
   const z=CAM.zE,sx=(CAM_FAIXA.x0+CAM_FAIXA.x1)/2,sy=(CAM_FAIXA.y0+CAM_FAIXA.y1)/2;
-  CAM.tx=Math.max(VW-1600*z,Math.min(0,sx-z*CAM.cx));if(VW<1000){const y0=CAM_FAIXA.y0,y1=CAM_FAIXA.y1,Hw=900*z;CAM.ty=Hw<=y1-y0?(y0+y1-Hw)/2:Math.max(y1-Hw,Math.min(y0,sy-z*CAM.cy))}else CAM.ty=Math.max(VH-900*z,Math.min(0,sy-z*CAM.cy))}
+  CAM.tx=Math.max(VW-MW()*z,Math.min(0,sx-z*CAM.cx));if(VW<1000){const y0=CAM_FAIXA.y0,y1=CAM_FAIXA.y1,Hw=MH()*z;CAM.ty=Hw<=y1-y0?(y0+y1-Hw)/2:Math.max(y1-Hw,Math.min(y0,sy-z*CAM.cy))}else CAM.ty=Math.max(VH-MH()*z,Math.min(0,sy-z*CAM.cy))}
 // 13/12 fluidez (pedido dele): a luta anda em passos fixos de 1/60 s e o quadro do monitor quase nunca cai junto (0, 1 ou 2 passos por quadro,
 // e 2 quadros por passo nas telas de 120 Hz). Desenha os lutadores e projéteis no ponto certo ENTRE os dois últimos passos: movimento liso, sem tranco.
 function guardaAnt(){if(!L)return;for(const t of L.times)for(const f of t){f._ix=f.x;f._iy=f.y;f._iz=f.z||0}for(const p of L.proj){p._ix=p.x;p._iy=p.y}}   // _ix/_iy: posição do passo anterior (_ax/_ay é o deslocamento das animações de golpe)
@@ -403,8 +404,10 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   AG.desenhar(c,'atras');EF.desenhar(c,'atras');TR.update(dtv);AN.update(dt,L,dtv);   // AN anda no hitstop: o impacto estoura no quadro congelado
   // Wrap: quem prende vai para cima do alvo e o cobre com o próprio corpo (sprite real, nada desenhado à parte)
   const ky=f=>f.prendendo&&f.prendendo.preso?f.prendendo.y+1:f.y;
-  const fs=L.f.filter(f=>!f.fora&&(f.hp>0||L.t-(f.koT??L.t)<1.25)).sort((a,b)=>ky(a)-ky(b));
-  for(const f of fs){const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
+  const fs=L.f.filter(f=>!f.fora&&(f.hp>0||L.t-(f.koT??L.t)<1.25));
+  const objs=MAPA.sprites?L.pedras.filter(p=>p.s&&p.estado<2).concat(MAPA.decor?MAPA.decor(L):[]):[];
+  const fila=fs.map(f=>[ky(f),f]).concat(objs.map(p=>[p.y,p])).sort((a,b)=>a[0]-b[0]);
+  for(const [,f] of fila){if(f.s){objDesenho(f);continue}const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
     if(al){const x0=f.x,y0=f.y,k=Math.min(1,(L.t-(f._prT??(f._prT=L.t)))/.25)*(.85+.04*Math.sin(L.t*9));f.x+=(al.x-f.x)*k;f.y+=(al.y-f.y)*k+4;lutador(f,dt);f.x=x0;f.y=y0}
     else{f._prT=null;lutador(f,dt)}}
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
@@ -527,8 +530,8 @@ let _arq=null;function arqCanvas(){const Q=4,W=2400/Q,H=900/Q,cv=document.create
   for(let x=68;x<W;x+=150){k.fillStyle='#B81E2A';k.fillRect(x,base-26,16,24);k.fillStyle='#E23A44';k.fillRect(x+1,base-25,14,3);k.fillStyle='#fff';k.fillRect(x+5,base-17,6,6);k.fillStyle='#B81E2A';k.fillRect(x+5,base-14,6,1);k.fillStyle='#2A2F3A';k.fillRect(x+7,base-15,2,2)}
   return cv}
 function arquibancada(){if(!_arq)_arq=arqCanvas();const s=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
-  c.drawImage(_arq,-400,-900,2400,900);   // em cima: a mureta encosta na borda de cima da arena
-  c.save();c.translate(0,900);c.scale(1,-1);c.drawImage(_arq,-400,-900,2400,900);c.restore();   // embaixo: espelhada (mureta na borda de baixo)
+  c.drawImage(_arq,-400,-900,MW()+800,900);   // em cima: a mureta encosta na borda de cima da arena
+  c.save();c.translate(0,MH());c.scale(1,-1);c.drawImage(_arq,-400,-900,MW()+800,900);c.restore();   // embaixo: espelhada (mureta na borda de baixo)
   c.imageSmoothingEnabled=s}
 // quem mergulhou (tipo Água na Tide Pool): sombra escura que anda sob a água + ondas e bolhas na superfície
 function submerso(f){const t=L.t,r=f.raio;c.save();c.globalAlpha=.42;c.fillStyle='#06263A';c.beginPath();c.ellipse(f.x,f.y,r*.95,r*.42,0,0,7);c.fill();
@@ -570,7 +573,19 @@ function pilarDesenho(p){const tt=L.t-p.nasce,u=Math.min(1,tt/.34),b=1.6,os=1+(b
   c.fillStyle=vul?'#3A2C28':'#9C6A44';c.beginPath();c.ellipse(p.x,p.y+1,r*1.05,r*.32,0,0,Math.PI);c.fill();c.restore();
   if(p.estado===1){c.strokeStyle='rgba(20,10,6,.95)';c.lineWidth=2.5;c.beginPath();c.moveTo(p.x-r*.6,p.y-H*.8);c.lineTo(p.x+r*.1,p.y-H*.45);c.lineTo(p.x-r*.2,p.y-H*.1);c.stroke()}
   c.restore()}
+// v106: obstáculo como figura separada (p.s = nome em MAPA.sprites): fica em pé por profundidade junto dos lutadores;
+// quebrado some e deixa o resto (p.q) no chão. O fundo embaixo é chão limpo, então não precisa de remendo.
+const SPR={};function figura(nome){const d=MAPA.sprites&&MAPA.sprites[nome];if(!d)return null;let im=SPR[d.src];if(!im){im=SPR[d.src]=new Image();im.src=d.src}
+  return im.complete&&im.naturalWidth?{im,d}:null}
+function objDesenho(p){const F=figura(p.s);if(!F)return;const {im,d}=F,w=(p.w||d.w),h=w*im.naturalHeight/im.naturalWidth,ax=d.ax??.5,ay=d.ay??.9;
+  const tr=p._bateT&&L.t-p._bateT<.25?Math.sin((L.t-p._bateT)*70)*4*(1-(L.t-p._bateT)/.25):0;
+  // copa/objeto alto: fica meio transparente quando alguém está atrás dele
+  let al=p.a??1;if(d.alto&&L.f.some(f=>!f.fora&&f.y<p.y-4&&f.y>p.y-h*ay*.95&&Math.abs(f.x-p.x)<w*.42))al*=.5;
+  if(!d.semSombra){c.fillStyle='rgba(20,14,6,.26)';c.beginPath();c.ellipse(p.x+w*.04,p.y+2,w*(d.alto?.22:.4),w*(d.alto?.07:.1),0,0,6.283);c.fill()}
+  c.globalAlpha=al;if(p.flip){c.save();c.translate(p.x+tr,0);c.scale(-1,1);c.drawImage(im,-w*ax,p.y-h*ay,w,h);c.restore()}else c.drawImage(im,p.x-w*ax+tr,p.y-h*ay,w,h);c.globalAlpha=1;
+  if(p.estado===1){c.save();c.strokeStyle='rgba(30,16,8,.8)';c.lineWidth=3;c.beginPath();let x=p.x-w*.18,y=p.y-h*ay*.7;c.moveTo(x,y);for(let i=0;i<4;i++){x+=w*.1;y+=((i%2)?-1:1)*h*.06+h*.05;c.lineTo(x,y)}c.stroke();c.restore()}}
 function pedras(){for(const p of L.pedras){
+  if(p.parte!=null)continue;if(p.s){if(p.estado===2&&p.q){const F=figura(p.q);if(F){const {im,d}=F,w=d.w,h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,p.x-w*(d.ax??.5),p.y-h*(d.ay??.75),w,h)}}continue}
   if(p.pilar){if(p.estado<2)pilarDesenho(p);continue}
   if(p.nova&&p.estado<2){c.fillStyle='rgba(40,16,8,.35)';c.beginPath();c.ellipse(p.x+5,p.y+p.r*.35,p.r*1.15,p.r*.45,0,0,7);c.fill();pedraForma(c,p.x,p.y-p.r*.25,p.r*1.1,p.id*131+7)}
   if(p.estado===1){c.save();c.strokeStyle='rgba(40,18,10,.85)';c.lineWidth=2.5;c.beginPath();let x=p.x-p.r*.5,y=p.y-p.r*.6;c.moveTo(x,y);

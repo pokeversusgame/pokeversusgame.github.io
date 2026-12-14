@@ -9,7 +9,7 @@
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 
-export const VERSAO_REDE = 99;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 101;           // os dois aparelhos precisam estar na mesma versão do jogo
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -47,6 +47,7 @@ export function emissor(L) {
       secao('p', L.pedras.map(p => enc(p, 1, true)), s);
       secao('o', enc(L.pocas, 1), s);
       secao('m', enc(L.marcas, 1), s);
+      secao('a', enc(L.arena, 1), s);   // v106: estado vivo da arena
       return s;
     },
   };
@@ -94,6 +95,7 @@ export function receptor(L) {
       if (s.j) L.proj = porId(L.proj, dec(s.j), ref);
       if (s.o) L.pocas = porId(L.pocas, dec(s.o), ref);
       if (s.m) L.marcas = dec(s.m);
+      if (s.a) L.arena = dec(s.a);
       if (s.g) { const g = dec(s.g), inv = a => a ? [a[1], a[0]] : a;
         L.t = g.t; L.hitstop = g.hitstop; L.fim = g.fim; L.trocaCd = inv(g.trocaCd); L.entrando = inv(g.entrando); L.esc = inv(g.esc); if (g.energia) L.energia = inv(g.energia); if (g.espUsado) L.espUsado = inv(g.espUsado);
         L.evAtivo = g.evAtivo; L.evProx = g.evProx; const at = inv(g.ativos); if (at && at[0] && at[1]) L.f = at; }

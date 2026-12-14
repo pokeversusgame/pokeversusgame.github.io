@@ -17,14 +17,16 @@ function rng(seed) { let s = (seed | 0) % 233280; if (s <= 0) s += 9973; return 
 
 export class Terreno {
   constructor() {
-    this.cv = document.createElement('canvas'); this.cv.width = 1600; this.cv.height = 900; this.k = this.cv.getContext('2d');
+    this.W = 1600; this.H = 900; this.cv = document.createElement('canvas'); this.cv.width = 1600; this.cv.height = 900; this.k = this.cv.getContext('2d');
     this.parts = []; this.poeiras = []; this.placasV = []; this.rachas = []; this.cel = new Map(); this.pal = PAL.quarry; this.proibido = () => false; this.img = null; this.amostra = null;
     this._iniDecais();
   }
 
   // nova luta: chão limpo; `proibido(x,y)` diz onde não marcar (lava, água); `img` = imagem de fundo da arena
-  limpar(arena, proibido, img, pal) {
-    this.k.clearRect(0, 0, 1600, 900); this.parts = []; this.poeiras = []; this.placasV = []; this.rachas = []; this.cel = new Map(); this._iniDecais();
+  limpar(arena, proibido, img, pal, W = 1600, H = 900) {
+    // v106: mapa grande (W x H do mundo); as camadas acompanham o tamanho
+    if (this.W !== W || this.H !== H) { this.W = W; this.H = H; this.cv.width = W; this.cv.height = H; if (this.dc) { this.dc.width = W; this.dc.height = H; } }
+    this.k.clearRect(0, 0, W, H); this.parts = []; this.poeiras = []; this.placasV = []; this.rachas = []; this.cel = new Map(); this._iniDecais();
     this.pal = PAL[arena] || (typeof pal === 'object' && pal) || PAL.quarry; this.proibido = proibido || (() => false); this.img = img || null; this.amostra = null;
   }
 
@@ -33,7 +35,7 @@ export class Terreno {
 
   // ---------- textura do chão ----------
   _pronta() { return !!(this.img && this.img.complete && this.img.naturalWidth); }
-  _fk() { return this.img.naturalWidth / 1600; }
+  _fk() { return this.img.naturalWidth / this.W; }
   // copia o chão da região (sx,sy,w,h) para (dx,dy,dw,dh) no contexto k
   _chao(k, sx, sy, w, h, dx, dy, dw = w, dh = h) {
     if (!this._pronta()) { k.fillStyle = this.pal.lado; k.fillRect(dx, dy, dw, dh); return; }
@@ -204,8 +206,8 @@ export class Terreno {
   // Tetos: DEC_MAX carimbos no total, DEC_VIVOS efeitos vivos (chamas, bolhas, fiapos), máximo por célula de 56 px.
   // =====================================================================================================
   _iniDecais() {
-    if (!this.dc) { this.dc = document.createElement('canvas'); this.dc.width = 1600; this.dc.height = 900; this.dk = this.dc.getContext('2d'); }
-    this.dk.clearRect(0, 0, 1600, 900); this.nDec = 0; this.vivos = []; this.dcel = new Map(); this.dcT = {}; this.rel = 0;
+    if (!this.dc) { this.dc = document.createElement('canvas'); this.dc.width = this.W; this.dc.height = this.H; this.dk = this.dc.getContext('2d'); }
+    this.dk.clearRect(0, 0, this.W, this.H); this.nDec = 0; this.vivos = []; this.dcel = new Map(); this.dcT = {}; this.rel = 0;
   }
   // um disco irregular de blocos 4x4 (achatado pela perspectiva); cols = [borda, corpo, brilho]
   _bloco(k, x, y, R, cols, seed, ratio = .55, brilho = .05) {

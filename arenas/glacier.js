@@ -1,46 +1,73 @@
-// Glacier — mapa lógico sobre fundos/glacier.jpg (2048x1152 -> 1600x900, fator 0,78125).
-// Regra dele (11/12): a placa de gelo do meio escorrega para quem NÃO é do tipo Gelo; Gelo patina 25% mais rápido.
-// A neve em volta é chão normal. Quem voa (no ar) não é afetado: a zona só vale com o lutador no chão.
+// Glacier (mapa grande, v106) — pedido dele 13/12: arenas pequenas e sem vida; cada arena vira mapa grande com obstáculos, reações e armadilha.
+// Mundo 3200x1800, câmera segue a luta. Fundo = pintura limpa (fundos/px/glacier.png, 3840x2160): grande lâmina de gelo azul no centro, neve em volta.
+// O gelo vem de uma máscara lida da cor da pintura; pinheiros, blocos de gelo, pedras, cristais e rochas são figuras soltas (fundos/glacier/*.png).
+// REGRA (11/12, mantida): o gelo escorrega para quem NÃO é do tipo Gelo; Gelo patina 25 por cento mais rápido. A neve em volta é chão normal.
+// REAÇÕES: FOGO derrete uma mancha do gelo em lama/água rasa por 15 s (mais lenta, sem escorregar); GELO recongela.
+// ARMADILHAS: estalactites de gelo caem em círculos de aviso (Icicle Crash) e, de vez em quando, uma bola de neve atravessa o mapa.
+import {mascara,naMasc} from '../mapa.js';
+import {camada,pixelado,faixa,marcas,aviso,img,hyp} from './vivo.js';
 
-// contorno da placa de gelo, em pixels da IMAGEM (2048x1152); convertido para a tela logo abaixo
-const GELO_IMG=[[640,205],[760,222],[880,215],[960,215],[1010,198],[1140,185],[1250,165],[1380,150],[1460,160],[1500,235],
-  [1490,330],[1560,410],[1700,455],[1830,470],[1885,560],[1925,700],[1945,820],[1905,925],[1790,985],[1640,1000],
-  [1500,985],[1440,935],[1400,870],[1250,858],[1140,900],[1085,960],[960,1005],[820,1005],[700,985],[620,930],
-  [470,860],[300,800],[215,790],[165,690],[160,560],[200,460],[300,420],[430,385],[560,330],[610,260]];
-const S=.78125, GELO=GELO_IMG.map(([x,y])=>[Math.round(x*S),Math.round(y*S)]);
-
+const GELOM=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPx/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+/wAAAAAAAAAAAAAAAAAAAAAAAAAAAPjP//8AAAAAAAAAAAAAAAAAAAAAAAAAAAD+////AAAAAAAAAAAAAAAAAAAAAAAAAACA/////wAAAAAAAAAAAAAAAAAAAAAA4AMAwP///94BAAAAAAAAAAAAAAAAAAAAAP4PAOD/////HwAAAAAAAAAAAAAAAAAAAID/PwD4//////8XAAAAAAAAAAAAAAAAAADg//8G/v///////x8AAAAAAAAAAAAAAAAA/v//////////////AAAAAAAAAAAAAAAAAP///////////5///wcAAAAAAAAAAAAAAOD/////////////////AAAAAAAAAAAAAADw/////////////////wMAAAAAAAAAAAAA+P/////9//////////8HAAAAAAAAAAAAAPj//////v//////////DwAAAAAAAAAAAAD4/////////////////w8AAAAAAAAAAAAA+P////////////+///8PAAAAAAAAAAAAAPj////////////9////HwAAAAAAAAAAAAD8/////////////9///x8AAAAAAAAAAAAA/v/////////////v//8fAAAAAAAAAAAAgP/////v////////////DwAAAAAAAAAAAP//////9////////////wcAAAAAAAAAAMD///////////////////8BAAAAAAAAAADw//////////////////9/AAAAABAAAAAA+P//////////////////PwAAAAAgAAAAAPz//////////////////x8AAAAAAAAAAAD8//////////////9///8LAAAAAAAAAAAA/P//////////////////DwAAAAAAAAAAAP7//////////////////w8AAAAAAAAAAAD///////////////+///8PAAAAAAAAAAAA////////////////3///DwAAAAAAAAAA4P///////////////////w8AAAAAAAAAAPD///////////////////8fAAAAAAAAAAD8////////////////////PwAAAAAAAAAAfP///////////////////38AAAAAAAAAAN7/////////////////////DwAAAAAAAAD+//////////////////////8AAAAAAAAA/v//////////////////////BwAAAAAAAP7///9//////////////////x8AAAAAAAD+////f/7///////////////8/AAAAAAAA/v///3//////////////////PwAAAAAAAPz///8P/v///////////////38AAAAAAAD4////H/z/////////////////AAAAAAAA4P///xn8/////////////////wAAAAAAAID///+D/P////////////////8AAAAAAAAA/v//B///////////////////AAAAAAAAAPj//4///////////////////wAAAAAAAADw//8v//////////////////8AAAAAAAAA4P//d/z///////////////9/AAAAAAAAAPD///P+////////////////PwAAAAAAAADg///77P///////////////x8AAAAAAAAA4P///3/+//////////////8HAAAAAAAAAOD///3///////////////9/AAAAAAAAAADw///+//////////////+/PwAAAAAAAAAA8P///////////////////x8AAAAAAAAAAPD/f/////////////////8fAAAAAAAAAADw/7//////////////////HwAAAAAAAAAA8P/f////////////9////x8AAAAAAAAAAPD/3/////////////////cfAAAAAAAAAADg//f/////////////////HwAAAAAAAAAAwP/z////////////APj//w8AAAAAAAAAAAD+5///////////BwDA//8HAAAAAAAAAAAAAP//////////HwAAAP//AwAAAAAAAAAAAAD+/////////wcAAAD+/wEAAAAAAAAAAAAA/v////////8DAAAAwH8AAAAAAAAAAAAAAPz/+//8////AQAAAAAAAAAAAAAAAAAAAAD4/+cB4P///wAAAAAAAAAAAAAAAAAAAAAAgN8BAID///8AAAAAAAAAAAAAAAAAAAAAAAAAAACA//8/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//w8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
+const W=3200,H=1800,FUNDO=img('fundos/px/glacier.png');
+const regraGelo=(r,g,b)=>b-r>62&&g>180&&b>215;
+const RAIO=170, DUR=15, MAXD=6;
 // ---- números (ajustáveis) ----
-const ADER_GELO=.1;      // aderência do não-Gelo no gelo (1 = normal). 0,1 ≈ metade de segundo para virar/parar
-const VEL_GELO=1.25;     // Gelo patina 25% mais rápido
+const ADER_GELO=.1;      // aderência do não-Gelo no gelo (1 = normal)
+const VEL_GELO=1.25;     // Gelo patina 25 por cento mais rápido
+const VEL_LAMA=.72;      // mancha derretida: mais lenta para todo mundo (Gelo um pouco menos)
 const KB_EXTRA=2;        // empurrão desliza mais no gelo: devolve KB_EXTRA*1,5 por segundo do amortecimento (7/s) do motor, só p/ não-Gelo
 const gelo=f=>f.tipos.includes('ICE');
+const lama=(L,f)=>{const A=L.arena;if(!A||!A.derret)return false;for(const d of A.derret)if(d.t>L.t&&hyp(f.x-d.x,(f.y-d.y)*1.15)<RAIO)return true;return false};
+
+const ICI=marcas({nome:'ICICLES',txt:'ICICLE!',cor:'#9FD8FF',anim:'Icicle Crash',t0:10,ciclo:17,n:3,av:1.6,R:80,frac:.1,cond:'frz',chCond:.12,poupa:gelo,chave:'ici'});
+const BOLA=faixa({nome:'SNOWBALL',txt:'SNOWBALL!',cor:'#DDEEFF',src:'fundos/glacier/bola.png',w:170,h:170,t0:24,ciclo:30,av:3,vel:620,frac:.1,estilo:'gira',chave:'bl'});
+const S='fundos/glacier/';
+const pin=(x,y,s='pinheiro')=>({x,y,r:44,s,q:s+'_q',hpMax:360,alto:true});
+const blo=(x,y)=>({x,y,r:78,s:'bloco',q:'bloco_q',hpMax:420,alto:true});
+const ped=(x,y)=>({x,y,r:68,s:'pedra',q:'pedra_q',hpMax:320});
+const cri=(x,y)=>({x,y,r:70,s:'cristais',q:'cristais_q',hpMax:300,alto:true});
+const pge=(x,y)=>({x,y,r:72,s:'pedra_gelo',q:'pedra_gelo_q',hpMax:340});
+const PED=[pin(260,420),pin(2980,330),pin(320,1330,'pinheiro2'),pin(2950,1150,'pinheiro2'),pin(1500,1580,'pinheiro2'),
+  ped(700,1520),ped(2400,1520),ped(1200,230),ped(2200,260),
+  blo(1450,620),cri(1700,990),pge(2300,700),blo(2300,1060),cri(900,1100),pge(1300,1200)];
 
 export const GLACIER = {
-  nome:'Glacier', fundo:'fundos/glacier.jpg', regra:'ICE SLIDES · ICE TYPES SKATE', evento:'nenhum',
-  limite:{x0:95, y0:78, x1:1505, y1:800},
+  nome:'Glacier', W, H, fundo:'fundos/px/glacier.png', regra:'BIG MAP · ICE SLIDES · FIRE MELTS ICE · FALLING ICICLES', evento:'nenhum',
+  limite:{x0:150, y0:120, x1:3050, y1:1650},
   alto:[], penhasco:[], rampas:[],
-  pedras:[
-    // cristais azuis (altos: bloqueiam projétil)
-    {x:300,y:90,r:30},{x:312,y:138,r:40},{x:322,y:212,r:46},
-    {x:1318,y:182,r:38},{x:1306,y:236,r:42},
-    {x:1012,y:692,r:40},{x:1010,y:746,r:42},
-    // placa de gelo sólida embaixo à esquerda
-    {x:290,y:668,r:36},{x:350,y:704,r:36},{x:415,y:738,r:34},{x:482,y:760,r:30},{x:535,y:768,r:24},
-    // rochedo e lascas de gelo no topo
-    {x:560,y:100,r:36},{x:625,y:100,r:38},{x:690,y:122,r:36},{x:735,y:132,r:26},{x:805,y:110,r:26},{x:862,y:126,r:24},
-    // pedras soltas na neve
-    {x:187,y:141,r:24},{x:1418,y:148,r:30},{x:1445,y:742,r:40},{x:133,y:703,r:30},{x:1160,y:102,r:12},
-  ],
-  zonas:[{tipo:'gelo', pol:GELO}],
+  sprites:{pinheiro:{src:S+'pinheiro.png',w:290,ay:.95,alto:true},pinheiro2:{src:S+'pinheiro2.png',w:250,ay:.95,alto:true},
+    bloco:{src:S+'bloco.png',w:270,ay:.8,alto:true},pedra:{src:S+'pedra.png',w:230,ay:.8},cristais:{src:S+'cristais.png',w:250,ay:.82,alto:true},pedra_gelo:{src:S+'pedra_gelo.png',w:250,ay:.8},
+    pinheiro_q:{src:S+'pinheiro_q.png',w:260,ay:.7},pinheiro2_q:{src:S+'pinheiro2_q.png',w:240,ay:.7},bloco_q:{src:S+'bloco_q.png',w:270,ay:.75},
+    pedra_q:{src:S+'pedra_q.png',w:240,ay:.75},cristais_q:{src:S+'cristais_q.png',w:250,ay:.75},pedra_gelo_q:{src:S+'pedra_gelo_q.png',w:270,ay:.75}},
+  pedras:PED,
+  zonas:[{tipo:'gelo', masc:GELOM}],
   regras:{
     gelo:{
-      vel:(L,f)=>gelo(f)?VEL_GELO:1,
-      aderencia:(L,f)=>gelo(f)?1:ADER_GELO,
-      // empurrão desliza mais longe no gelo (só não-Gelo): devolve parte do amortecimento que o motor aplica depois
-      passo:(L,f,dt)=>{if(gelo(f))return;const m=Math.hypot(f.kx,f.ky);if(m>2){const g=1+dt*KB_EXTRA*1.5;f.kx*=g;f.ky*=g}},
+      vel:(L,f)=>lama(L,f)?(gelo(f)?.85:VEL_LAMA):gelo(f)?VEL_GELO:1,
+      aderencia:(L,f)=>lama(L,f)?1:gelo(f)?1:ADER_GELO,
+      // empurrão desliza mais longe no gelo (só não-Gelo, e não na lama): devolve parte do amortecimento que o motor aplica depois
+      passo:(L,f,dt)=>{if(gelo(f)||lama(L,f))return;const m=Math.hypot(f.kx,f.ky);if(m>2){const g=1+dt*KB_EXTRA*1.5;f.kx*=g;f.ky*=g}},
     },
   },
+  iniciar(L){const A=L.arena={};A.derret=[];ICI.iniciar(A);BOLA.iniciar(A)},
+  aoGolpe(L,g,x,y,por,R){const A=L.arena;if(!A||!A.derret)return;
+    const noGelo=(px,py)=>naMasc(GELOM,px,py);
+    if(g.t==='FIRE'){
+      // só derrete se a área do golpe toca o gelo; a mancha nasce no ponto do golpe que está no gelo
+      let pa=null;for(const [px,py] of [[x,y],...Array.from({length:8},(_,i)=>[x+Math.cos(i*.785)*R*.7,y+Math.sin(i*.785)*R*.7])])if(noGelo(px,py)){pa=[px,py];break}
+      if(!pa||A.derret.some(d=>d.t>L.t&&hyp(d.x-pa[0],d.y-pa[1])<RAIO*.35))return;
+      const d={x:Math.round(pa[0]),y:Math.round(pa[1]),t:L.t+DUR},v=A.derret.findIndex(q=>q.t<=L.t);
+      if(v>=0)A.derret[v]=d;else if(A.derret.length<MAXD)A.derret.push(d);else{let k=0;A.derret.forEach((q,i)=>{if(q.t<A.derret[k].t)k=i});A.derret[k]=d}
+      aviso(L,por,'MELTED','#FFB070')}
+    else if(g.t==='ICE'){let n=0;for(const d of A.derret)if(d.t>L.t&&hyp(d.x-x,d.y-y)<RAIO+R*.7){d.t=0;n++}if(n)aviso(L,por,'REFROZEN','#BFEFFF')}},
+  passo(L,dt){if(!L.arena)return;ICI.passo(L,dt,GLACIER.limite);BOLA.passo(L,dt,GLACIER.limite)},
   pal:{ fundo:'rgba(30,60,110,', sombra:'rgba(60,100,150,', lado:'#7FB0D8', luz:'rgba(235,248,255,', poeira:[220,236,248] },
-  inicio:[{x:260,y:450},{x:1340,y:450}],
-  entrada:[{x:300,y:450},{x:1300,y:450}],
+  desenharChao(c,L){const A=L.arena;if(!A||!A.derret)return;const cam=camada(FUNDO,'glacier',W,H,regraGelo,null,0,[52,86,112]);
+    for(const d of A.derret){const r=d.t-L.t;if(r<=0)continue;const al=Math.min(1,(DUR-r)*1.2)*Math.min(1,r*.8);
+      if(cam)pixelado(c,d.x-RAIO,d.y-RAIO,d.x+RAIO,d.y+RAIO,k=>{k.beginPath();k.ellipse(d.x,d.y,RAIO,RAIO/1.15,0,0,6.283);k.clip();k.globalAlpha=.82*al;k.drawImage(cam,0,0,W,H);
+        // brilho de água rasa: anéis de 1 pixel
+        k.globalAlpha=.25*al;k.strokeStyle='#CFEFFF';k.lineWidth=3;for(let i=0;i<5;i++){const u=(L.t*.5+i*.2)%1;k.beginPath();k.ellipse(d.x,d.y,RAIO*u,RAIO*u/1.15,0,0,6.283);k.stroke()}})}},
+  desenharFrente(c,L){if(!L.arena)return;ICI.desenhar(c,L);BOLA.desenhar(c,L,GLACIER.limite)},
+  inicio:[{x:1150,y:830},{x:2000,y:830}],
+  entrada:[{x:1170,y:830},{x:1980,y:830}],
 };

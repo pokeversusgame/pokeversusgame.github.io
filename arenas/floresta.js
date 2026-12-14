@@ -1,43 +1,55 @@
-// Forest — sobre fundos/floresta.jpg (2048x1152 -> 1600x900). Pedido dele (13/12).
-//  MATO ALTO (esquerda e direita): quem fica PARADO e sem atacar ali por 0,6 s some da vista do rival (menos se ele está
-//  colado ou no mesmo mato). Planta recupera 1% da vida por segundo no mato. Pode cavar (chão de terra).
-// Quatro troncos de árvore quebram. Sem evento.
-const VISAO = 110, PARADO = 0.6, CURA = .01, VEL_PARADO = 25;
-const MATO = [{x0:66,y0:258,x1:398,y1:592},{x0:1214,y0:258,x1:1540,y1:592}];
-const hyp=(a,b)=>Math.hypot(a,b);
+// Forest (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida, faltam obstáculos e interações". Aprovado como modelo.
+// Mundo 3200x1800, câmera segue a luta. Fundo = chão limpo pintado (fundos/px/forest.png, 3840x2160);
+// árvores, pedras, troncos e colunas são figuras soltas (fundos/forest/*.png): ficam em pé na frente/atrás dos lutadores
+// e, quebradas, deixam o toco/entulho no lugar. A água vem de uma máscara lida da cor da pintura (pontes ficam de fora sozinhas).
+// TERRENO: rio e lago (quem não é Água anda 30% mais devagar; Água 25% mais rápido). Mato alto: parado some da vista; Planta cura.
+// REAÇÕES: FOGO queima o mato (Água apaga); GELO congela o rio ou o lago (anda-se por cima, escorregando; Fogo derrete);
+// ELÉTRICO na água dá choque em todo mundo dentro dela. ARMADILHA: tronco rolando numa faixa (de 22 em 22 s).
+import {mascara,naMasc} from '../mapa.js';
+import {aguaViva,matoVivo,faixa,camada,desenharGelo,rachasEm,faiscas,pontoMasc,semente,img} from './vivo.js';
+
+const AGUA=mascara('AAAAAAAAAAAAAAAAAPj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+P8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAADwvwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAfwIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/A8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4H8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOB/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwH8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOB/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwH8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA/AAAAAAAAAAAAAAAATwAAAAAAAAAAAADAPwAAAAAAAAAAAAAA4P8AAAAAAAAAAAAAwH8AAAAAAAAAAAAAAPj/AwAAAAAAAAAAAMB/AAAAAAAAAAAAAAD8/wcAAAAAAAAAAADA/wAAAAAAAAAAAAAA/P8PAAAAAAAAAAAAwH8AAAAAAAAAAAAAAP//HwAAAAAAAAAAAMB/AAAAAAAAAAAAAID//x8AAAAAAAAAAADA/wAAAAAAAAAAAACA//8/AAAAAAAAAAAAwP8BAAAAAAAAAAAAwP//PwAAAAAAAAAAAID/AQAAAAAAAAAAAID//z8AAAAAAAAAAACA/wEAAAAAAAAAAACA//9/AAAAAAAAAAAAgP8DAAAAAAAAAAAAwP//PwAAAAAAAAAAAAD/BwAAAAAAAAAAAMD//z8AAAAAAAAAAAAA/g8AAAAAAAAAAADA//8fAAAAAAAAAAAAAP4/AAAAAAAAAAAAgP//HwAAAAAAAAAAAAD8PwAAAAAAAAAAAAD8/wcAAAAAAAAAAAAA8D8AAAAAAAAAAAAA/P8PAAAAAAAAAAAAAPD/AAAAAAAAAAAAAPj/DwAAAAAAAAAAAADw/wAAAAAAAAAAAADw/w8AAAAAAAAAAAAA4P8AAAAAAAAAAAAA4P8AAAAAAAAAAAAAAOD/AQAAAAAAAAAAAIB/AAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAEAAAAAAAAAAAAAAAwP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4H8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4H8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOB/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/g8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/DwAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP8HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAACg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/H8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/h8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/y8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID/HwAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
+const corpo=(x,y)=>naMasc(AGUA,x,y)?(x<1300?1:0):-1;   // 0 = rio, 1 = lago
+const W=3200,H=1800,FUNDO=img('fundos/px/forest.png');
+const regraAgua=(r,g,b)=>b-r>70&&b>130;
+const AG=aguaViva({corpo,n:2});
+const MT=matoVivo({moitas:[{x:950,y:330,rx:190,ry:95},{x:560,y:1420,rx:180,ry:95},{x:1150,y:830,rx:170,ry:115},{x:2740,y:820,rx:180,ry:105},{x:2440,y:1470,rx:150,ry:85}]});
+const TR=faixa({nome:'ROLLING LOG',txt:'TIMBER!',src:'fundos/tronco.png',w:84,h:280});
+const sr=semente(4242);
+const RACHAS=[0,1].map(k=>rachasEm(sr,rn=>pontoMasc(AGUA,rn,(x,y)=>corpo(x,y)===k),k?12:30));
+const S='fundos/forest/';
+const arv=(x,y,s='arvore1')=>({x,y,r:46,s,q:s==='arvore1'?'toco1':'toco2',hpMax:360,alto:true});
+const ped=(x,y,s='pedra1')=>({x,y,r:s==='pedra1'?72:62,s,q:s==='pedra1'?'entulho1':'entulho2',hpMax:s==='pedra1'?300:260});
+const col=(x,y)=>({x,y,r:44,s:'coluna',q:'coluna_base',hpMax:220,alto:true});
+// tronco caído: 3 círculos; o do meio tem a figura, os das pontas são "parte" dele (quebra junto)
+const PED=[arv(470,330),arv(1560,1500,'arvore2'),arv(2800,330),ped(1380,430),ped(820,1180,'pedra2'),ped(2480,620),ped(2860,1520,'pedra2'),col(1620,1060),col(2400,1080)];
+for(const [x,y] of [[1250,1360],[2760,1220]]){const i=PED.length;PED.push({x,y,r:42,s:'tronco_caido',q:'lascas',hpMax:200});PED.push({x:x-98,y:y+4,r:40,parte:i},{x:x+98,y:y-4,r:40,parte:i})}
 
 export const FLORESTA = {
-  nome:'Forest', cavavel:true, fundo:'fundos/floresta.jpg', regra:'STILL IN TALL GRASS = HIDDEN · GRASS TYPES HEAL', evento:'nenhum',
-  limite:{x0:72, y0:108, x1:1528, y1:800},
+  nome:'Forest', W, H, cavavel:true, fundo:'fundos/px/forest.png',
+  regra:'BIG MAP · FIRE BURNS GRASS · ICE FREEZES WATER · ROLLING LOGS', evento:'nenhum',
+  limite:{x0:200, y0:170, x1:2990, y1:1610},
   alto:[], penhasco:[], rampas:[],
-  pedras:[{x:200,y:158,r:62},{x:1432,y:150,r:62},{x:180,y:736,r:62},{x:1420,y:748,r:62}],
-  zonas:MATO.map(r=>({tipo:'mato', ret:r})),
-  regras:{
-    mato:{
-      cor:'#4FBF3A',
-      passo(L,f,dt){
-        const mexe=hyp(f.vx,f.vy)>VEL_PARADO||hyp(f.kx||0,f.ky||0)>VEL_PARADO;
-        const ataca=!!(f.preparo||f.feixe||f.dash||f.salto||f.cava||f.intervalo>0);
-        if(mexe||ataca||f._matoUlt==null||L.t-(f._matoVisto||-9)>.2)f._matoUlt=L.t;f._matoVisto=L.t;
-        if(f.tipos.includes('GRASS')&&f.hp<f.st.hp){f.hp=Math.min(f.st.hp,f.hp+f.st.hp*CURA*dt);
-          f._matoCura=(f._matoCura||0)+dt;if(f._matoCura>=2){f._matoCura=0;L.emit({tipo:'zonaAviso',f,txt:'+HP',cor:'#7BE070'})}}
-      },
-      oculto(L,f){
-        if(f._matoUlt==null||L.t-f._matoUlt<PARADO)return false;
-        const o=L.outro(f);if(!o||!o.vivo)return false;
-        if(o.zona==='mato'&&o.zonaI===f.zonaI)return false;
-        return hyp(o.x-f.x,o.y-f.y)>VISAO;
-      },
-    },
-  },
+  sprites:{arvore1:{src:S+'arvore1.png',w:300,ay:.95,alto:true},arvore2:{src:S+'arvore2.png',w:260,ay:.95,alto:true},
+    pedra1:{src:S+'pedra1.png',w:210,ay:.8},pedra2:{src:S+'pedra2.png',w:186,ay:.8},tronco_caido:{src:S+'tronco_caido.png',w:310,ay:.72},
+    coluna:{src:S+'coluna.png',w:150,ay:.93,alto:true},toco1:{src:S+'toco1.png',w:230,ay:.8},toco2:{src:S+'toco2.png',w:180,ay:.8},
+    entulho1:{src:S+'entulho1.png',w:220,ay:.75},entulho2:{src:S+'entulho2.png',w:210,ay:.75},lascas:{src:S+'lascas.png',w:300,ay:.7},coluna_base:{src:S+'coluna_base.png',w:180,ay:.85},
+    ...Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['mato'+i,{src:S+'mato'+i+'.png',w:120,ay:.92}]))},
+  pedras:PED,
+  zonas:[{tipo:'agua',masc:AGUA},...MT.moitas.map(e=>({tipo:'mato',elip:e}))],
+  iniciar(L){const A=L.arena={};AG.iniciar(A);MT.iniciar(A);TR.iniciar(A)},
+  regras:{agua:AG.regra,mato:MT.regra},
+  aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);MT.aoGolpe(L,g,x,y,por,R)},
+  passo(L,dt){TR.passo(L,dt,FLORESTA.limite)},
+  decor:L=>MT.decor(L),
+  semMarca(x,y){return naMasc(AGUA,x,y)},
   pal:{fundo:'rgba(34,26,12,', sombra:'rgba(52,40,20,', lado:'#5A4628', luz:'rgba(240,255,210,', poeira:[128,108,70]},
-  // escondido: só o capim balançando
-  desenharOculto(c,L,f){
-    c.save();c.strokeStyle='#3FA830';c.lineWidth=3;c.lineCap='round';
-    for(let i=0;i<7;i++){const bx=f.x+(i-3)*10,sw=Math.sin(L.t*5+i*1.7)*5;
-      c.beginPath();c.moveTo(bx,f.y+6);c.quadraticCurveTo(bx+sw*.5,f.y-14,bx+sw,f.y-32-(i%3)*5);c.stroke()}
-    c.restore();
-  },
-  inicio:[{x:560,y:440},{x:1040,y:440}],
-  entrada:[{x:580,y:440},{x:1020,y:440}],
+  desenharChao(c,L){const A=L.arena;if(!A||!A.gelo)return;
+    A.gelo.forEach((t,k)=>{const r=t-L.t;if(r<=0)return;desenharGelo(c,camada(FUNDO,'floresta',W,H,regraAgua,corpo,k),W,H,Math.min(1,r/1.5)*Math.min(1,(12-r)*4),RACHAS[k])});
+    A.choque.forEach((t,k)=>{const r=t-L.t;if(r<.6)return;c.save();c.globalAlpha=Math.min(1,(r-.6)*2);faiscas(c,()=>pontoMasc(AGUA,Math.random,(x,y)=>corpo(x,y)===k));c.restore()});
+    MT.desenharChao(c,L)},
+  desenharFrente(c,L){if(!L.arena)return;MT.desenharFogo(c,L);TR.desenhar(c,L,FLORESTA.limite)},
+  desenharOculto:MT.desenharOculto,
+  inicio:[{x:1480,y:780},{x:2380,y:860}],
+  entrada:[{x:1500,y:780},{x:2360,y:860}],
 };

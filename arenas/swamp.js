@@ -1,100 +1,87 @@
-// Swamp — sobre fundos/swamp.jpg (2048x1152 -> 1600x900, fator 0,78125). Combina três terrenos:
-//  LAMA (dois lamaçais laterais): -40% de velocidade e sem pular para quem não é Terra, Água ou Veneno.
-//  POÇAS TÓXICAS (cima e baixo, centro): 10% de chance de envenenar a cada 0,5 s quem não é Veneno nem Aço; Veneno anda 20% mais rápido.
-//  GRAMA ALTA (4 cantos): quem está dentro some da vista do rival; Planta recupera 1% da vida por segundo.
-// Voador no ar não sofre nada (a zona só vale com o pé no chão). Sem evento de arena.
-const IMUNE_LAMA = ['GROUND','WATER','POISON'];
-const IMUNE_TOX = ['POISON','STEEL'];
-const tem = (f,lista)=>lista.some(t=>f.tipos.includes(t));
-const LAMA_VEL = .6, TOX_CHANCE = .10, TOX_TICK = .5, TOX_VEL_VENENO = 1.2, CURA_GRAMA = .01, GRAMA_VISAO = 110;
+// Swamp (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida". Mundo 3200x1800, câmera segue a luta.
+// Fundo = pintura limpa (fundos/px/swamp.png, 3840x2160). Árvores mortas, pedras, tocos e troncos são figuras soltas (fundos/swamp/*.png):
+// ficam em pé na frente/atrás dos lutadores e, quebradas, deixam o resto no lugar. Lama e veneno vêm de máscaras lidas da cor da pintura.
+// TERRENO (mantido do mapa antigo): LAMA = -40% de velocidade e sem pular (menos Terra, Água e Veneno); POÇAS TÓXICAS = 10% de chance de envenenar
+// a cada 0,5 s (menos Veneno e Aço; Veneno anda 20% mais rápido); JUNCOS = moitas onde quem fica parado some da vista; Planta cura 1%/s.
+// REAÇÕES: FOGO queima os juncos (Água apaga) e, numa poça tóxica, causa uma EXPLOSÃO DE GÁS (fere em volta, pode envenenar).
+// ARMADILHA: nuvens de gás tóxico caindo perto dos lutadores (de 20 em 20 s).
+import {mascara,naMasc} from '../mapa.js';
+import {matoVivo,marcas,ferir,aviso,noChao,tem,semente,espiral,fogoNaElipse,naElip,toca,hyp} from './vivo.js';
 
-const ELIP = [{x:1030*.78125,y:165*.78125,rx:195*.78125,ry:95*.78125}, {x:1050*.78125,y:1005*.78125,rx:200*.78125,ry:100*.78125}];
-const sc = pts=>pts.map(([x,y])=>[Math.round(x*.78125),Math.round(y*.78125)]);
-const LAMA_E = sc([[120,520],[180,400],[330,345],[520,345],[650,420],[690,560],[640,690],[520,730],[330,775],[200,740],[130,640]]);
-const LAMA_D = sc([[1470,470],[1600,400],[1800,385],[1920,430],[1950,560],[1930,690],[1800,760],[1600,775],[1480,730],[1430,620]]);
-const GRAMA = [
-  sc([[70,110],[150,50],[300,40],[480,60],[550,130],[520,250],[400,300],[250,330],[120,320],[70,250]]),
-  sc([[1510,110],[1600,50],[1760,40],[1900,60],[1975,130],[1960,250],[1880,300],[1720,330],[1560,320],[1510,250]]),
-  sc([[70,800],[160,790],[330,800],[470,840],[560,930],[520,1040],[400,1085],[200,1090],[80,1070]]),
-  sc([[1500,900],[1580,820],[1760,800],[1930,810],[1990,880],[1985,1040],[1900,1090],[1700,1090],[1540,1070],[1500,1000]]),
-];
+const LAMA=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICcAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAODnMwAAAAAAAAAAAAAAAAAAAAAwAAAAAADw/z8AAAAAAAAAAAAAAAAAAABg7gAAAAAA/P9/AAAAAAAAAAAAAAAAAACA9P8PAAAAAL3//wEAAAAAAAAAAAAAAAAAAP7/HwAAAED+//8DAAAAAAAAAAAAAAAAAID/fz8AAACA/v3/AwAAAAAAAAAAAAAAAADg//97AAAAgP///wcAAAAAAAAAAAAAAAAA8P///wAAAAD//v8PAAAAAAAAAAAAAAAAAP79//cBAADA////DwAAAAAAAAAAAAAAAADk////AQAA4H///x8AAAAAAAAAAAAAAAAA/P///xMAAPD///8/AAAAAAAAAAAAAAAAAP7///8PAADw////fwAAAAAAAAAAAAAAAAD/////HwAA8P///38EAAAAAAAAAAAAAADA/////x8AAPj/////AQAAAAAAAAAAAAAAwP////8/AAD4/////w8AAAAAAAAAAAAAAOD/////fwAA4Pf///8fAAAAAAAAAAAAAACA////vz8AAPD7////PwAAAAAAAAAAAAAA8P////9/AAAw/////z8AAAAAAAAAAAAAAPD/////fwAA+v////8/AAAAAAAAAAAAAAD8//////8BAPr/////vwEAAAAAAAAAAAAA/P////9/AQD6/////38AAAAAAAAAAAAAAP///////wMA+///////AAAAAAAAAAAAAID///////8DAPb/////dwAAAAAAAAAAAACA////////AgD+/////18AAAAAAAAAAAAAgP///////wIA3v////8fAAAAAAAAAAAAAKD///////8AAN//////PwAAAAAAAAAAAAAA7///////AQDO/////wcAAAAAAAAAAAAAgP7//////wEA+P////8fAAAAAAAAAAAAAMD///////8BAP7/////dwAAAAAAAAAAAADA/v//////AwD+/////z8AAAAAAAAAAAAAwP7//////wEA//////8PAAAAAAAAAAAAAID8//////8BAP7+////AwAAAAAAAAAAAAAA/P//////AQD+/f///wEAAAAAAAAAAAAAAPj//////wEA+v////8AAAAAAAAAAAAAAAD4//////8DAPj///9/AAAAAAAAAAAAAAAA+P//////AQDw////fwAAAAAAAAAAAAAAAPj/////fwAAwP///z8AAAAAAAAAAAAAAADg/////38AALD///8fAAAAAAAAAAAAAAAA4P////8/AADw////HwAAAAAAAAAAAAAAAOD/////HwAA8P//nw8AAAAAAAAAAAAAAACA/////x8AACD///8GAAAAAAAAAAAAAAAAgP////8fAADA//+fAAAAAAAAAAAAAAAAAAD8////DwAAwP//DwAAAAAAAAAAAAAAAAAA/P///wcAAAD//w8AAAAAAAAAAAAAAAAAAPj///8BAAAA/u8DAAAAAAAAAAAAAAAAAAD4//3/AAAAAAC/AAAAAAAAAAAAAAAAAAAAgP///wAAAAAADAAAAAAAAAAAAAAAAAAAAID//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAWPo/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
+const TOX=mascara('AAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAAAAAAAAAAAAAAAADA/////x8AAAAAAAAAAAAAAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAAAAAID/////DwAAAAAAAAAAAAAAAAAAAAAAAABA//////8AAAAAAAAAAAAAAAAAAAAAAAAA/v//////AwAAAAAAAAAAAAAAAAAAAAAAAP7//////wcAAAAAAAAAAAAAAAAAAAAAAMD///////8PAAAAAAAAAAAAAAAAAAAAAACA////////BwAAAAAAAAAAAAAAAAAAAAAAAP7//////wMAAAAAAAAAAAAAAAAAAAAAAAD8//////8BAAAAAAAAAAAAAAAAAAAAAAAA/P//////AQAAAAAAAAAAAAAAAAAAAAAAAPD///9/KAAAAAAAAAAAAAAAAAAAAAAAAADA////PwAAAAAAAAAAAAAAAAAAAAAAAAAAAPj//x8AAAAAAAAAAAAAAAAAAAAAAAAAAADw//8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP4fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAACAx/8BAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P//AQAAAAAAAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAADg//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP//P3wAAAAAAAAAAAAAAAAAAAAAAAAAAID/////AAAAAAAAAAAAAAAAAAAAAAAAAPzn/////wAAAAAAAAAAAAAAAAAAAAAAAAD+//////8DAAAAAAAAAAAAAAAAAAAAAAAA/v//////AwAAAAAAAAAAAAAAAAAAAAAAAP///////x8AAAAAAAAAAAAAAAAAAAAAAAD+//////8/AAAAAAAAAAAAAAAAAAAAAAAA/P//////PwAAAAAAAAAAAAAAAAAAAAAAAPz//////z8AAAAAAAAAAAAAAAAAAAAAAAD8//////8/AAAAAAAAAAAAAAAAAAAAAAAA8P//////XwAAAAAAAAAAAAAAAAAAAAAAAAD+/////wEAAAAAAAAAAAAAAAAAAAAAAAAA//////8BAAAAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAAAAAID/////PwAAAAAAAAAAAAAAAAAAAAAAAACA/////x8AAAAAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
+const W=3200,H=1800;
+const IMUNE_LAMA=['GROUND','WATER','POISON'], IMUNE_TOX=['POISON','STEEL'];
+const LAMA_VEL=.6, TOX_CHANCE=.10, TOX_TICK=.5, TOX_VEL_VENENO=1.2;
+const S='fundos/swamp/';
+// elipses em volta de cada poça tóxica: a explosão de gás alcança quem está aí dentro
+const POCAS=[{x:1560,y:150,rx:520,ry:300},{x:1600,y:1650,rx:520,ry:290}];
+const poca=(x,y)=>naMasc(TOX,x,y)?(y<900?0:1):-1;
+const MT=matoVivo({tufos:['junco1','junco2','junco3','junco4','junco5','junco6','junco7','junco8'],larg:150,sem:11,
+  moitas:[{x:880,y:300,rx:200,ry:100},{x:2430,y:290,rx:190,ry:95},{x:900,y:1530,rx:200,ry:95},{x:2330,y:1540,rx:190,ry:90},{x:1700,y:1130,rx:170,ry:100}]});
+const sr=semente(909);
+const CH=espiral(14,sr);
+// obstáculos
+const arv=(x,y,s='arvore_morta')=>({x,y,r:46,s,q:'q_'+s,hpMax:360,alto:true});
+const ped=(x,y,s='pedra_musgo')=>({x,y,r:s==='pedra_musgo'?72:58,s,q:'q_'+s,hpMax:s==='pedra_musgo'?300:240});
+const toco=(x,y)=>({x,y,r:50,s:'toco_oco',q:'q_toco_oco',hpMax:240,alto:true});
+const PED=[arv(560,340),arv(2790,330,'arvore_morta2'),arv(420,1520,'arvore_morta2'),arv(2800,1500),
+  ped(1030,770),ped(2330,1060),ped(1500,520,'pedra_cogumelo'),ped(1880,1290,'pedra_cogumelo'),ped(1180,1390,'pedra_cogumelo'),ped(2560,600),
+  toco(1370,1180),toco(1960,640),toco(1500,860)];
+// tronco podre deitado: 3 círculos; o do meio tem a figura, os das pontas são "parte" dele (quebra junto)
+for(const [x,y] of [[960,1010],[2230,420]]){const i=PED.length;PED.push({x,y,r:42,s:'tronco_podre',q:'q_tronco_podre',hpMax:200});PED.push({x:x-100,y:y+4,r:40,parte:i},{x:x+100,y:y-4,r:40,parte:i})}
+const livre=(x,y)=>!PED.some(p=>hyp(p.x-x,p.y-y)<p.r+70);
+// armadilha: nuvens de gás tóxico
+const GAS=marcas({nome:'TOXIC GAS',txt:'GAS!',cor:'#B070FF',anim:'Smog',t0:14,ciclo:20,n:3,av:1.8,R:95,frac:.07,cond:'psn',chCond:.45,poupa:f=>tem(f,IMUNE_TOX),chave:'gs'});
+const zonaDe=(x,y)=>naMasc(TOX,x,y)?'toxico':naMasc(LAMA,x,y)?'lama':null;
 
 export const SWAMP = {
-  nome:'Swamp', cavavel:true, fundo:'fundos/swamp.jpg', regra:'MUD SLOWS · TOXIC POOLS · TALL GRASS HIDES', evento:'nenhum',
-  limite:{x0:66, y0:62, x1:1536, y1:845},
+  nome:'Swamp', W, H, cavavel:true, fundo:'fundos/px/swamp.png',
+  regra:'BIG MAP · MUD SLOWS · TOXIC POOLS · FIRE IGNITES GAS · REEDS HIDE', evento:'nenhum',
+  limite:{x0:170, y0:140, x1:3030, y1:1650},
   alto:[], penhasco:[], rampas:[],
-  // 3 pedregulhos e 2 troncos (cada tronco = 3 círculos pequenos)
-  pedras:[
-    {x:587,y:242,r:56},{x:801,y:434,r:60},{x:1035,y:617,r:56},
-    {x:955,y:228,r:26},{x:1050,y:190,r:26},{x:1140,y:158,r:26},
-    {x:410,y:640,r:25},{x:510,y:618,r:25},{x:610,y:597,r:25},
-  ],
-  // a primeira que casar vence: poças primeiro, depois lama, depois grama
-  zonas:[
-    {tipo:'toxico',elip:ELIP[0]},{tipo:'toxico',elip:ELIP[1]},
-    {tipo:'lama',pol:LAMA_E},{tipo:'lama',pol:LAMA_D},
-    {tipo:'grama',pol:GRAMA[0]},{tipo:'grama',pol:GRAMA[1]},{tipo:'grama',pol:GRAMA[2]},{tipo:'grama',pol:GRAMA[3]},
-  ],
+  sprites:{arvore_morta:{src:S+'arvore_morta.png',w:330,ay:.95,alto:true},arvore_morta2:{src:S+'arvore_morta2.png',w:290,ay:.95,alto:true},
+    pedra_musgo:{src:S+'pedra_musgo.png',w:260,ay:.8},pedra_cogumelo:{src:S+'pedra_cogumelo.png',w:220,ay:.8},
+    toco_oco:{src:S+'toco_oco.png',w:240,ay:.85,alto:true},tronco_podre:{src:S+'tronco_podre.png',w:340,ay:.72},
+    q_arvore_morta:{src:S+'q_arvore_morta.png',w:280,ay:.85},q_arvore_morta2:{src:S+'q_arvore_morta2.png',w:240,ay:.85},
+    q_pedra_musgo:{src:S+'q_pedra_musgo.png',w:290,ay:.75},q_pedra_cogumelo:{src:S+'q_pedra_cogumelo.png',w:260,ay:.75},
+    q_toco_oco:{src:S+'q_toco_oco.png',w:260,ay:.8},q_tronco_podre:{src:S+'q_tronco_podre.png',w:340,ay:.7},
+    ...Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['junco'+i,{src:S+'junco'+i+'.png',w:150,ay:.92}]))},
+  pedras:PED,
+  // a primeira que casar vence: poças primeiro, depois lama, depois juncos
+  zonas:[{tipo:'toxico',masc:TOX},{tipo:'lama',masc:LAMA},...MT.moitas.map(e=>({tipo:'mato',elip:e}))],
+  iniciar(L){const A=L.arena={};MT.iniciar(A);GAS.iniciar(A);A.gas=[0,0];A.queima=[0,0]},
   regras:{
-    lama:{
-      vel:(L,f)=>tem(f,IMUNE_LAMA)?1:LAMA_VEL,
-      podePular:(L,f)=>tem(f,IMUNE_LAMA), avisoPulo:'STUCK IN MUD', cor:'#B98A52',
-      evitar:(L,f)=>!tem(f,IMUNE_LAMA),
-    },
-    toxico:{
-      vel:(L,f)=>f.tipos.includes('POISON')?TOX_VEL_VENENO:1,
-      passo:(L,f,dt)=>{
-        if(tem(f,IMUNE_TOX))return;
-        // se saiu e voltou, o relógio recomeça
-        if(L.t-(f._toxUlt||-9)>.2)f._toxT=0;f._toxUlt=L.t;
-        f._toxT+=dt;
-        if(f._toxT>=TOX_TICK){f._toxT-=TOX_TICK;if(L.rnd()<TOX_CHANCE)L.condicao(f,'psn',null)}
-      },
-      evitar:(L,f)=>!tem(f,IMUNE_TOX),
-    },
-    grama:{
-      // some da vista do rival, menos se ele está na mesma moita ou colado
-      oculto:(L,f)=>{const o=L.outro(f);if(!o||!o.vivo)return false;
-        if(o.zona==='grama'&&o.zonaI===f.zonaI)return false;
-        return Math.hypot(o.x-f.x,o.y-f.y)>GRAMA_VISAO},
-      passo:(L,f,dt)=>{
-        if(!f.tipos.includes('GRASS')||f.hp>=f.st.hp)return;
-        f.hp=Math.min(f.st.hp,f.hp+f.st.hp*CURA_GRAMA*dt);
-        f._graT=(f._graT||0)+dt;if(f._graT>=2){f._graT=0;L.emit({tipo:'zonaAviso',f,txt:'+HP',cor:'#7BE070'})}
-      },
-    },
-  },
+    lama:{vel:(L,f)=>tem(f,IMUNE_LAMA)?1:LAMA_VEL,podePular:(L,f)=>tem(f,IMUNE_LAMA),avisoPulo:'STUCK IN MUD',cor:'#B98A52',evitar:(L,f)=>!tem(f,IMUNE_LAMA)},
+    toxico:{vel:(L,f)=>f.tipos.includes('POISON')?TOX_VEL_VENENO:1,
+      passo:(L,f,dt)=>{if(tem(f,IMUNE_TOX))return;
+        if(L.t-(f._toxUlt||-9)>.2)f._toxT=0;f._toxUlt=L.t;f._toxT+=dt;
+        if(f._toxT>=TOX_TICK){f._toxT-=TOX_TICK;if(L.rnd()<TOX_CHANCE)L.condicao(f,'psn',null)}},
+      evitar:(L,f)=>!tem(f,IMUNE_TOX)},
+    mato:MT.regra},
+  aoGolpe(L,g,x,y,por,R){MT.aoGolpe(L,g,x,y,por,R);
+    // FOGO em cima de uma poça tóxica: o gás explode (recarga de 10 s por poça)
+    if(g.t!=='FIRE')return;const A=L.arena;
+    for(const k of [0,1]){if(A.gas[k]>L.t)continue;if(!toca((px,py)=>poca(px,py)===k,x,y,R))continue;
+      A.gas[k]=L.t+10;A.queima[k]=L.t+3;aviso(L,por,'GAS EXPLOSION!','#FF9A3A');const c=POCAS[k];
+      for(const dx of [-240,0,240])L.emit({tipo:'mapaFx',anim:'Fire Blast',x:c.x+dx,y:c.y+(k?-60:60)});
+      for(const f of L.f){if(!noChao(f)||!naElip(f.x,f.y,c))continue;ferir(L,f,.12,por);aviso(L,f,'BLAST!','#FFB070');
+        const a=Math.atan2(f.y-c.y,f.x-c.x);f.kx=Math.cos(a)*260;f.ky=Math.sin(a)*260;f.caido=Math.max(f.caido||0,.35);
+        if(!tem(f,IMUNE_TOX)&&!f.cond&&L.rnd()<.5)L.condicao(f,'psn',por)}
+      for(const p of L.pedras)if(p.estado<2&&naElip(p.x,p.y,c))L.danoPedra(p,90)}},
+  passo(L,dt){GAS.passo(L,dt,SWAMP.limite,livre)},
+  decor:L=>MT.decor(L),
   // marcas de chão (cicatrizes) não aparecem nos líquidos
-  semMarca:(x,y)=>{const z=SWAMP_zona(x,y);return z==='toxico'||z==='lama'},
+  semMarca(x,y){return !!zonaDe(x,y)},
   pal:{fundo:'rgba(28,22,10,', sombra:'rgba(42,32,16,', lado:'#4A3A22', luz:'rgba(235,240,200,', poeira:[122,102,70]},
-  // bolhas lentas nas poças tóxicas (só visual)
-  desenharChao(c,L,dt){
-    c.save();
-    for(const e of ELIP)for(let i=0;i<5;i++){
-      const ph=(L.t*.35+i*.2+e.x*.001)%1,a=i*2.4+e.y;
-      const bx=e.x+Math.cos(a)*e.rx*.55*((i%3+1)/3),by=e.y+Math.sin(a)*e.ry*.55*((i%3+1)/3)-ph*10;
-      c.globalAlpha=.55*Math.sin(Math.PI*ph);c.strokeStyle='#D7A6FF';c.lineWidth=1.5;
-      c.beginPath();c.arc(bx,by,2+ph*4,0,Math.PI*2);c.stroke();
-    }
-    c.restore();
-  },
-  // rival escondido: só o capim balançando no lugar dele
-  desenharOculto(c,L,f){
-    c.save();c.strokeStyle='#4FBF3A';c.lineWidth=3;c.lineCap='round';
-    for(let i=0;i<7;i++){
-      const bx=f.x+(i-3)*10,sw=Math.sin(L.t*5+i*1.7)*5;
-      c.globalAlpha=.9;c.beginPath();c.moveTo(bx,f.y+6);c.quadraticCurveTo(bx+sw*.5,f.y-14,bx+sw,f.y-32-(i%3)*5);c.stroke();
-    }
-    c.restore();
-  },
-  inicio:[{x:610,y:470},{x:1000,y:440}],
-  entrada:[{x:630,y:470},{x:980,y:440}],
+  desenharChao(c,L){MT.desenharChao(c,L);
+    // bolhas lentas nas poças tóxicas (só visual)
+    c.save();POCAS.forEach((e,k)=>{for(let i=0;i<9;i++){const ph=(L.t*.35+i*.11+k*.3)%1,a=i*2.4+k*2,b=(i%3+1)/3;
+      const bx=e.x+Math.cos(a)*e.rx*.6*b,by=e.y+Math.sin(a)*e.ry*.5*b-ph*14;if(!naMasc(TOX,bx,by))continue;
+      c.globalAlpha=.6*Math.sin(Math.PI*ph);c.strokeStyle='#D7A6FF';c.lineWidth=2.5;c.beginPath();c.arc(bx,by,3+ph*7,0,6.283);c.stroke()}});c.restore()},
+  desenharFrente(c,L){const A=L.arena;if(!A)return;MT.desenharFogo(c,L);GAS.desenhar(c,L);
+    POCAS.forEach((e,k)=>{const r=A.queima[k]-L.t;if(r>0)fogoNaElipse(c,L,{x:e.x,y:e.y,rx:e.rx*.75,ry:e.ry*.6},r,3,CH)})},
+  desenharOculto:MT.desenharOculto,
+  inicio:[{x:1300,y:900},{x:2100,y:880}],
+  entrada:[{x:1320,y:900},{x:2080,y:880}],
 };
-// consulta de zona local (evita importar mapa.js e criar ciclo de módulos)
-function inPol(px,py,pol){let d=false;for(let i=0,j=pol.length-1;i<pol.length;j=i++){const[xi,yi]=pol[i],[xj,yj]=pol[j];
-  if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))d=!d}return d}
-function SWAMP_zona(x,y){
-  if(ELIP.some(e=>((x-e.x)/e.rx)**2+((y-e.y)/e.ry)**2<1))return 'toxico';
-  if(inPol(x,y,LAMA_E)||inPol(x,y,LAMA_D))return 'lama';
-  return null;
-}
