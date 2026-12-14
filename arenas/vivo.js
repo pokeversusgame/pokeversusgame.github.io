@@ -21,12 +21,16 @@ export const semente=n=>()=>(n=(n*16807)%2147483647)/2147483647;
 // ======================= ÁGUA VIVA =======================
 // corpos: função (x,y)->índice do corpo d'água (ou -1). GELO congela o corpo (anda-se por cima, escorregando); FOGO derrete;
 // ELÉTRICO dá choque em quem está dentro dele. Estado: A.gelo[b], A.choque[b].
-export function aguaViva({corpo,n,dur=12,lenta=.7}){
-  const b=f=>corpo(f.x,f.y);
+// v122 (pedido dele: "água sem funcionar como água"): fluido:true liga a água como LÍQUIDO de verdade, igual ao Tide Pool —
+// quem não é Água afunda e atola (o motor cuida da lentidão), Água nada e mergulha; gelo vira chão firme (frio)
+export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false}){
+  const b=f=>corpo(f.x,f.y);let LC=null;
   return {
+    ligar(L){LC=L},
+    frio(x,y){const A=LC&&LC.arena;if(!A||!A.gelo)return false;const k=corpo(x,y);return k>=0&&A.gelo[k]>LC.t},
     iniciar(A){A.gelo=Array(n).fill(0);A.choque=Array(n).fill(0)},
     regra:{cor:'#5AC8FF',
-      vel(L,f){const k=b(f),gel=k>=0&&L.arena.gelo[k]>L.t;if(gel)return f.tipos.includes('ICE')?1.25:1;return f.tipos.includes('WATER')?1.25:lenta},
+      vel(L,f){const k=b(f),gel=k>=0&&L.arena.gelo[k]>L.t;if(gel)return f.tipos.includes('ICE')?1.25:1;if(fluido)return 1;return f.tipos.includes('WATER')?1.25:lenta},
       aderencia(L,f){const k=b(f);return k>=0&&L.arena.gelo[k]>L.t&&!f.tipos.includes('ICE')?.15:1}},
     congelada:(L,k)=>L.arena.gelo&&L.arena.gelo[k]>L.t,
     aoGolpe(L,g,x,y,por,R,teste){const A=L.arena;const vistos=new Set();

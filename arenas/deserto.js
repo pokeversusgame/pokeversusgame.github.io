@@ -15,7 +15,7 @@ const OASIS=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const W=3200,H=1800,FUNDO=img('fundos/px/desert.png');
 const corpo=(x,y)=>naMasc(OASIS,x,y)?0:-1;
 const regraAgua=(r,g,b)=>b>r+40&&b>g-30&&b>90;
-const AG=aguaViva({corpo,n:1});
+const AG=aguaViva({corpo,n:1,fluido:true});
 const TR=faixa({nome:'TUMBLEWEED',txt:'TUMBLED!',src:'fundos/desert/feno.png',w:190,h:190,estilo:'gira',chave:'tr',t0:15,ciclo:20,vel:620,frac:.09});
 const sr=semente(5151);
 const RACHAS=[rachasEm(sr,rn=>pontoMasc(OASIS,rn),14)];
@@ -54,8 +54,9 @@ export const DESERTO = {
     q_cacto_bola:{src:S+'q_cacto_bola.png',w:250,ay:.75},q_pilar:{src:S+'q_pilar.png',w:260,ay:.85},q_arbusto:{src:S+'q_arbusto.png',w:240,ay:.8}},
   pedras:PED,
   // a primeira que casar vence: oásis, redemoinhos, depois a areia do mapa inteiro
+  agua:{masc:OASIS, frio:(x,y)=>!!(AG.frio&&AG.frio(x,y))},   // v122: o oásis é líquido de verdade
   zonas:[{tipo:'agua',masc:OASIS},{tipo:'movedica',elip:REDE[0]},{tipo:'movedica',elip:REDE[1]},{tipo:'areia',ret:{x0:0,y0:0,x1:W,y1:H}}],
-  iniciar(L){const A=L.arena={};AG.iniciar(A);TR.iniciar(A);A.areiaN=-1;A.fogo=[]},
+  iniciar(L){if(AG.ligar)AG.ligar(L);const A=L.arena={};AG.iniciar(A);TR.iniciar(A);A.areiaN=-1;A.fogo=[]},
   regras:{
     agua:AG.regra,
     areia:{vel:(L,f)=>f.tipos.includes('GROUND')?VEL_TERRA:1},
@@ -74,7 +75,7 @@ export const DESERTO = {
     if(!tempestade(L.t)||tem(f,IMUNE)||f.sub){f._areiaT=0;return}
     f._areiaT=(f._areiaT||0)+dt;
     if(f._areiaT>=1){f._areiaT-=1;ferir(L,f,DANO_S)}},
-  passo(L,dt){TR.passo(L,dt,DESERTO.limite);const A=L.arena;if(!A||!A.fogo)return;
+  passo(L,dt){if(AG.ligar)AG.ligar(L);TR.passo(L,dt,DESERTO.limite);const A=L.arena;if(!A||!A.fogo)return;
     // chamas curtas dos arbustos: ferem quem está nelas e, depois de 1 s, pulam para um arbusto seco a menos de 300 px
     for(let i=A.fogo.length-1;i>=0;i--){const q=A.fogo[i],idade=L.t-q.t;
       if(idade>=FOGO_DUR){A.fogo.splice(i,1);continue}

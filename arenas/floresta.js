@@ -12,7 +12,7 @@ const AGUA=mascara('AAAAAAAAAAAAAAAAAPj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wEAAAAA
 const corpo=(x,y)=>naMasc(AGUA,x,y)?(x<1300?1:0):-1;   // 0 = rio, 1 = lago
 const W=3200,H=1800,FUNDO=img('fundos/px/forest.png');
 const regraAgua=(r,g,b)=>b-r>70&&b>130;
-const AG=aguaViva({corpo,n:2});
+const AG=aguaViva({corpo,n:2,fluido:true});
 const MT=matoVivo({moitas:[{x:950,y:330,rx:190,ry:95},{x:560,y:1420,rx:180,ry:95},{x:1150,y:830,rx:170,ry:115},{x:2740,y:820,rx:180,ry:105},{x:2440,y:1470,rx:150,ry:85}]});
 const TR=faixa({nome:'ROLLING LOG',txt:'TIMBER!',src:'fundos/tronco.png',w:84,h:280});
 const sr=semente(4242);
@@ -27,9 +27,12 @@ for(const [x,y] of [[1250,1360],[2760,1220]]){const i=PED.length;PED.push({x,y,r
 
 export const FLORESTA = {
   nome:'Forest', W, H, cavavel:true, fundo:'fundos/px/forest.png',
-  regra:'BIG MAP · FIRE BURNS GRASS · ICE FREEZES WATER · ROLLING LOGS', evento:'nenhum',
+  regra:'BIG MAP · ONLY WATER TYPES SWIM · FIRE BURNS GRASS · ICE FREEZES WATER · ROLLING LOGS', evento:'nenhum',
   limite:{x0:200, y0:170, x1:2990, y1:1610},
   alto:[], penhasco:[], rampas:[],
+  agua:{masc:AGUA, frio:(x,y)=>!!(AG.frio&&AG.frio(x,y))},   // v122: rio e lago são líquido de verdade
+  // caminho seco para a IA de quem não nada: margem direita → ponte de cima → margem esquerda → ponte de baixo → margem direita
+  caminho:[{x:2300,y:505},{x:2000,y:505},{x:1720,y:505},{x:1720,y:860},{x:1720,y:1230},{x:2000,y:1230},{x:2300,y:1230}],
   sprites:{arvore1:{src:S+'arvore1.png',w:300,ay:.95,alto:true},arvore2:{src:S+'arvore2.png',w:260,ay:.95,alto:true},
     pedra1:{src:S+'pedra1.png',w:210,ay:.8},pedra2:{src:S+'pedra2.png',w:186,ay:.8},tronco_caido:{src:S+'tronco_caido.png',w:310,ay:.72},
     coluna:{src:S+'coluna.png',w:150,ay:.93,alto:true},toco1:{src:S+'toco1.png',w:230,ay:.8},toco2:{src:S+'toco2.png',w:180,ay:.8},
@@ -37,10 +40,10 @@ export const FLORESTA = {
     ...Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['mato'+i,{src:S+'mato'+i+'.png',w:120,ay:.92}]))},
   pedras:PED,
   zonas:[{tipo:'agua',masc:AGUA},...MT.moitas.map(e=>({tipo:'mato',elip:e}))],
-  iniciar(L){const A=L.arena={};AG.iniciar(A);MT.iniciar(A);TR.iniciar(A)},
+  iniciar(L){if(AG.ligar)AG.ligar(L);const A=L.arena={};AG.iniciar(A);MT.iniciar(A);TR.iniciar(A)},
   regras:{agua:AG.regra,mato:MT.regra},
   aoGolpe(L,g,x,y,por,R){AG.aoGolpe(L,g,x,y,por,R);MT.aoGolpe(L,g,x,y,por,R)},
-  passo(L,dt){TR.passo(L,dt,FLORESTA.limite)},
+  passo(L,dt){if(AG.ligar)AG.ligar(L);TR.passo(L,dt,FLORESTA.limite)},
   decor:L=>MT.decor(L),
   semMarca(x,y){return naMasc(AGUA,x,y)},
   pal:{fundo:'rgba(34,26,12,', sombra:'rgba(52,40,20,', lado:'#5A4628', luz:'rgba(240,255,210,', poeira:[128,108,70]},
