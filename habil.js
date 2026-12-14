@@ -7,7 +7,7 @@ export function habInicial(dex, bd) { const l = HAB_ESP[dex] || []; return bd &&
 export const habMega = nome => HAB_MEGA[nome] || null;
 
 // ---------- famílias de golpes ----------
-const CONTATO = new Set(['melee', 'dash', 'prende', 'barrigada', 'voo']);
+const CONTATO = new Set(['melee', 'dash', 'prende', 'barrigada', 'voo', 'sombra', 'rola', 'furia', 'chute']);
 export const contato = g => !!g && CONTATO.has(g.forma);
 const re = s => new RegExp(s);
 const SOCO = re('Punch|Hammer Arm|Meteor Mash|Sky Uppercut|Ice Hammer|Double Iron Bash|Rage Fist|Headlong Rush|Surging Strikes|Wicked Blow');

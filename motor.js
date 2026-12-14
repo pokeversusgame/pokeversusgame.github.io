@@ -40,17 +40,20 @@ const RAIO=['Thunderbolt'], CONE=['Dragon Breath','Rock Slide'], ONDA=['Earthqua
 const CONTATO=['Fire Fang','Slash','Aqua Tail','Bite','Quick Attack','Iron Tail','Waterfall','Horn Attack','Megahorn','Crunch','Ice Fang',
   'Dragon Claw','Fire Punch','Aerial Ace','Bullet Punch','X-Scissor','Night Slash','Leaf Blade','Close Combat','Meteor Mash','Extreme Speed'];
 const CHAO={melee:1,dash:1,prende:1,onda:1,cone:1,pilares:1,barrigada:1,cavar:1};   // v92: golpes que não alcançam quem voa alto (proj/raio/feixe alcançam)
-const REC_FORMA={voo:1.15,feixe:1.2,raio:1.05,onda:1.1,cone:1.05,melee:.8,dash:1,proj:1,pilares:1.1,prende:1.25,barrigada:1.05,cavar:1.1};
+const REC_FORMA={sombra:1.15,rola:1.1,furia:1.25,chute:1.05,voo:1.15,feixe:1.2,raio:1.05,onda:1.1,cone:1.05,melee:.8,dash:1,proj:1,pilares:1.1,prende:1.25,barrigada:1.05,cavar:1.1};
 // peso dos golpes (11/12): menos acertos, cada um maior; feixes dão poucos pulsos grandes em vez de fatias a cada 0,1 s
 const ITEM_TIPO={silkscarf:'NORMAL',charcoal:'FIRE',mysticwater:'WATER',miracleseed:'GRASS',magnet:'ELECTRIC',nevermeltice:'ICE',blackbelt:'FIGHTING',poisonbarb:'POISON',
   softsand:'GROUND',sharpbeak:'FLYING',twistedspoon:'PSYCHIC',silverpowder:'BUG',hardstone:'ROCK',spelltag:'GHOST',dragonfang:'DRAGON',blackglasses:'DARK',metalcoat:'STEEL',fairyfeather:'FAIRY'};
 const ITEM_NOME={focussash:'FOCUS SASH',sitrus:'SITRUS BERRY',lum:'LUM BERRY',rockyhelmet:'ROCKY HELMET'};
 const DANO_K=2.1, FEIXE_PERIODO=.3, FEIXE_TOTAL=2.4, TETO_DANO=.5, TETO_CRIT=.65, JANELA_COMBO=2;
-const PODER_FORMA={voo:1.1,melee:1.05,dash:1.1,proj:1,onda:.9,cone:.85,feixe:.8,raio:.9,pilares:.95,prende:.7,barrigada:1.1,cavar:1.05};
+const PODER_FORMA={sombra:1.1,rola:1,furia:1,chute:1.1,voo:1.1,melee:1.05,dash:1.1,proj:1,onda:.9,cone:.85,feixe:.8,raio:.9,pilares:.95,prende:.7,barrigada:1.1,cavar:1.05};
 // golpes que mexem com o cenário, como no anime (10/12, vídeo do Onix e do Snorlax): pilares saem do chão, cauda prende,
 // pulo com barrigada abre cratera, cavar e sair debaixo do alvo
 const ESPECIAL={'Stone Edge':'pilares','Rock Tomb':'pilares','Wrap':'prende','Bind':'prende','Constrict':'prende',
-  'Heavy Slam':'barrigada','Body Slam':'barrigada','Dig':'cavar','Fly':'voo','Bounce':'voo'};   // 13/12 Fly/Bounce: sobe, some no céu, a sombra persegue e cai atacando (Dig ao contrário)
+  'Heavy Slam':'barrigada','Body Slam':'barrigada','Dig':'cavar','Fly':'voo','Bounce':'voo','Sky Attack':'voo','Dive':'cavar',
+  'Phantom Force':'sombra','Shadow Force':'sombra','Rollout':'rola','Ice Ball':'rola','Steel Roller':'rola','Outrage':'furia','Thrash':'furia','Petal Dance':'furia',
+  'High Jump Kick':'chute','Jump Kick':'chute'};   /* v116: cada golpe com o movimento do jogo original */
+const VORTICE={'Whirlpool':1,'Fire Spin':1,'Sand Tomb':1,'Magma Storm':1,'Infestation':1};   /* v116: prende o alvo num redemoinho */   // 13/12 Fly/Bounce: sobe, some no céu, a sombra persegue e cai atacando (Dig ao contrário)
 const REC_STATUS={'Hypnosis':8,'Sleep Powder':9,'Thunder Wave':8,'Will-O-Wisp':8};
 export function golpe(nome){
   const d=GOLPES[nome], g={nome,...d,pw:d.pw||0};const fx=FEIXE[nome]||d.feixe;
@@ -68,7 +71,7 @@ export function golpe(nome){
   else g.rec=Math.round(clamp(.01195*Math.pow(Math.max(g.pw,35),1.3)*REC_FORMA[g.forma],.8,8)*REC_ARENA*20)/20;
   const pr=d.prio?1:0;
   g.alc={melee:78+pr*70,dash:120+pr*40,proj:256,raio:256,cone:160,onda:g.pw>=100?150:g.pw>=70?120:92,si:30,
-    feixe:fx?fx[2]*32*1.3:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420}[g.forma]*K;
+    feixe:fx?fx[2]*32*1.3:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
   if(g.forma==='feixe'){g.dur=fx[0];g.larg=fx[1]*2*K}
   // aviso da IA (telegrafia)
   g.aviso=g.forma==='si'?.25*1.35:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0))*1.35;
@@ -158,7 +161,7 @@ export class Luta{
   saida(f,tipo){const o=this.outro(f);if(!o||!o.vivo||!f.vivo||o.alto||o.sub||o.mergulho>0)return;const d=hyp(o.x-f.x,o.y-f.y);if(d>58*K+o.raio*.6)return;   // v95: sai por baixo do rival e acerta (Dig / Dive)
     const g=golpe(tipo==='WATER'?'Dive':'Dig'),h0=o.hp;this.acertar(f,o,g,.7);if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.vz=Math.max(o.vz,Math.sqrt(2*GRAV*80*K));o.z=Math.max(o.z,1);o.arremesso=true;o.arrVoa=false;o.caido=Math.max(o.caido,.55)}}
   podeCavar(f){return !!this.mapa.cavavel&&f.tipos.includes('GROUND')&&f.mob!=='voa'&&!f.fluido&&f.z<=.5&&!f.cava}   // v94: arena de terra (pedreira, caldeira, pântano)
-  podeAgir(f){return !(f.mergulho>0)&&!(f.toca>0)&&f.vivo&&!f.preso&&!f.prendendo&&!f.salto&&!f.cava&&f.trava<=0&&f.caido<=0&&f.esqT<=0&&!f.noAr&&!f.feixe&&!f.dash&&!f.preparo&&!(f.cond==='slp'||f.cond==='frz')}
+  podeAgir(f){return !(f.mergulho>0)&&!(f.toca>0)&&f.vivo&&!f.preso&&!f.prendendo&&!f.salto&&!f.cava&&f.trava<=0&&f.caido<=0&&f.esqT<=0&&!f.noAr&&!f.feixe&&!f.dash&&!f.preparo&&!f.furia&&!(f.cond==='slp'||f.cond==='frz')}
   pedirGolpe(f,i){if(!this.podeAgir(f)||f.cd[i]>0||f.intervalo>0)return false;const g=f.golpes[i];if(f.item==='assaultvest'&&g.cat==='S')return false;
     const alvo=this.outro(f);f.mira=Math.atan2(alvo.y-f.y,alvo.x-f.x);
     this.disparar(f,i);return true}
@@ -167,7 +170,7 @@ export class Luta{
     if(f.item&&f.item.startsWith('choice'))for(let j=0;j<4;j++)if(j!==i&&f.cd[j]<1.5){f.cd[j]=1.5;f.cdTot[j]=Math.max(f.cdTot[j],1.5)}
     const alvo=this.outro(f);const ang=f.mira;
     f.dir=dirDe(Math.cos(ang),Math.sin(ang));f.poseT=0;f.poseFixa=.45;
-    f._alt=!f._alt;f.pose=g.forma==='si'?'Folego':g.forma==='melee'?(f._alt?'Golpe':'Golpe2'):g.forma==='dash'?'Avanco':g.forma==='prende'?'Prende':g.forma==='barrigada'?'Folego':g.forma==='cavar'?'Mergulha'
+    f._alt=!f._alt;f.pose=g.forma==='si'?'Folego':g.forma==='melee'?(f._alt?'Golpe':'Golpe2'):g.forma==='dash'?'Avanco':g.forma==='prende'?'Prende':g.forma==='barrigada'?'Folego':g.forma==='cavar'?'Mergulha':g.forma==='chute'?'Folego':g.forma==='rola'?'Gira':g.forma==='furia'?'Avanco':g.forma==='sombra'?'Afunda'
       :g.cat==='E'?(g.t==='ELECTRIC'?'Choque':(g.forma==='onda'||g.forma==='cone')?'Onda':'Especial'):'Golpe';
     this.emit({tipo:'golpe',f,g});
     const ca=Math.cos(ang),sa=Math.sin(ang);
@@ -192,7 +195,12 @@ export class Luta{
           if(f.vivo&&alvo.vivo&&!alvo.preso&&d<=g.alc+alvo.raio&&Math.abs(angDif(a,f.mira))<=1.2&&alvo.z<=12&&Math.abs(alvo.alt-f.alt)<=.5){const h0=alvo.hp;this.acertar(f,alvo,g,1);if(alvo.hp<h0&&alvo.vivo)this.prender(f,alvo,g)}}});break;
       case 'barrigada':{const d=Math.min(hyp(alvo.x+alvo.vx*.25-f.x,alvo.y+alvo.vy*.25-f.y),g.alc),a=Math.atan2(alvo.y+alvo.vy*.25-f.y,alvo.x+alvo.vx*.25-f.x);
         f.trava=.8;{const Lm=this.mapa.limite,rr=Math.min(f.raio,30*K);f.salto={g,t:0,tot:1.0,x0:f.x,y0:f.y,x1:clamp(f.x+Math.cos(a)*d,Lm.x0+rr,Lm.x1-rr),y1:clamp(f.y+Math.sin(a)*d,Lm.y0+rr*.6,Lm.y1-4),alt:150*K}}this.emit({tipo:'saltoGolpe',f})}break;
-      case 'cavar': f.trava=4;f.cava={g,fase:0,t:0,rT:0};this.emit({tipo:'cavaEntra',f,x:f.x,y:f.y});break;
+      case 'cavar':{const ag=g.nome==='Dive';f.trava=4;f.cava={g,fase:0,t:0,rT:0,agua:ag};this.emit({tipo:'cavaEntra',f,x:f.x,y:f.y,agua:ag})}break;
+      case 'sombra': f.trava=4;f.cava={g,modo:'sombra',fase:0,t:0,ox:f.x,oy:f.y};f.vx=f.vy=0;this.emit({tipo:'sombraSome',f,x:f.x,y:f.y});break;
+      case 'rola': f.trava=4;f.cava={g,modo:'rola',fase:0,t:0,n:0,gap:0,ang};f.vx=f.vy=0;this.emit({tipo:'rolaComeca',f,x:f.x,y:f.y});break;
+      case 'furia': f.trava=.3;f.furia={g,n:0,esp:0};break;
+      case 'chute':{const d=Math.min(hyp(alvo.x+alvo.vx*.3-f.x,alvo.y+alvo.vy*.3-f.y),g.alc),a=Math.atan2(alvo.y+alvo.vy*.3-f.y,alvo.x+alvo.vx*.3-f.x);
+        f.trava=.8;{const Lm=this.mapa.limite,rr=Math.min(f.raio,30*K);f.salto={g,chute:1,t:0,tot:.8,x0:f.x,y0:f.y,x1:clamp(f.x+Math.cos(a)*d,Lm.x0+rr,Lm.x1-rr),y1:clamp(f.y+Math.sin(a)*d,Lm.y0+rr*.6,Lm.y1-4),alt:110*K}}this.emit({tipo:'saltoGolpe',f,chute:1})}break;
       case 'voo': f.trava=4;f.cava={g,modo:'voo',fase:0,t:0};f.vx=f.vy=0;f.voo=0;f.salto=null;this.emit({tipo:'vooSobe',f,x:f.x,y:f.y});break;
       case 'cone': f.trava=.2;this.emit({tipo:'cone',f,g,ang,R:g.alc});this.chao(g,f.x+Math.cos(ang)*(g.alc||120)*.6,f.y+Math.sin(ang)*(g.alc||120)*.6,f,(g.alc||120)*.45);{const d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);
         this.pend.push({t:d/(g.alc*2.4)+.05,fn:()=>{const d2=hyp(alvo.x-f.x,alvo.y-f.y),a2=Math.atan2(alvo.y-f.y,alvo.x-f.x);
@@ -217,6 +225,33 @@ export class Luta{
   pancada(f,g){const R=100*K,alvo=this.outro(f);this.emit({tipo:'barrigada',f,x:f.x,y:f.y,R});this.hitstop=Math.max(this.hitstop,.08);
     if(alvo.vivo&&alvo.z<=14&&hyp(alvo.x-f.x,(alvo.y-f.y)/.62)<=R+alvo.raio*.4){const em=hyp(alvo.x-f.x,alvo.y-f.y)<f.raio+alvo.raio;this.acertar(f,alvo,g,em?1.2:1);alvo.caido=Math.max(alvo.caido,.55)}
     for(const p of this.pedras)if(p.estado<2&&hyp(p.x-f.x,(p.y-f.y)/.62)<=R)this.danoPedra(p,g.pw*.7)}
+  // v116 High Jump Kick / Jump Kick: acerta quem está no ponto do pouso; errou, passa direto e cai (perde vida, como no jogo)
+  chutePousa(f,g){const o=this.outro(f),d=hyp(o.x-f.x,o.y-f.y);f.pose='Golpe';f.poseT=0;f.poseFixa=.35;
+    if(o.vivo&&!o.fora&&o.z<=24*K&&!o.alto&&d<=f.raio+o.raio+34*K&&!(o.iframes>0)){const a=Math.atan2(o.y-f.y,o.x-f.x)||0;this.emit({tipo:'chuteAcerta',f,x:o.x,y:o.y});const h0=o.hp;this.acertar(f,o,g,1);
+      if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.kx+=Math.cos(a)*520*K;o.ky+=Math.sin(a)*520*K;o.caido=Math.max(o.caido,.4)}return}
+    f.trava=.9;f.caido=Math.max(f.caido,.8);if(f.hab!=='MAGICGUARD'){const v=Math.max(1,Math.round(f.st.hp*(g.nome==='High Jump Kick'?.18:.12)));f.hp-=v;this.emit({tipo:'chuteFalha',f,x:f.x,y:f.y,v});
+      this.emit({tipo:'acerto',f:null,alvo:f,dano:v,ef:1,x:f.x,y:f.y-f.raio*.7,evento:1});if(f.hp<=0){o.kos++;this.nocaute(f,o)}}else this.emit({tipo:'chuteFalha',f,x:f.x,y:f.y,v:0})}
+  // v116 Rollout e afins: rola atrás do rival (vira devagar), até 3 batidas cada vez mais fortes
+  passoRola(f,c,o,dt){c.t+=dt;f.trava=Math.max(f.trava,.1);c.gap-=dt;const Lm=this.mapa.limite;
+    const alvoA=Math.atan2(o.y-f.y,o.x-f.x),dif=angDif(alvoA,c.ang),giro=2.6*dt;c.ang+=clamp(dif,-giro,giro);const v=(330+40*c.n)*K*dt;
+    const nx=f.x+Math.cos(c.ang)*v,ny=f.y+Math.sin(c.ang)*v;if(nx<Lm.x0+f.raio||nx>Lm.x1-f.raio)c.ang=Math.PI-c.ang;if(ny<Lm.y0+f.raio*.6||ny>Lm.y1-4)c.ang=-c.ang;
+    this.andando=true;this.mover(f,Math.cos(c.ang)*v,Math.sin(c.ang)*v);this.andando=false;f.dir=dirDe(Math.cos(c.ang),Math.sin(c.ang));
+    const pb=this.bateu;if(pb&&pb.estado<2){this.danoPedra(pb,c.g.pw*.5);c.ang+=Math.PI;this.emit({tipo:'rolaBate',f,x:f.x,y:f.y})}
+    if(c.gap<=0&&o.vivo&&!o.fora&&!o.alto&&o.z<=14&&hyp(o.x-f.x,o.y-f.y)<=f.raio+o.raio+6*K){const esc=[.6,.85,1.1][c.n]||1.1,h0=o.hp;c.n++;c.gap=.35;this.emit({tipo:'rolaBate',f,x:o.x,y:o.y,n:c.n});this.acertar(f,o,c.g,esc);
+      if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.kx+=Math.cos(c.ang)*360*K;o.ky+=Math.sin(c.ang)*360*K}c.ang+=Math.PI*.85}
+    if(c.n>=3||c.t>=2.6||f.caido>0){f.cava=null;f.trava=.35;f.pose='Idle';if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}}
+  // v116 Phantom Force / Shadow Force: some na sombra, fica intocável e reaparece atrás do rival (fura Protect)
+  passoSombra(f,c,o,dt){c.t+=dt;f.trava=Math.max(f.trava,.1);f.iframes=Math.max(f.iframes,c.fase===2&&c.t>.12?0:.1);const Lm=this.mapa.limite;
+    const atras=()=>{let ax=o.x-c.ox,ay=o.y-c.oy,n=hyp(ax,ay);if(n<1){ax=1;ay=0;n=1}const dd=f.raio+o.raio+14*K;return{x:clamp(o.x+ax/n*dd,Lm.x0+20,Lm.x1-20),y:clamp(o.y+ay/n*dd*.7,Lm.y0+20,Lm.y1-8)}};
+    if(c.fase===0){if(c.t>=.35){c.fase=1;c.t=0;f.sub=false}}
+    else if(c.fase===1){const p=atras();c.dx=p.x;c.dy=p.y;if(c.t>=.6){c.fase=2;c.t=0;f.x=p.x;f.y=p.y;f.dir=dirDe(o.x-f.x,o.y-f.y);if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);this.emit({tipo:'sombraVolta',f,x:f.x,y:f.y})}}
+    else if(c.t>=.2){f.cava=null;f.trava=.35;f.pose='Golpe';f.poseT=0;f.poseFixa=.35;const d=hyp(o.x-f.x,o.y-f.y);this.emit({tipo:'corte',f,g:c.g,ang:Math.atan2(o.y-f.y,o.x-f.x)});
+      if(o.vivo&&!o.fora&&!o.alto&&o.z<=20&&d<=f.raio+o.raio+44*K){o.protegido=0;const h0=o.hp;this.acertar(f,o,c.g,1);if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){const a=Math.atan2(o.y-f.y,o.x-f.x);o.kx+=Math.cos(a)*380*K;o.ky+=Math.sin(a)*380*K}}}}
+  // v116 Outrage / Thrash / Petal Dance: três investidas seguidas e depois fica confuso de cansaço
+  passoFuria(f,dt){const u=f.furia;f.trava=Math.max(f.trava,.1);if(f.dash)return;u.esp-=dt;if(u.esp>0)return;const o=this.outro(f);
+    if(u.n>=3||!o.vivo||o.fora){f.furia=null;f.trava=.3;if(f.vivo&&!(f.conf>0)&&!HB.semConf(this,f,null)){f.conf=3;this.emit({tipo:'confuso',f})}return}
+    const a=Math.atan2(o.y-f.y,o.x-f.x),dist=Math.min(u.g.alc,Math.max(60*K,hyp(o.x-f.x,o.y-f.y)+20*K));u.n++;u.esp=.16;f.mira=a;f.dir=dirDe(Math.cos(a),Math.sin(a));f.pose='Avanco';f.poseT=0;f.poseFixa=.25;
+    f.dash={g:u.g,t:.2,vx:Math.cos(a)*dist/.2,vy:Math.sin(a)*dist/.2,acertou:false,esc:.42};this.emit({tipo:'furiaInveste',f,n:u.n})}
   areaFrente(f,g,alc,arco){const alvo=this.outro(f),d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);
     this.emit({tipo:'corte',f,g,ang:f.mira});
     if(d<=alc+alvo.raio&&(d<alvo.raio+f.raio||Math.abs(angDif(a,f.mira))<=arco)&&Math.abs(alvo.alt-f.alt)<=.5&&!alvo.alto)this.acertar(f,alvo,g,1);
@@ -285,7 +320,7 @@ export class Luta{
     dano=Math.min(dano,alvo.hp);dano=HB.danoFinal(this,f,alvo,dano);const hpAntes=alvo.hp;
     if(dano>=alvo.hp&&alvo.item==='focussash'&&!alvo.itemGasto&&alvo.hp>1){alvo.itemGasto=true;dano=alvo.hp-1;this.emit({tipo:'item',f:alvo,nome:ITEM_NOME.focussash})}
     if(f.item==='lifeorb'&&dano>0&&f.hp>1&&!HB.semDanoIndireto(f))f.hp=Math.max(1,f.hp-Math.max(1,Math.round(dano*.2)));
-    if(alvo.item==='rockyhelmet'&&(g.forma==='melee'||g.forma==='dash')&&f.hp>1&&!HB.semDanoIndireto(f))f.hp=Math.max(1,f.hp-Math.round(f.st.hp*.06));
+    if(alvo.item==='rockyhelmet'&&HB.contato(g)&&f.hp>1&&!HB.semDanoIndireto(f))f.hp=Math.max(1,f.hp-Math.round(f.st.hp*.06));
     alvo.hp-=dano;f.danoFeito+=dano;if(alvo.hp<=0&&!alvo.koPor){alvo.koPor=f.nome;f.kos=(f.kos||0)+1}
     if(dano>0){const q=dano/alvo.st.hp;this.ganhaEnergia(f.lado,q*42);this.ganhaEnergia(alvo.lado,q*24)}   // bater enche mais que apanhar; cheia em ~25 s de troca de golpes (medido 13/12)
     const r=dano/alvo.st.hp,forte=r>=.15||(crit&&g.pw>=50);
@@ -322,13 +357,14 @@ export class Luta{
       if(uma&&g.ef.euc&&this.rnd()<g.ef.euc.p)this.aplicarEu(f,{nome:'Meteor Mash+',t:'STEEL',ef:{eu:{ATK:1}}})
       if(uma&&e.troca&&f.hp>0)this.voltaGolpe(f,alvo);   // 13/12 v112: U-turn, Volt Switch, Flip Turn, Parting Shot: bate e volta (no time, troca sem esperar)
       if(uma&&e.arrasta&&alvo.hp>0)this.arrastar(alvo,f)}   // Dragon Tail, Circle Throw, Roar, Whirlwind: tira o alvo de campo (1x1: arremessa longe)
+    if(VORTICE[g.nome]&&dano>0&&alvo.vivo&&alvo.hp>0&&!alvo.vortice){alvo.vortice={t:3.5,tipo:g.t,lado:f.lado,tick:0};this.emit({tipo:'vortice',f:alvo,t:g.t})}
     HB.aposAcerto(this,f,alvo,g,tg,dano,crit,ef,fis,hpAntes);   // 13/12 habilidades: contato (Static, Rough Skin…), reações e nocaute (Moxie…)
     if(alvo.prendendo&&alvo.prendendo.preso)this.soltar(alvo.prendendo);
     if(alvo.hp<=0){f.kos++;this.nocaute(alvo,f)}
   }
   // ---------- times: nocaute, troca, entrada ----------
   vivosDo(l){return this.times[l].filter(f=>f.hp>0)}
-  nocaute(alvo,por){if(alvo.preso)this.soltar(alvo);if(alvo.prendendo&&alvo.prendendo.preso)this.soltar(alvo.prendendo);alvo.salto=null;alvo.cava=null;alvo.sub=false;alvo.toca=0;alvo.koT=this.t;alvo.feixe=null;alvo.dash=null;alvo.preparo=null;this.emit({tipo:'ko',f:alvo,por});
+  nocaute(alvo,por){if(alvo.preso)this.soltar(alvo);if(alvo.prendendo&&alvo.prendendo.preso)this.soltar(alvo.prendendo);if(alvo.cava&&alvo.cava.modo==='voo'){alvo.z=0;alvo.vz=0}alvo.salto=null;alvo.cava=null;alvo.furia=null;alvo.vortice=null;alvo.sub=false;alvo.toca=0;alvo.koT=this.t;alvo.feixe=null;alvo.dash=null;alvo.preparo=null;this.emit({tipo:'ko',f:alvo,por});
     const l=alvo.lado;this.esc[l]=null;
     const resta=this.vivosDo(l);if(!resta.length){this.terminar(1-l,'ko');return}
     // 13/12 (pedido dele: troca frágil): jogador com 2+ no banco escolhe quem entra; rival e último do banco entram sozinhos
@@ -352,7 +388,7 @@ export class Luta{
     if(!f.ia){this.esc[l]={lado:l,t:0,cur:this.times[l].indexOf(banco[0]),velho:f,ko:false};this.emit({tipo:'escolhaTroca',lado:l});return 'escolhendo'}
     this.recolher(f);this.entrar(l,this.melhorReserva(l,banco),.6);this.trocaCd[l]=TROCA_CD;return 'ok'}
   cancelarTroca(l=0){const e=this.esc[l];if(!e||e.ko)return false;this.esc[l]=null;return true}
-  recolher(f){HB.sai(this,f);if(f.cava&&f.cava.modo==='voo'){f.z=0;f.vz=0}if(f.preso)this.soltar(f);if(f.prendendo&&f.prendendo.preso)this.soltar(f.prendendo);f.salto=null;f.cava=null;f.sub=false;f.toca=0;f.fora=true;f.volta=0;f.conf=0;f.preparo=null;f.feixe=null;f.dash=null;f.vx=f.vy=f.kx=f.ky=0;f.z=0;f.vz=0;f.voo=0;f.buffs=[];this.emit({tipo:'recolhe',f})}
+  recolher(f){HB.sai(this,f);if(f.cava&&f.cava.modo==='voo'){f.z=0;f.vz=0}if(f.preso)this.soltar(f);if(f.prendendo&&f.prendendo.preso)this.soltar(f.prendendo);f.salto=null;f.cava=null;f.furia=null;f.vortice=null;f.sub=false;f.toca=0;f.fora=true;f.volta=0;f.conf=0;f.preparo=null;f.feixe=null;f.dash=null;f.vx=f.vy=f.kx=f.ky=0;f.z=0;f.vz=0;f.voo=0;f.buffs=[];this.emit({tipo:'recolhe',f})}
   escolherTroca(i,l=0){const e=this.esc[l];if(!e)return false;const novo=this.times[e.lado][i];
     if(!novo||novo.hp<=0||novo===e.velho)return false;this.esc[l]=null;
     if(e.ko){this.entrar(e.lado,novo,0);return true}   // por nocaute: entra já e não conta no limite
@@ -373,7 +409,7 @@ export class Luta{
     for(let l=0;l<2;l++){const f=this.f[l];if(!f||!f.ia||this.formato<2||f.hp<=0||f.fora)continue;this.iaTrocaT[l]-=dt;if(this.iaTrocaT[l]>0)continue;this.iaTrocaT[l]=1.5;
       const r=f.hp/f.st.hp;if(r>=.5||f.campoT<3||this.trocaCd[l]>0||f.preparo||f.feixe||f.dash||f.noAr)continue;
       if(this.times[l].some(x=>x!==f&&x.hp>0&&x.hp/x.st.hp>=2*r)&&this.rnd()<.75)this.pedirTroca(l)}}
-  terminar(venc,porque){if(this.fim)return;for(const f of this.f){if(!f)continue;if(f.preso)this.soltar(f);if(f.sub||f.cava){if(f.cava&&f.cava.modo==='voo'){f.z=Math.min(f.z,1)}f.sub=false;f.cava=null;f.toca=0;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}if(f.salto){f.salto=null;f.z=0}}this.fim={venc,porque,t:this.t};this.emit({tipo:'fim',venc,porque})}
+  terminar(venc,porque){if(this.fim)return;for(const f of this.f){if(!f)continue;if(f.preso)this.soltar(f);f.furia=null;f.vortice=null;if(f.sub||f.cava){if(f.cava&&f.cava.modo==='voo'){f.z=Math.min(f.z,1)}f.sub=false;f.cava=null;f.toca=0;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}if(f.salto){f.salto=null;f.z=0}}this.fim={venc,porque,t:this.t};this.emit({tipo:'fim',venc,porque})}
 
   // ---------- passo ----------
   passo(dt,ent){this.ev.length=0;this.quadro=(this.quadro||0)+1;if(this.fim){this.t+=dt;this.animar(dt);return}
@@ -437,7 +473,7 @@ export class Luta{
   aderencia(f){const R=this.regra(f);return R&&R.aderencia?R.aderencia(this,f):1}
   oculto(f){if(!f||!f.vivo||this.t<(f.reveladoAte||0))return false;   // atacar revela por 0,8 s
     const R=this.regra(f);if(R&&R.oculto&&R.oculto(this,f))return true;return !!(this.mapa.ocultoExtra&&this.mapa.ocultoExtra(this,f))}
-  multVel(f){let m=f.mult('vel')*HB.vel(this,f);if(f.item==='choicescarf')m*=1.35;if(f.cond==='par')m*=.6;{const R=this.regra(f);if(R&&R.vel)m*=R.vel(this,f)}
+  multVel(f){let m=f.mult('vel')*HB.vel(this,f)*(f.vortice?.7:1);if(f.item==='choicescarf')m*=1.35;if(f.cond==='par')m*=.6;{const R=this.regra(f);if(R&&R.vel)m*=R.vel(this,f)}
     if(f.fluido&&this.nativo(f,f.fluido))m*=f.fluido==='lava'?1.1:f.mergulho>0?1.25*1.25:1.25;
     else if(f.fluido)m*=.3;                                   // atolado dentro
     else if(f.afundo>.02)m*=.35+.4*(1-Math.min(1,f.afundo/.32)); // escalando a borda para sair
@@ -448,7 +484,7 @@ export class Luta{
     const n=hyp(mx,my)||1;const perfeita=this.proj.some(p=>p.dono!==f&&hyp(p.x-f.x,p.y-f.y)<=92*K);
     if(!perfeita){f.esqCargas--;if(f.esqRec<=0)f.esqRec=2.5}f.esqGap=.22;f.esqAte=this.t+.3;
     f.esqT=.2;const dist=76*K*1.3,v0=dist*2.4/.2;f.esqVx=mx/n*v0;f.esqVy=my/n*v0;f.iframes=Math.max(f.iframes,.3);
-    f.trava=0;f.preparo=null;f.pose='Hop';f.poseT=0;f.poseFixa=.34;this.emit({tipo:'esquiva',f,perfeita});return true}
+    f.trava=0;f.preparo=null;f.furia=null;f.pose='Hop';f.poseT=0;f.poseFixa=.34;this.emit({tipo:'esquiva',f,perfeita});return true}
   pular(f){if(f.mergulho>0||f.toca>0||f.preso||f.prendendo||f.salto||f.cava||f.puloCd>0||f.noAr||(f.afundo>.16&&!this.nativo(f,f.fluido||'lava'))||!f.vivo||f.caido>0||f.trava>0||f.feixe||f.dash||f.esqT>0||f.cond==='slp'||f.cond==='frz')return false;
     if(this.podeCavar(f)){f.toca=TOCA_DUR;f.sub=true;f.tocaR=0;f.iframes=Math.max(f.iframes,TOCA_DUR);f.puloCd=TOCA_DUR+TOCA_CD;f.puloTot=f.puloCd;f.vx*=.5;f.vy*=.5;this.emit({tipo:'entraToca',f,x:f.x,y:f.y});return true}   // v94: tipo Terra cava em arena de terra
     if(f.fluido==='agua'&&f.tipos.includes('WATER')){f.mergulho=MERG_DUR;f.iframes=Math.max(f.iframes,MERG_DUR);f.puloCd=MERG_DUR+MERG_CD;f.puloTot=f.puloCd;this.emit({tipo:'mergulha',f,x:f.x,y:f.y});return true}
@@ -495,6 +531,9 @@ export class Luta{
           if(f.hp<=0){const o=this.outro(f);o.kos++;this.nocaute(f,o)}}
         if(f.cond==='par'&&this.rnd()<.25){f.caido=.4;f.preparo=null;this.emit({tipo:'paralisou',f})}}
       if(f.condT<=0){if(f.cond==='slp')f.acordadoImune=5;f.cond=null}}
+    // v116 Outrage e redemoinho (Whirlpool, Fire Spin…): o redemoinho prende, deixa lento e tira 1,2% por segundo
+    if(f.furia&&f.vivo)this.passoFuria(f,dt);
+    if(f.vortice){const v=f.vortice;v.t-=dt;v.tick+=dt;if(v.tick>=1&&f.vivo){v.tick-=1;if(!HB.semDanoIndireto(f)){const d=Math.max(1,Math.round(f.st.hp*.012));f.hp=Math.max(0,f.hp-d);this.emit({tipo:'dot',f,d,c:'vortice'});if(f.hp<=0){const o=this.outro(f);o.kos++;this.nocaute(f,o)}}}if(f.vortice&&(v.t<=0||!f.vivo))f.vortice=null}
     // preparo (aviso da IA)
     if(f.preparo){const p=f.preparo;p.t-=dt;const o=this.outro(f);
       if(p.t>p.tot*.15){const lead=p.g.forma==='proj'?hyp(o.x-f.x,o.y-f.y)/(369.9*K):p.g.forma==='melee'||p.g.forma==='dash'?p.t*.5+.1:p.t*.4;
@@ -504,9 +543,11 @@ export class Luta{
     if(f.esqT>0){f.esqT-=dt;const u=1-Math.max(0,f.esqT)/.2,k=Math.pow(1-u,1.4);this.andando=true;this.mover(f,f.esqVx*k*dt,f.esqVy*k*dt);this.andando=false}
     // pulo da barrigada: sobe rápido, para no alto e despenca
     else if(f.salto){const s=f.salto;s.t+=dt;const u=Math.min(1,s.t/s.tot),uh=u<.18?0:(u-.18)/.82;f.x=s.x0+(s.x1-s.x0)*uh;f.y=s.y0+(s.y1-s.y0)*uh;f.vz=0;f.trava=Math.max(f.trava,.1);
-      {const w=u<.18?0:(u-.18)/.82;f.z=s.alt*(w<.55?Math.sin(w/.55*Math.PI/2):Math.cos((w-.55)/.45*Math.PI/2))}if(u>=1){f.z=0;f.salto=null;f.trava=.3;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);this.pancada(f,s.g)}}
+      {const w=u<.18?0:(u-.18)/.82;f.z=s.alt*(w<.55?Math.sin(w/.55*Math.PI/2):Math.cos((w-.55)/.45*Math.PI/2))}if(u>=1){f.z=0;f.salto=null;f.trava=.3;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);if(s.chute)this.chutePousa(f,s.g);else this.pancada(f,s.g)}}
     // cavar: mergulha na terra (0,6 s), anda por baixo até o alvo (some e não leva golpe) e sai com tudo
     // 13/12 voar (Fly/Bounce): 0 sobe acelerando até sair da tela · 1 some no céu e a sombra persegue o rival · 2 a sombra para e pisca (0,35 s para fugir) · 3 cai em mergulho e acerta quem está embaixo
+    else if(f.cava&&f.cava.modo==='rola')this.passoRola(f,f.cava,this.outro(f),dt);
+    else if(f.cava&&f.cava.modo==='sombra')this.passoSombra(f,f.cava,this.outro(f),dt);
     else if(f.cava&&f.cava.modo==='voo'){const c=f.cava,o=this.outro(f);c.t+=dt;f.trava=Math.max(f.trava,.1);f.vz=0;f.iframes=Math.max(f.iframes,c.fase===3?.05:.1);
       if(c.fase===0){const u=Math.min(1,c.t/.5);f.z=VOO_SOBE*u*u*u;if(u>=1){c.fase=1;c.t=0}}
       else if(c.fase===1){f.z=VOO_SOBE;const dx=o.x-f.x,dy=o.y-f.y,d=hyp(dx,dy),v=400*K*dt,Lm=this.mapa.limite;
@@ -523,13 +564,13 @@ export class Luta{
       if(c.fase===0){if(c.t>=.6){c.fase=1;c.t=0;f.sub=true}}
       else if(c.fase===1){f.iframes=Math.max(f.iframes,.1);const dx=o.x-f.x,dy=o.y-f.y,d=hyp(dx,dy),v=380*K*dt,Lm=this.mapa.limite;
         if(d>v){f.x=clamp(f.x+dx/d*v,Lm.x0+20,Lm.x1-20);f.y=clamp(f.y+dy/d*v,Lm.y0+20,Lm.y1-8)}f.dir=dirDe(dx,dy);c.rT-=dt;if(c.rT<=0){c.rT=.07;this.emit({tipo:'rastro',f,x:f.x,y:f.y})}
-        if(d<14*K||c.t>1.8){f.sub=false;f.cava=null;f.iframes=.15;f.trava=.5;f.pose='Emerge';f.poseT=0;f.poseFixa=.5;this.emit({tipo:'cavaSai',f,x:f.x,y:f.y});
+        if(d<14*K||c.t>1.8){f.sub=false;f.cava=null;f.iframes=.15;f.trava=.5;f.pose='Emerge';f.poseT=0;f.poseFixa=.5;this.emit({tipo:'cavaSai',f,x:f.x,y:f.y,agua:c.agua});
           if(o.vivo&&o.z<=14&&hyp(o.x-f.x,o.y-f.y)<=60*K+o.raio*.5){const h0=o.hp;this.acertar(f,o,c.g,1);if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.vz=Math.max(o.vz,Math.sqrt(2*GRAV*90*K));o.z=Math.max(o.z,1);o.arremesso=true;o.arrVoa=false;o.caido=Math.max(o.caido,.6)}}
           for(const p of this.pedras)if(p.estado<2&&hyp(p.x-f.x,p.y-f.y)<p.r+50*K)this.danoPedra(p,c.g.pw*.6);
           if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}}}
     // arrancada (dash)
     else if(f.dash){const d=f.dash;d.t-=dt;this.andando=true;this.mover(f,d.vx*dt,d.vy*dt);this.andando=false;const o=this.outro(f);
-      if(!d.acertou&&!o.alto&&hyp(o.x-f.x,o.y-f.y)<=f.raio+o.raio+8*K&&Math.abs(o.alt-f.alt)<=.5){d.acertou=true;this.acertar(f,o,d.g,1)}
+      if(!d.acertou&&!o.alto&&hyp(o.x-f.x,o.y-f.y)<=f.raio+o.raio+8*K&&Math.abs(o.alt-f.alt)<=.5){d.acertou=true;this.acertar(f,o,d.g,d.esc||1)}
       if(d.t<=0){if(!d.acertou)for(const p of this.pedras){if(p.estado<2&&hyp(p.x-f.x,p.y-f.y)<p.r+f.raio+10){this.danoPedra(p,d.g.pw*.5);break}}f.dash=null}}
     else{this.andando=true;this.mover(f,f.vx*dt,f.vy*dt);this.andando=false}
     // empurrão
@@ -696,6 +737,7 @@ export class Luta{
     if(f.iaDesvioCd<=0&&!f.preparo){for(const p of this.proj){if(p.dono===f)continue;const px=f.x-p.x,py=f.y-p.y,dp=hyp(px,py);if(dp>150*K)continue;
       const vn=hyp(p.vx,p.vy),ax=p.vx/vn,ay=p.vy/vn,u=px*ax+py*ay,lat=Math.abs(px*ay-py*ax);
       if(u>0&&lat<=f.raio+p.r+14*K){f.iaDesvioCd=1.4+this.rnd();const I=f.st.spe/92;if(this.rnd()<clamp(.35+.2*(I-1),.15,.6)+.05)this.esquivar(f,-ay*(this.rnd()<.5?1:-1),ax);break}}
+      if(o.cava&&((o.cava.modo==='voo'&&o.cava.fase===2)||(o.cava.modo==='sombra'&&o.cava.fase===2))&&o.cava.t<.1&&hyp(o.x-f.x,o.y-f.y)<90*K&&this.rnd()<.45){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}   /* v116: a IA também foge da mira do Fly e de quem volta da sombra */
       if(o.preparo&&o.preparo.t<.4&&o.preparo.t>.05&&d<o.golpes[o.preparo.i].alc+f.raio&&this.rnd()<.4){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}}
     if((f.fluido==='agua'&&f.tipos.includes('WATER')&&!(f.mergulho>0)||this.podeCavar(f)&&!(f.toca>0))&&f.puloCd<=0&&((o.preparo&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.feixe&&this.rnd()<dt*6)||(o.dash&&this.rnd()<dt*6)||(d<130*K&&this.rnd()<dt*1.5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<120*K)&&this.rnd()<dt*6)))this.pular(f);   // v93: tipo Água na água mergulha para escapar
     if(f.mob==='voa'&&f.puloCd<=0&&!f.noAr){const gp=o.preparo&&o.golpes[o.preparo.i],chao=g2=>g2&&CHAO[g2.forma];   // v92: foge para o alto de golpe de chão
@@ -717,6 +759,9 @@ export class Luta{
   animar(dt){for(const f of this.f){f.poseT+=dt;let quer;
     if(!f.vivo)quer='Desmaia';else if(f.cond==='slp')quer='Sleep';else if(f.cond==='frz')quer='Hurt';
     else if(f.preso)quer='Preso';else if(f.prendendo)quer='Prende';
+    else if(f.cava&&f.cava.modo==='rola')quer='Gira';
+    else if(f.cava&&f.cava.modo==='sombra')quer=f.cava.fase===2?'Golpe':'Afunda';
+    else if(f.salto&&f.salto.chute){const u=f.salto.t/f.salto.tot;quer=u<.18?'Folego':u<.7?'Salta':'Golpe'}
     else if(f.cava&&f.cava.modo==='voo')quer=f.cava.fase===0?'Salta':f.cava.fase===3?'Queda':'Voa';
     else if(f.cava)quer=f.cava.fase===0?'Mergulha':'Gira';
     else if(f.salto){const u=f.salto.t/f.salto.tot;quer=u<.18?'Folego':u<.6?'Salta':'Queda'}
