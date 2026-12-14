@@ -307,6 +307,15 @@ export function usarItem(k, d) {
 
 // ---------- fim de luta ----------
 // r = {venceu, empate, formato, lutadores:[{dex, entrou, hp, kos, golpes, dano, t, koPor}], golpes, dano, kos, chefe}
+// v119 (pedido dele): quem ficou no banco também avança na evolução (batalhas, vitórias, arena, objeto segurado)
+function contaBanco(d, venceu, arena) {
+  const p = prog.poke[d]; if (!p) return; const ev = evDe(d);
+  if (venceu) { ev.a++; if (arena) ev.ar[arena] = (ev.ar[arena] || 0) + 1; } if (p.segEvo) ev.it[p.segEvo] = (ev.it[p.segEvo] || 0) + 1;
+  const a = autoEvo(d); if (a && !p.semEvo && !prog.fila.some(x => x.t === 'evo' && x.d === d)) prog.fila.push({t: 'evo', d, alvo: a});
+}
+export function contarOnline(time, venceu) {
+  for (const d of time) { if (!prog.poke[d]) continue; prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; if (venceu) evDe(d).on = 1; contaBanco(d, venceu, null); }
+}
 export function registrarLuta(r) {
   const tp = r.venceu ? TP_LUTA.v : r.empate ? TP_LUTA.e : TP_LUTA.d; prog.tp += tp;
   const ms = prog.missoes && prog.missoes.dia === hoje() ? prog.missoes.it : missoesHoje() && prog.missoes.it, feitas = [];
@@ -314,7 +323,8 @@ export function registrarLuta(r) {
   for (const x of ms) { const m = MISSOES.find(m => m.id === x.id), a = x.n; x.n = Math.min(m.alvo, x.n + (soma[m.k] || 0)); if (a < m.alvo && x.n >= m.alvo) feitas.push(m.txt); }
   const xp = {};
   for (const f of r.lutadores) {
-    if (!f.entrou || !prog.poke[f.dex]) continue; const p = prog.poke[f.dex];
+    if (!prog.poke[f.dex]) continue; const p = prog.poke[f.dex];
+    if (!f.entrou) { contaBanco(f.dex, r.venceu, r.arena); continue; }   // v119: no banco não ganha XP nem cansa, mas a evolução anda
     xp[f.dex] = (r.venceu ? 100 : r.empate ? 60 : 40) + f.kos * 30; p.xp += xp[f.dex]; p.lutas++; if (r.venceu) p.v++; p.ko += f.kos;
     p.ult = {t: Math.round(f.t), dano: f.dano, golpes: f.golpes, xp: xp[f.dex], por: f.koPor || null, venceu: r.venceu};
     if (f.hp <= 0) p.resta = Date.now() + DESCANSO_MS;

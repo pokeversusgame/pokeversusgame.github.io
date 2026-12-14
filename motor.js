@@ -12,7 +12,7 @@ const EV_FORMATO = {1:[28,34,2], 3:[40,50,3], 6:[50,60,3]};   // [primeiro, inte
 const ERUPCAO_FORMATO = {1:[35,35,2], 3:[45,45,3], 6:[50,55,3]}; // Caldeira (§11.3)
 // Troca (mod/87): 1 troca a cada 30 s por treinador; o jogador tem 6 s para escolher; o novo entra pelo ponto de entrada.
 export const TROCA_CD = 30, TROCA_ESCOLHA = 6;
-export const RITMO = 1.6, VEL_PROJ = 1.4, REC_ARENA = 1.0; // pedido 10/12: luta mais rápida e dinâmica
+export const RITMO = 1.6, VEL_PROJ = 1.4, REC_ARENA = 1.2, INTERVALO_GOLPE = .9, DANO_OBSTACULO = 1.8;   // v119 (pedido dele): golpes menos seguidos (recarga +20%, 0,9 s entre um golpe e outro) e obstáculos quebram mais rápido // pedido 10/12: luta mais rápida e dinâmica
 export const VIDA_ARENA = 3;
 // Botão de mobilidade (igual à Arena do mod, A:83): a maioria PULA (passa pedra baixa, sobe no platô);
 // Voador/Levitate VOA (1,6 s no alto); pesado (>= 200 kg) não pula, mas quebra pedra baixa andando.
@@ -39,6 +39,8 @@ const FEIXE={'Flamethrower':[1.0,7,7.5],'Hydro Pump':[1.1,10,8.5],'Ice Beam':[.8
 const RAIO=['Thunderbolt'], CONE=['Dragon Breath','Rock Slide'], ONDA=['Earthquake'];
 const CONTATO=['Fire Fang','Slash','Aqua Tail','Bite','Quick Attack','Iron Tail','Waterfall','Horn Attack','Megahorn','Crunch','Ice Fang',
   'Dragon Claw','Fire Punch','Aerial Ace','Bullet Punch','X-Scissor','Night Slash','Leaf Blade','Close Combat','Meteor Mash','Extreme Speed'];
+// v119: a regra da zona para quem voa ou flutua: sem lentidão, sem escorregar, sem puxão/choque/veneno do chão, pode pular; mantém bônus (vel > 1, recarga, esconder)
+const _VOA=new WeakMap();function regraVoa(R){let v=_VOA.get(R);if(!v){v={...R,vel:R.vel?(L,f)=>Math.max(1,R.vel(L,f)):undefined,aderencia:undefined,passo:undefined,podePular:undefined,pular:undefined,evitar:undefined};_VOA.set(R,v)}return v}
 const CHAO={melee:1,dash:1,prende:1,onda:1,cone:1,pilares:1,barrigada:1,cavar:1};   // v92: golpes que não alcançam quem voa alto (proj/raio/feixe alcançam)
 const REC_FORMA={sombra:1.15,rola:1.1,furia:1.25,chute:1.05,voo:1.15,feixe:1.2,raio:1.05,onda:1.1,cone:1.05,melee:.8,dash:1,proj:1,pilares:1.1,prende:1.25,barrigada:1.05,cavar:1.1};
 // peso dos golpes (11/12): menos acertos, cada um maior; feixes dão poucos pulsos grandes em vez de fatias a cada 0,1 s
@@ -153,7 +155,7 @@ export class Luta{
   bloqueio(x0,y0,x1,y1){for(const p of this.pedras){if(p.estado===2||!p.alto)continue;const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1;
     const u=clamp(((p.x-x0)*dx+(p.y-y0)*dy)/L2,0,1);if(hyp(x0+dx*u-p.x,y0+dy*u-p.y)<p.r*.8)return p}return null}
   danoPedra(p,v){if(p.parte!=null){const m=this.pedras[p.parte];if(m&&m!==p)return this.danoPedra(m,v)}   // v106: pedaço de um obstáculo comprido (tronco caído): o dano vai para o principal
-    if(p.estado===2)return;p.hp-=v;p._bateT=this.t;const ant=p.estado;if(p.hp<=0){p.estado=2}else if(p.hp<=p.hpMax/2)p.estado=1;
+    if(p.estado===2)return;if(v<p.hpMax*.5)v*=DANO_OBSTACULO;p.hp-=v;p._bateT=this.t;const ant=p.estado;if(p.hp<=0){p.estado=2}else if(p.hp<=p.hpMax/2)p.estado=1;
     if(p.estado!==ant)this.emit({tipo:p.estado===2?'pedraQuebra':'pedraRacha',x:p.x,y:p.y,r:p.r,alto:p.alto});
     if(p.estado===2)for(const q of this.pedras)if(q.parte===p.id&&q!==p)q.estado=2}
 
@@ -166,7 +168,7 @@ export class Luta{
     const alvo=this.outro(f);f.mira=Math.atan2(alvo.y-f.y,alvo.x-f.x);
     this.disparar(f,i);return true}
   disparar(f,i){const g=f.golpes[i];
-    if(f.conf>0&&this.rnd()<.3){const v=Math.max(1,Math.round(f.st.hp*.05));f.hp=Math.max(1,f.hp-v);f.cd[i]=g.rec*.5;f.cdTot[i]=g.rec;f.intervalo=.4;f.trava=Math.max(f.trava,.5);f.pose='Caido';f.poseT=0;f.poseFixa=.5;this.emit({tipo:'confAuto',f,v});return}f.reveladoAte=this.t+.8;{const rf=HB.recarga(this,f,g);f.cd[i]=g.rec*rf;f.cdTot[i]=g.rec*rf}HB.usa(this,f,g);f.intervalo=.4;f.golpesDados++;
+    if(f.conf>0&&this.rnd()<.3){const v=Math.max(1,Math.round(f.st.hp*.05));f.hp=Math.max(1,f.hp-v);f.cd[i]=g.rec*.5;f.cdTot[i]=g.rec;f.intervalo=INTERVALO_GOLPE;f.trava=Math.max(f.trava,.5);f.pose='Caido';f.poseT=0;f.poseFixa=.5;this.emit({tipo:'confAuto',f,v});return}f.reveladoAte=this.t+.8;{const rf=HB.recarga(this,f,g);f.cd[i]=g.rec*rf;f.cdTot[i]=g.rec*rf}HB.usa(this,f,g);f.intervalo=INTERVALO_GOLPE;f.golpesDados++;
     if(f.item&&f.item.startsWith('choice'))for(let j=0;j<4;j++)if(j!==i&&f.cd[j]<1.5){f.cd[j]=1.5;f.cdTot[j]=Math.max(f.cdTot[j],1.5)}
     const alvo=this.outro(f);const ang=f.mira;
     f.dir=dirDe(Math.cos(ang),Math.sin(ang));f.poseT=0;f.poseFixa=.45;
@@ -469,7 +471,7 @@ export class Luta{
   // terreno (Fire Ash §10): Fogo anda 10% mais rápido na lava, Água nada 25% mais rápido; os outros afundam e se arrastam a 40%,
   // e continuam lentos enquanto saem (a lentidão acompanha o quanto estão afundados)
   // ---------- ganchos de terreno (m.regras[tipo] = {passo, vel, aderencia, podePular, pular, recarga, oculto, evitar}) ----------
-  regra(f){const r=this.mapa.regras;return r&&f&&f.zona?r[f.zona]||null:null}
+  regra(f){const r=this.mapa.regras,R=r&&f&&f.zona?r[f.zona]||null:null;return R&&f.mob==='voa'?regraVoa(R):R}   // v119: quem voa/flutua não sofre o terreno (só os bônus)
   aderencia(f){const R=this.regra(f);return R&&R.aderencia?R.aderencia(this,f):1}
   oculto(f){if(!f||!f.vivo||this.t<(f.reveladoAte||0))return false;   // atacar revela por 0,8 s
     const R=this.regra(f);if(R&&R.oculto&&R.oculto(this,f))return true;return !!(this.mapa.ocultoExtra&&this.mapa.ocultoExtra(this,f))}
@@ -498,7 +500,8 @@ export class Luta{
     if(f.z<=.5&&f.vivo&&!f.sub&&!this.livre(f,f.x,f.y,0))this.desencalhar(f);
     // lava (Caldeira): no chão e em cima da lava; Fogo é imune
     // afundar: no chão dentro da lava/água o corpo desce aos poucos (0,5 s) e sobe devagar ao sair
-    {const no=f.z<=2&&f.vivo&&!f.sub;f.fluido=no&&this.mapa.lava&&emLava(this.mapa,f.x,f.y,this.pocas)?'lava':no&&this.mapa.agua&&emAgua(this.mapa,f.x,f.y)?'agua':null;
+    {const no=f.z<=2&&f.vivo&&!f.sub&&f.mob!=='voa';   // v119: voador/flutuante passa por cima de água e lava
+     f.fluido=no&&this.mapa.lava&&emLava(this.mapa,f.x,f.y,this.pocas)?'lava':no&&this.mapa.agua&&emAgua(this.mapa,f.x,f.y)?'agua':null;
      const alvo=!f.fluido?0:this.nativo(f,f.fluido)?(f.fluido==='lava'?.18:.3):(f.fluido==='lava'?.32:.42);
      // ganchos de terreno: zona sob os pés (só no chão) e a regra dela roda a cada passo
      f.zona=(f.z<=2&&f.vivo&&!f.sub&&this.mapa.zonas)?zonaEm(this.mapa,f.x,f.y):null;f.zonaI=f.zona?zonaIdx(this.mapa,f.x,f.y):-1;
@@ -714,9 +717,9 @@ export class Luta{
     if(mx*ux+my*uy<.2){const Lm=this.mapa.limite,mg=80*K;if(f.x<Lm.x0+mg&&mx<0)mx=.5;if(f.x>Lm.x1-mg&&mx>0)mx=-.5;if(f.y<Lm.y0+mg*.6&&my<0)my=.5;if(f.y>Lm.y1-mg*.6&&my>0)my=-.5}
     if(f.iaFuga>0){f.iaFuga-=dt;mx=Math.cos(f.iaFugaAng);my=Math.sin(f.iaFugaAng)}
     // não entra na lava (quem não é de Fogo); se estiver nela, sai pelo lado mais perto
-    const liq=this.mapa.lava?(f.tipos.includes('FIRE')?null:'lava'):this.mapa.agua?(f.tipos.includes('WATER')?null:'agua'):null;
+    const liq=f.mob==='voa'?null:this.mapa.lava?(f.tipos.includes('FIRE')?null:'lava'):this.mapa.agua?(f.tipos.includes('WATER')?null:'agua'):null;
     if(liq==='agua'&&this.mapa.caminho&&f.z<=.5&&(mx*ux+my*uy>0||d>pref+24)&&this.cortaAgua(f.x,f.y,o.x,o.y)){const w=this.rumoSeco(f,o);if(w){const a=hyp(w.x-f.x,w.y-f.y)||1;mx=(w.x-f.x)/a;my=(w.y-f.y)/a}}
-    const ruimZ=!liq&&this.mapa.zonas&&this.mapa.regras?(x,y)=>{const z=zonaEm(this.mapa,x,y),R=z&&this.mapa.regras[z];return !!(R&&R.evitar&&R.evitar(this,f))}:null;
+    const ruimZ=!liq&&f.mob!=='voa'&&this.mapa.zonas&&this.mapa.regras?(x,y)=>{const z=zonaEm(this.mapa,x,y),R=z&&this.mapa.regras[z];return !!(R&&R.evitar&&R.evitar(this,f))}:null;
     if(liq||ruimZ){const ruim=liq==='lava'?(x,y)=>emLava(this.mapa,x,y,this.pocas):liq==='agua'?(x,y)=>emAgua(this.mapa,x,y):ruimZ;
       if(ruim(f.x,f.y)){let best=null;for(const r of [40,80,140,220,320,450]){for(let a=0;a<6.28;a+=.3){const x=f.x+Math.cos(a)*r*K,y=f.y+Math.sin(a)*r*K,Lm=this.mapa.limite;if(x>Lm.x0+20&&x<Lm.x1-20&&y>Lm.y0+10&&y<Lm.y1-10&&!ruim(x,y)){best=a;break}}if(best!=null)break}if(best!=null){mx=Math.cos(best);my=Math.sin(best)}}
       else{const n0=hyp(mx,my)||1,L0=34*K;if(ruim(f.x+mx/n0*L0,f.y+my/n0*L0)){const op=[[-my,mx],[my,-mx],[-mx,-my]];for(const [a,b] of op)if(!ruim(f.x+a/n0*L0,f.y+b/n0*L0)){mx=a;my=b;break}}}}
