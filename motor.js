@@ -231,15 +231,15 @@ export class Luta{
       if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.kx+=Math.cos(a)*520*K;o.ky+=Math.sin(a)*520*K;o.caido=Math.max(o.caido,.4)}return}
     f.trava=.9;f.caido=Math.max(f.caido,.8);if(f.hab!=='MAGICGUARD'){const v=Math.max(1,Math.round(f.st.hp*(g.nome==='High Jump Kick'?.18:.12)));f.hp-=v;this.emit({tipo:'chuteFalha',f,x:f.x,y:f.y,v});
       this.emit({tipo:'acerto',f:null,alvo:f,dano:v,ef:1,x:f.x,y:f.y-f.raio*.7,evento:1});if(f.hp<=0){o.kos++;this.nocaute(f,o)}}else this.emit({tipo:'chuteFalha',f,x:f.x,y:f.y,v:0})}
-  // v116 Rollout e afins: rola atrás do rival (vira devagar), até 3 batidas cada vez mais fortes
-  passoRola(f,c,o,dt){c.t+=dt;f.trava=Math.max(f.trava,.1);c.gap-=dt;const Lm=this.mapa.limite;
-    const alvoA=Math.atan2(o.y-f.y,o.x-f.x),dif=angDif(alvoA,c.ang),giro=2.6*dt;c.ang+=clamp(dif,-giro,giro);const v=(330+40*c.n)*K*dt;
-    const nx=f.x+Math.cos(c.ang)*v,ny=f.y+Math.sin(c.ang)*v;if(nx<Lm.x0+f.raio||nx>Lm.x1-f.raio)c.ang=Math.PI-c.ang;if(ny<Lm.y0+f.raio*.6||ny>Lm.y1-4)c.ang=-c.ang;
+  // v117 Rollout e afins: vira bola, rola atrás do rival (vira devagar), até 4 batidas cada vez mais fortes
+  passoRola(f,c,o,dt){c.t+=dt;f.trava=Math.max(f.trava,.1);c.gap-=dt;const Lm=this.mapa.limite;   // v117 vira uma bola: acelera, faz curva, quebra pedra e volta para mais (4 batidas; dano por uso igual ao da v116)
+    const alvoA=Math.atan2(o.y-f.y,o.x-f.x),dif=angDif(alvoA,c.ang),giro=2.4*dt;c.ang+=clamp(dif,-giro,giro);const v=(300+70*Math.min(c.t,1.6)+30*c.n)*K*dt;
+    const nx=f.x+Math.cos(c.ang)*v,ny=f.y+Math.sin(c.ang)*v;if(nx<Lm.x0+f.raio||nx>Lm.x1-f.raio){c.ang=Math.PI-c.ang;this.emit({tipo:'rolaBate',f,x:f.x,y:f.y,parede:1})}if(ny<Lm.y0+f.raio*.6||ny>Lm.y1-4){c.ang=-c.ang;this.emit({tipo:'rolaBate',f,x:f.x,y:f.y,parede:1})}
     this.andando=true;this.mover(f,Math.cos(c.ang)*v,Math.sin(c.ang)*v);this.andando=false;f.dir=dirDe(Math.cos(c.ang),Math.sin(c.ang));
-    const pb=this.bateu;if(pb&&pb.estado<2){this.danoPedra(pb,c.g.pw*.5);c.ang+=Math.PI;this.emit({tipo:'rolaBate',f,x:f.x,y:f.y})}
-    if(c.gap<=0&&o.vivo&&!o.fora&&!o.alto&&o.z<=14&&hyp(o.x-f.x,o.y-f.y)<=f.raio+o.raio+6*K){const esc=[.6,.85,1.1][c.n]||1.1,h0=o.hp;c.n++;c.gap=.35;this.emit({tipo:'rolaBate',f,x:o.x,y:o.y,n:c.n});this.acertar(f,o,c.g,esc);
-      if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.kx+=Math.cos(c.ang)*360*K;o.ky+=Math.sin(c.ang)*360*K}c.ang+=Math.PI*.85}
-    if(c.n>=3||c.t>=2.6||f.caido>0){f.cava=null;f.trava=.35;f.pose='Idle';if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}}
+    const pb=this.bateu;if(pb&&pb.estado<2){this.danoPedra(pb,c.g.pw*.8);const a=Math.atan2(f.y-pb.y,f.x-pb.x);c.ang=2*a-c.ang+Math.PI;this.emit({tipo:'rolaBate',f,x:f.x,y:f.y,pedra:1});if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}
+    if(c.gap<=0&&o.vivo&&!o.fora&&!o.alto&&o.z<=14&&hyp(o.x-f.x,o.y-f.y)<=f.raio*1.15+o.raio+6*K){const esc=[.55,.75,.85,.9][c.n]||.9,h0=o.hp;c.n++;c.gap=.45;this.emit({tipo:'rolaBate',f,x:o.x,y:o.y,n:c.n});this.acertar(f,o,c.g,esc);
+      if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){o.kx+=Math.cos(c.ang)*380*K;o.ky+=Math.sin(c.ang)*380*K}c.ang+=Math.PI*.85}
+    if(c.n>=4||c.t>=4||f.caido>0){f.cava=null;f.trava=.35;f.pose='Idle';this.emit({tipo:'rolaFim',f,x:f.x,y:f.y});if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}}
   // v116 Phantom Force / Shadow Force: some na sombra, fica intocável e reaparece atrás do rival (fura Protect)
   passoSombra(f,c,o,dt){c.t+=dt;f.trava=Math.max(f.trava,.1);f.iframes=Math.max(f.iframes,c.fase===2&&c.t>.12?0:.1);const Lm=this.mapa.limite;
     const atras=()=>{let ax=o.x-c.ox,ay=o.y-c.oy,n=hyp(ax,ay);if(n<1){ax=1;ay=0;n=1}const dd=f.raio+o.raio+14*K;return{x:clamp(o.x+ax/n*dd,Lm.x0+20,Lm.x1-20),y:clamp(o.y+ay/n*dd*.7,Lm.y0+20,Lm.y1-8)}};

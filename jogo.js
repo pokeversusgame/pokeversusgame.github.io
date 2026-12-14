@@ -256,8 +256,12 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'barrigada':vis.tremor=.9;e.f._pousaT=L.t;e.f._pousaX=e.x;e.f._pousaY=e.y;TR.buraco(e.x,e.y+6,e.R*.5,undefined,.6);TR.racha(e.x,e.y+6,e.R*1.35);TR.placas(e.x,e.y+6,e.R*.95,8,1.15);TR.lascas(e.x,e.y,10,1.2);TR.poeira(e.x+e.R*.3,e.y+10,e.R*1.1,9,1.5);som('anim/se/PRSFX- Heavy Slam2.wav',.55);vis.nums.push({x:e.x,y:e.y-120,t:0,txt:'SLAM!',cor:'#FFFFFF'});break;
   case 'sombraSome':fumaca(e.x,e.y,e.f.raio,'#2A1640');som('anim/se/PRSFX- Phantom Force2.wav',.5);break;   /* v116 golpes com movimento próprio */
   case 'sombraVolta':fumaca(e.x,e.y,e.f.raio,'#3A1F5C');som('anim/se/PRSFX- Shadow Force2.wav',.45);break;
-  case 'rolaComeca':TR.poeira(e.x,e.y,e.f.raio,6,1);som('anim/se/PRSFX- Rollout1.wav',.45);break;
-  case 'rolaBate':vis.tremor=Math.max(vis.tremor,.3);TR.poeira(e.x,e.y,40,6,1.1);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:24});som('anim/se/PRSFX- Rollout2.wav',.45);break;
+  case 'rolaComeca':TR.poeira(e.x,e.y,e.f.raio*1.2,8,1.2);if(!TR.proibido(e.x,e.y))TR.lascas(e.x,e.y,3,.7);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:e.f.raio});e.f._bolaHop=.32;e.f._bolaPx=e.f.x;e.f._bolaPy=e.f.y;som('anim/se/PRSFX- Rollout1.wav',.45);break;
+  case 'rolaBate':{const f=e.f,rocha=f.cava&&f.cava.g.nome==='Rollout';f._bolaHop=.32;   // v117: parede, pedra quebrada ou o rival (cada batida mais forte)
+    if(e.n){vis.tremor=Math.max(vis.tremor,.3+.1*e.n);TR.poeira(e.x,e.y,f.raio*1.3,9,1.4);if(rocha)TR.lascas(e.x,e.y,5+e.n,1.1,10);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:f.raio*1.1,forte:1,cor:e.n>=3?'#FFE9A8':undefined});camPunch(.04+.02*e.n,.1);som('anim/se/PRSFX- Rollout2.wav',.5)}
+    else if(e.pedra){vis.tremor=Math.max(vis.tremor,.35);TR.poeira(e.x,e.y,f.raio*1.2,8,1.3);TR.lascas(e.x,e.y,8,1.2,8);som('anim/se/PRSFX- Rock Smash.wav',.4)}
+    else{vis.tremor=Math.max(vis.tremor,.15);TR.poeira(e.x,e.y,f.raio,5,1);if(rocha)TR.lascas(e.x,e.y,3,.8)}break}
+  case 'rolaFim':TR.poeira(e.x,e.y,e.f.raio*1.1,7,1.1);if(!TR.proibido(e.x,e.y)&&e.f.tipos&&(e.f.tipos.includes('ROCK')||e.f.tipos.includes('GROUND')))TR.lascas(e.x,e.y,3,.6);break;
   case 'furiaInveste':if(e.n===1)som(`anim/se/PRSFX- ${e.f.golpes.some(g=>g.nome==='Thrash')&&!e.f.golpes.some(g=>g.nome==='Outrage')?'Thrash2':'Outrage1'}.wav`,.5);TR.poeira(e.f.x,e.f.y,30,4,.9);break;
   case 'chuteAcerta':vis.tremor=Math.max(vis.tremor,.45);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:30,forte:1});som('anim/se/PRSFX- Hi Jump Kick2.wav',.55);break;
   case 'chuteFalha':vis.tremor=Math.max(vis.tremor,.35);TR.poeira(e.x,e.y,50,8,1.3);TR.lascas(e.x,e.y,5,.8);vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,d:1.1,txt:'KEPT GOING AND CRASHED',cor:'#FFB0A0',peq:1});som('anim/se/PRSFX- Jump Kick2.wav',.45);break;
@@ -426,7 +430,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   pedras();
   for(const m of L.marcas)marcaPedra(m);
   if(L.pocas)for(const p of L.pocas)pocaLava(p);
-  avisos();
+  avisos();rastroRola(L.hitstop>0?0:dt);
   AN.desenharChao(c,L,f=>EF.geoFeixe(f));
   // lutadores por profundidade
   const dtv=L.hitstop>0?0:dt;for(const f of L.f){f._ax=0;f._ay=0}AG.update(dtv);EF.update(dtv,L);
@@ -463,9 +467,38 @@ function respingo(x,y,r,forca){(vis.ventos||(vis.ventos=[])).push({x,y,t:0,r:r*.
 function poca(f){const t=L.t,r=f.raio;c.save();for(let i=0;i<2;i++){const ph=(t*1.5+i*.5)%1;c.globalAlpha=(1-ph)*.7;c.strokeStyle='#BFF1FF';c.lineWidth=2;c.beginPath();c.ellipse(f.x,f.y,r*(.6+ph*.8),r*.3*(.6+ph*.8),0,0,7);c.stroke()}
   c.globalAlpha=.5;c.strokeStyle=f.lado===0?'#19D3FF':'#FF3D6E';c.lineWidth=3;c.setLineDash([8,6]);c.beginPath();c.ellipse(f.x,f.y+2,r*1.1,r*.4,0,0,7);c.stroke();c.restore()}
 function fumaca(x,y,r,cor){const F=vis.fumacas||(vis.fumacas=[]);for(let i=0;i<9;i++){const a=i/9*6.28;F.push({x:x+Math.cos(a)*r*.4,y:y-r*.5+Math.sin(a)*r*.3,vx:Math.cos(a)*30,vy:-20-Math.random()*30,r:r*(.35+Math.random()*.3),t:0,cor})}}
-function rolaMarca(f){const v=f.cava,R=f.raio*1.1,cx=f.x,cy=f.y-f.raio*.62,g0=performance.now()/1000*(14+3*v.n),cor=COR_TIPO[v.g.t]||'#FFFFFF';c.save();c.lineCap='round';
-  for(let k=0;k<3;k++){const a=g0+k*2.09;c.globalAlpha=.9;c.strokeStyle=k===0?'#FFFFFF':cor;c.lineWidth=7-k*1.5;c.beginPath();c.ellipse(cx,cy,R,R*.92,0,a,a+1.1);c.stroke()}
-  c.globalAlpha=.6;c.strokeStyle='#FFFFFF';c.lineWidth=3;const ang=Math.atan2(Math.sin(v.ang),Math.cos(v.ang));for(let k=0;k<3;k++){const dx=-Math.cos(ang),dy=-Math.sin(ang)*.6,o=(k-1)*R*.45;c.beginPath();c.moveTo(cx+dx*R*1.1-dy*o,cy+dy*R*1.1+dx*o*.6);c.lineTo(cx+dx*R*2-dy*o,cy+dy*R*2+dx*o*.6);c.stroke()}c.restore()}
+// v117 Rollout: o Pokémon vira uma bola em pixel art (3 px por pixel, contorno escuro) que gira pela distância rodada e deixa rastro de poeira
+const BOLA_PAL={Rollout:{t:['#4a3826','#7d6143','#ad8a5e','#d6b783','#f3dcab'],m:'#6b5136',o:'#22180f',p:['#efd9ab','#c9a571']},
+  'Ice Ball':{t:['#24506b','#4a88ad','#80bddb','#bfe6f5','#f2fdff'],m:'#3d779b',o:'#122a3b',p:['#eaf8ff','#a9d3e8']},
+  'Steel Roller':{t:['#23272e','#3d444e','#5f6875','#8d97a4','#dfe6ee'],m:'#2f353d',o:'#0f1114',p:['#c9c9c2','#8f8f88']}};
+const BOLA_MANCHAS=Array.from({length:30},(_,i)=>{const y=1-2*(i+.5)/30,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r,[.975,.962,.985,.97][i%4]]});
+let bolaCv=null;
+function bolaPx(f,R){const v=f.cava,pal=BOLA_PAL[v.g.nome]||BOLA_PAL.Rollout,n=Math.max(7,Math.round(R/3)),N=2*n+3;
+  if(!bolaCv)bolaCv=document.createElement('canvas');if(bolaCv.width!==N){bolaCv.width=N;bolaCv.height=N}const o=bolaCv.getContext('2d'),im=o.createImageData(N,N),D=im.data;
+  const ang=v.ang||0,ax=-Math.sin(ang),ay=Math.cos(ang),th=(f._bolaGiro||0),cs=Math.cos(th),sn=Math.sin(th);   // eixo de giro deitado, perpendicular ao rumo
+  const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],T=pal.t.map(hex),MC=hex(pal.m),OC=hex(pal.o),Lx=-.5,Ly=-.62,Lz=.6;
+  const rot=(x,y,z)=>{const k=ax*x+ay*y;return[x*cs+(ay*z)*sn+ax*k*(1-cs),y*cs+(-ax*z)*sn+ay*k*(1-cs),z*cs+(ax*y-ay*x)*sn]};   /* gira as crateras (Rodrigues) pela distância rodada */
+  const SC=BOLA_MANCHAS.map(m=>{const r=rot(m[0],m[1],m[2]);return[r[0],r[1],r[2],m[3]]}).filter(m=>m[2]>-.3);
+  const c0=n+1;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i-c0+.5)/n,y=(j-c0+.5)/n,d2=x*x+y*y;let col=null;
+    if(d2<=1){const z=Math.sqrt(1-d2),l=x*Lx+y*Ly+z*Lz;let m=0;
+      for(const q of SC){const dd=x*q[0]+y*q[1]+z*q[2];if(dd>q[3]){m=(x-q[0])*Lx+(y-q[1])*Ly<-.02?1:2;break}}   /* cratera: fundo escuro, parede do lado oposto à luz clara */
+      const t0=Math.max(0,Math.min(4,Math.floor((l*.5+.5)*5.2)));col=m===2?(t0<=1?MC:T[t0-1]):m===1?T[Math.min(4,t0+1)]:T[t0];
+      if(d2>.8&&l<.15)col=T[0];if(l>.88&&!m)col=T[4]}
+    else if(d2<=Math.pow(1+1.2/n,2))col=OC;
+    if(col){const q=(j*N+i)*4;D[q]=col[0];D[q+1]=col[1];D[q+2]=col[2];D[q+3]=255}}
+  o.putImageData(im,0,0);return{cv:bolaCv,N}}
+function bolaDesenha(f,alfa,dt){const R=f.raio*1.18,hop=(f._bolaHop>0?Math.sin(Math.PI*(1-f._bolaHop/.32))*R*.35:0)+Math.abs(Math.sin((f._bolaGiro||0)*1.3))*2;
+  const {cv,N}=bolaPx(f,R),S=N*3,cx=Math.round(f.x/3)*3,cy=Math.round((f.y-R*.92-hop)/3)*3;
+  c.save();c.globalAlpha=alfa;c.imageSmoothingEnabled=false;c.drawImage(cv,cx-S/2,cy-S/2,S,S);c.restore();return cy-S/2}
+function bolaPasso(f,dt){if(!dt)return;const px=f._bolaPx??f.x,py=f._bolaPy??f.y,d=Math.hypot(f.x-px,f.y-py);f._bolaPx=f.x;f._bolaPy=f.y;if(d>80)return;
+  f._bolaGiro=(f._bolaGiro||0)+d/(f.raio*1.18);if(f._bolaHop>0)f._bolaHop=Math.max(0,f._bolaHop-dt);
+  const P=vis.rastroRola||(vis.rastroRola=[]),pal=BOLA_PAL[f.cava.g.nome]||BOLA_PAL.Rollout;f._bolaAcc=(f._bolaAcc||0)+d;
+  while(f._bolaAcc>=9){f._bolaAcc-=9;const a=(f.cava.ang||0)+Math.PI+(Math.random()-.5)*.9;P.push({x:f.x+Math.cos(a)*f.raio*.5+(Math.random()-.5)*8,y:f.y+(Math.random()-.5)*6,t:0,d:1.1+Math.random()*.5,r:f.raio*(.32+Math.random()*.18),vx:Math.cos(a)*25,vy:Math.sin(a)*12,c:pal.p})}
+  if(f.cava.g.nome==='Rollout'&&Math.random()<dt*7&&!TR.proibido(f.x,f.y))TR.lascas(f.x,f.y,1,.55)}
+function rastroRola(dt){const P=vis.rastroRola;if(!P||!P.length)return;c.save();for(let i=0;i<P.length;i++){const q=P[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96}
+  for(let i=P.length-1;i>=0;i--)if(P[i].t>=P[i].d)P.splice(i,1);
+  for(const pass of [1,0])for(const q of P){const u=q.t/q.d,r=Math.round(q.r*(1+u*.9)/3)*3,al=(u<.12?u/.12:1-(u-.12)/.88)*.8;if(r<3)continue;   /* nuvem em dois tons: sombra embaixo, miolo claro em cima */
+    c.globalAlpha=al;c.fillStyle=q.c[pass];const x=Math.round(q.x/3)*3,y=Math.round((q.y-r*.55-u*10)/3)*3+(pass?3:0);c.beginPath();c.arc(x,y,r,0,7);c.fill()}c.restore()}
 function sombraMarca(f){const v=f.cava,u=Math.min(1,(v.t-.2)/.4),r=f.raio*(.6+.7*u),t=L.t;c.save();c.globalAlpha=.55+.3*u;c.fillStyle='#12061F';c.beginPath();c.ellipse(v.dx,v.dy,r,r*.36,0,0,7);c.fill();
   c.globalAlpha=.9*u;c.strokeStyle='#B48CFF';c.lineWidth=3;c.beginPath();c.ellipse(v.dx,v.dy,r*1.15,r*.42,0,0,7);c.stroke();
   c.fillStyle='#7A4FD0';for(let k=0;k<5;k++){const ph=(t*1.3+k/5)%1,a=k*1.26;c.globalAlpha=(1-ph)*.8*u;c.beginPath();c.arc(v.dx+Math.cos(a)*r*.7,v.dy+Math.sin(a)*r*.22-ph*r*1.1,3+ph*4,0,7);c.fill()}c.restore()}
@@ -476,8 +509,7 @@ function redemoinho(f){const cor=COR_TIPO[f.vortice.tipo]||'#8FD3FF',t=performan
   c.globalAlpha=.35*fa;c.fillStyle=cor;c.beginPath();c.ellipse(f.x,f.y,r*1.05,r*.36,0,0,7);c.fill();c.restore()}
 function particulasV116(dt){const G=vis.gotas;if(G&&G.length){c.save();c.fillStyle='#E6FAFF';for(let i=G.length-1;i>=0;i--){const g=G[i];g.t+=dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.vz-=900*dt;g.z+=g.vz*dt;if(g.z<0||g.t>1.2){G.splice(i,1);continue}c.globalAlpha=.85;c.fillRect(g.x-1.5,g.y-g.z-1.5,3,3)}c.restore()}
   const F=vis.fumacas;if(F&&F.length){c.save();for(let i=F.length-1;i>=0;i--){const q=F[i];q.t+=dt;if(q.t>.7){F.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=(1-q.t/.7)*.6;c.fillStyle=q.cor;c.beginPath();c.arc(q.x,q.y,q.r*(1+q.t),0,7);c.fill()}c.restore()}}
-function ventos(dt){particulasV116(dt);for(const f of L.f){if(!f||f.fora)continue;if(f.cava&&f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))vooMarca(f);if(f.cava&&f.cava.modo==='sombra'&&f.cava.fase===1&&f.cava.t>.2&&f.cava.dx!=null)sombraMarca(f);if(f.vortice&&f.vivo)redemoinho(f);
-    if(f.cava&&f.cava.modo==='rola'){rolaMarca(f);if(dt>0&&Math.random()<.5)TR.poeira(f.x,f.y,f.raio*.6,2,.6)}}const V=vis.ventos;if(!V||!V.length)return;c.save();for(let i=V.length-1;i>=0;i--){const v=V[i];v.t+=dt;const d=v.forte?.45:.35,p=v.t/d;if(p>=1){V.splice(i,1);continue}
+function ventos(dt){particulasV116(dt);for(const f of L.f){if(!f||f.fora)continue;if(f.cava&&f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))vooMarca(f);if(f.cava&&f.cava.modo==='sombra'&&f.cava.fase===1&&f.cava.t>.2&&f.cava.dx!=null)sombraMarca(f);if(f.vortice&&f.vivo)redemoinho(f);}const V=vis.ventos;if(!V||!V.length)return;c.save();for(let i=V.length-1;i>=0;i--){const v=V[i];v.t+=dt;const d=v.forte?.45:.35,p=v.t/d;if(p>=1){V.splice(i,1);continue}
   const R=v.r*(1+p*(v.forte?2.6:2));c.globalAlpha=(1-p)*.55;c.strokeStyle=v.cor||'#F4F1E6';c.lineWidth=(v.forte?5:3)*(1-p)+1;c.beginPath();c.ellipse(v.x,v.y,R,R*.34,0,0,7);c.stroke()}c.restore()}
 function lutador(f,dt){if(f.sub){montinho(f);return}
   if(f.cava&&((f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))||(f.cava.modo==='sombra'&&f.cava.fase===1)))return;   // lá em cima: só a marca no chão (desenhada por cima de todos, em ventos)
@@ -509,20 +541,20 @@ function lutador(f,dt){if(f.sub){montinho(f);return}
   // rastro (afterimages) no avanço, na esquiva e quando é arremessado — como no anime
   {const rapido=f.dash||f.esqT>0||(f.arremesso&&Math.hypot(f.kx,f.ky)>200)||Math.hypot(f.kx,f.ky)>420;const R=f._rastro||(f._rastro=[]);
    if(rapido&&dt>0&&(!R.length||L.t-R[R.length-1].t>=.045))R.push({x:f.x,y:f.y-f.z,t:L.t});while(R.length&&L.t-R[0].t>.14)R.shift();if(R.length>3)R.shift();   // 13/12 só 3 cópias espaçadas (antes 8 grudadas, borrava)
-   R.forEach((q,i)=>desenhar(c,sp,nome,f.dir,f.poseT,q.x,q.y,S,loop,alfa*(.1+.2*i/R.length),f.lado===0?'rgba(25,211,255,.75)':'rgba(255,61,110,.75)'))}
+   if(!(f.cava&&f.cava.modo==='rola'))R.forEach((q,i)=>desenhar(c,sp,nome,f.dir,f.poseT,q.x,q.y,S,loop,alfa*(.1+.2*i/R.length),f.lado===0?'rgba(25,211,255,.75)':'rgba(255,61,110,.75)'))}
   if(ent&&ent.tinta)tinta=ent.tinta;
   const hS=(SPRm.altCorpo?SPRm.altCorpo(sp,nome):sp.meta[nome].ay)*S,desce=af*hS*.55+mv.terra*hS*1.05+mv.senta,corta=af>.02||mv.terra>0||mv.senta>0;
   if(corta){c.save();c.beginPath();c.rect(f.x-400,f.y-f.z-900,800,900+(af>.02?af*hS*.08:3));c.clip()}
   if(mv.terra>0&&dt>0&&Math.random()<.35&&!(f.cava&&f.cava.agua))TR.lascas(f.x+(Math.random()-.5)*f.raio,f.y,1,.5);
   const pesoT=false; // sem esticar/achatar: deforma o pixel artif(pesoT){c.save();const fy=f.y-f.z+desce;c.translate(f.x,fy);c.scale(mv.sx,mv.sy);c.translate(-f.x,-fy)}
-  {const dz=EF.deslocamento(f);if(dz){c.save();const fy=f.y-f.z;c.translate(f.x+(dz.dx||0),fy+(dz.dy||0));c.scale(dz.sx||1,dz.sy||1);c.translate(-f.x,-fy);if(dz.alfa!=null)alfa*=dz.alfa}
+  let topoBola=null;if(f.cava&&f.cava.modo==='rola'){bolaPasso(f,L.hitstop>0?0:dt);topoBola=bolaDesenha(f,alfa,dt)}else{const dz=EF.deslocamento(f);if(dz){c.save();const fy=f.y-f.z;c.translate(f.x+(dz.dx||0),fy+(dz.dy||0));c.scale(dz.sx||1,dz.sy||1);c.translate(-f.x,-fy);if(dz.alfa!=null)alfa*=dz.alfa}
   desenhar(c,sp,nome,f._dv??f.dir,nome==='Walk'?(f._wf||0):tempoGolpe(sp,nome,f),f.x+(f._ax||0)+jx,f.y-f.z-mv.hop+(f._ay||0)+jy+desce+(f.voo>0&&f.z>8?Math.sin(L.t*7+f.lado*2)*4:0),S,loop,alfa,tinta);   // v92: balança de leve no ar
   if(dz)c.restore()}
   if(pesoT)c.restore();
   if(corta){c.restore();if(af>.02)superficie(f,af,alfa)}
   if(mv.terra>0)bordaBuraco(f,mv.terra);
   // barrinha de vida e reforços
-  const by=f.y-f.z-sp.meta[nome].ay*S-14+af*hS;const w=90;
+  let by=f.y-f.z-sp.meta[nome].ay*S-14+af*hS;if(topoBola!=null)by=Math.min(by,topoBola-14);const w=90;
   c.fillStyle='rgba(0,0,0,.6)';c.fillRect(f.x-w/2-1,by-1,w+2,10);
   const fr=Math.max(0,f.hp/f.st.hp);c.fillStyle=f.lado===0?'#19D3FF':'#FF3D6E';c.fillRect(f.x-w/2,by,w*fr,8);
   let bx=f.x-w/2;for(const b of f.buffs){if(b.debuff)continue;c.fillStyle=COR_TIPO[b.tipo]||'#fff';c.beginPath();c.moveTo(bx+6,by-16);c.lineTo(bx+12,by-6);c.lineTo(bx,by-6);c.fill();bx+=15}
