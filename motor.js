@@ -334,7 +334,7 @@ export class Luta{
     let r=1;for(const g of o.golpes)if(g.cat!=='S')r=Math.max(r,efetividade(g.t,f.tipos));return (m||.5)/r}
   // jogador (ou IA) pede a troca: recolhe na hora; o jogador escolhe em até 6 s, a IA escolhe já
   // 13/12 v112 (pedido dele: "u-turn não faz um pokémon voltar"): salta para trás do alvo; com banco vivo, troca daqui a 0,3 s sem gastar a espera de troca
-  voltaGolpe(f,alvo){if(alvo){const a=Math.atan2(f.y-alvo.y,f.x-alvo.x);f.kx=Math.cos(a)*620*K;f.ky=Math.sin(a)*620*K}f.dash=null;f.trava=Math.max(f.trava||0,.22);this.emit({tipo:'volta',f});
+  voltaGolpe(f,alvo){if(f.fora||this.f[f.lado]!==f)return;if(alvo){const a=Math.atan2(f.y-alvo.y,f.x-alvo.x);f.kx=Math.cos(a)*620*K;f.ky=Math.sin(a)*620*K}f.dash=null;f.trava=Math.max(f.trava||0,.22);this.emit({tipo:'volta',f});
     if(this.formato>=2&&this.times[f.lado].some(x=>x!==f&&x.hp>0))f.volta=.3}
   arrastar(alvo,f){const l=alvo.lado,banco=this.times[l].filter(x=>x!==alvo&&x.hp>0);
     if(this.formato>=2&&banco.length&&!this.entrando[l]&&!this.esc[l]){this.recolher(alvo);this.entrar(l,banco[Math.floor(this.rnd()*banco.length)],.6);this.emit({tipo:'arrastado',f:alvo});return}
@@ -346,7 +346,7 @@ export class Luta{
     if(!f.ia){this.esc[l]={lado:l,t:0,cur:this.times[l].indexOf(banco[0]),velho:f,ko:false};this.emit({tipo:'escolhaTroca',lado:l});return 'escolhendo'}
     this.recolher(f);this.entrar(l,this.melhorReserva(l,banco),.6);this.trocaCd[l]=TROCA_CD;return 'ok'}
   cancelarTroca(l=0){const e=this.esc[l];if(!e||e.ko)return false;this.esc[l]=null;return true}
-  recolher(f){if(f.preso)this.soltar(f);if(f.prendendo&&f.prendendo.preso)this.soltar(f.prendendo);f.salto=null;f.cava=null;f.sub=false;f.toca=0;f.fora=true;f.conf=0;f.preparo=null;f.feixe=null;f.dash=null;f.vx=f.vy=f.kx=f.ky=0;f.z=0;f.vz=0;f.voo=0;f.buffs=[];this.emit({tipo:'recolhe',f})}
+  recolher(f){if(f.preso)this.soltar(f);if(f.prendendo&&f.prendendo.preso)this.soltar(f.prendendo);f.salto=null;f.cava=null;f.sub=false;f.toca=0;f.fora=true;f.volta=0;f.conf=0;f.preparo=null;f.feixe=null;f.dash=null;f.vx=f.vy=f.kx=f.ky=0;f.z=0;f.vz=0;f.voo=0;f.buffs=[];this.emit({tipo:'recolhe',f})}
   escolherTroca(i,l=0){const e=this.esc[l];if(!e)return false;const novo=this.times[e.lado][i];
     if(!novo||novo.hp<=0||novo===e.velho)return false;this.esc[l]=null;
     if(e.ko){this.entrar(e.lado,novo,0);return true}   // por nocaute: entra já e não conta no limite
@@ -558,7 +558,7 @@ export class Luta{
     // mash = toques recentes (cada toque soma 1 e o valor cai 80% por segundo: ~0,6 x toques por segundo). A força do golpe vira só um empurrãozinho.
     // IA aperta num ritmo fixo (5 por segundo, sem sorteio): o jogador vence apertando mais rápido que isso.
     for(const [F,bb] of [[A,a],[B,b]])if(F.ia){bb._iaT=(bb._iaT||0)+dt;if(bb._iaT>=.2){bb._iaT-=.2;bb.mash++}}
-    const ma=a.mash,mb=b.mash,toque=(ma-mb)/(ma+mb+2),forca=(L.fa-L.fb)/(L.fa+L.fb)*.25;a.mash*=Math.pow(.2,dt);b.mash*=Math.pow(.2,dt);
+    const ma=a.mash,mb=b.mash,toque=(ma-mb)/(ma+mb+2),forca=(L.fa-L.fb)/(L.fa+L.fb)*.1;a.mash*=Math.pow(.2,dt);b.mash*=Math.pow(.2,dt);
     // disputa dura pelo menos 1,3 s (dá tempo de apertar); depois anda mais rápido
     L.s=clamp(L.s+(toque+forca)*dt*(L.t<1.3?.5:.9),L.t<1.3?.15:0,L.t<1.3?.85:1);
     a.len=Math.max(0,D*L.s);b.len=Math.max(0,D*(1-L.s));
@@ -570,7 +570,7 @@ export class Luta{
     A.feixe=null;B.feixe=null;
     if(venc==='empate'){this.choque(cx,cy,a.g,b.g,true,{explode:true});this.acertar(B,A,b.g,.45);this.acertar(A,B,a.g,.45)}
     else{const perd=this.outro(venc),gv=venc===A?a.g:b.g;this.choque(perd.x,perd.y-perd.raio*.6,gv,gv,true,{venceu:venc.lado});this.acertar(venc,perd,gv,1.25)}}
-  feixes(dt){this.lutaFeixes(dt);for(const f of this.f){const b=f.feixe;if(!b)continue;b.t+=dt;if(!b.luta)b.len=Math.min(b.g.alc,b.len+408*K*dt);
+  feixes(dt){this.lutaFeixes(dt);for(const f of this.f){const b=f.feixe;if(!b)continue;b.t+=dt;if(!b.luta)b.len=Math.min(b.g.alc,b.len+760*K*dt);
     if(b.luta){if(b.t>=b.g.dur)f.feixe=null;continue}
     const o=this.outro(f);const alvoAng=Math.atan2(o.y-f.y,o.x-f.x);b.zAlvo=(b.zAlvo||0)+((o.alto?o.z:0)-(b.zAlvo||0))*Math.min(1,dt*10);   // v92: o feixe inclina até quem voa alto (só visual)
     const d=angDif(alvoAng,b.ang);b.ang+=clamp(d,-1.5*dt,1.5*dt);f.mira=b.ang;
