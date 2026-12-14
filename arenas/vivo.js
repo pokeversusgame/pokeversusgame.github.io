@@ -23,12 +23,31 @@ export const semente=n=>()=>(n=(n*16807)%2147483647)/2147483647;
 // ELÉTRICO dá choque em quem está dentro dele. Estado: A.gelo[b], A.choque[b].
 // v122 (pedido dele: "água sem funcionar como água"): fluido:true liga a água como LÍQUIDO de verdade, igual ao Tide Pool —
 // quem não é Água afunda e atola (o motor cuida da lentidão), Água nada e mergulha; gelo vira chão firme (frio)
-export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false}){
+// v125 (pedido dele): golpe de PEDRA/TERRA na água deixa uma passagem de pedras por 10 s; com seca:true, FOGO evapora um pedaço (oásis).
+// As manchas secas ficam em L.arena.secos (vão no estado do online) e entram no frio(): a água ali vira chão, para todo mundo e para a IA.
+const SECO_DUR=10,SECO_MAX=4,SEIXOS=new WeakMap();
+// seixos da passagem: posições fixas por mancha (sorteio local, só visual), em anéis dentro do raio
+function seixos(d){let v=SEIXOS.get(d);if(v)return v;let h=(d.x*73856093^d.y*19349663)>>>0;const rn=()=>((h=(h*1103515245+12345)>>>0)/4294967296);v=[];
+  for(const [n,rr] of [[1,0],[6,.42],[10,.8]])for(let i=0;i<n;i++){const a=i/n*6.283+rn()*.5;v.push([d.x+Math.cos(a)*d.r*rr+(rn()-.5)*8,d.y+Math.sin(a)*d.r*rr/1.15+(rn()-.5)*8,15+rn()*9])}
+  SEIXOS.set(d,v);return v}
+const emSeco=(A,t,x,y)=>{for(const d of (A&&A.secos)||[])if(d.t>t&&hyp(x-d.x,(y-d.y)*1.15)<d.r)return true;return false};
+export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false,seca=false}){
   const b=f=>corpo(f.x,f.y);let LC=null;
   return {
     ligar(L){LC=L},
-    frio(x,y){const A=LC&&LC.arena;if(!A||!A.gelo)return false;const k=corpo(x,y);return k>=0&&A.gelo[k]>LC.t},
-    iniciar(A){A.gelo=Array(n).fill(0);A.choque=Array(n).fill(0)},
+    frio(x,y){const A=LC&&LC.arena;if(!A||!A.gelo)return false;if(emSeco(A,LC.t,x,y))return true;const k=corpo(x,y);return k>=0&&A.gelo[k]>LC.t},
+    iniciar(A){A.gelo=Array(n).fill(0);A.choque=Array(n).fill(0);A.secos=[]},
+    // passagem de pedras (base de pedra molhada + entulho) e chão evaporado (areia rachada), na grade de pixels do cenário
+    desenharSecos(c,L){const A=L.arena;if(!A||!A.secos)return;for(const d of A.secos){const r=d.t-L.t;if(r<=0)continue;const al=Math.min(1,r/1.2)*Math.min(1,(SECO_DUR-r)*5);if(al<=0)continue;
+      c.save();c.globalAlpha=al;
+      if(d.k==='p'){const sx=seixos(d);   // seixos claros como os da margem do rio, com contorno escuro, na grade de 3 px
+        pixelado(c,d.x-d.r-10,d.y-d.r-10,d.x+d.r+10,d.y+d.r+10,k=>{k.fillStyle='#6E6650';for(const q of sx){k.beginPath();k.ellipse(q[0],q[1]+3,q[2]+4,q[2]*.8+4,0,0,7);k.fill()}
+          k.fillStyle='#B9AE84';for(const q of sx){k.beginPath();k.ellipse(q[0],q[1]+3,q[2],q[2]*.8,0,0,7);k.fill()}
+          k.fillStyle='#E2D8B2';for(const q of sx){k.beginPath();k.ellipse(q[0]-2,q[1],q[2]*.82,q[2]*.62,0,0,7);k.fill()}})}
+      else pixelado(c,d.x-d.r-6,d.y-d.r-6,d.x+d.r+6,d.y+d.r+6,k=>{k.fillStyle='#E0A24C';k.beginPath();k.ellipse(d.x,d.y,d.r,d.r/1.15,0,0,7);k.fill();
+        k.fillStyle='#C98838';k.beginPath();k.ellipse(d.x,d.y+d.r*.12,d.r*.78,d.r*.62,0,0,7);k.fill();
+        k.strokeStyle='#8A5424';k.lineWidth=6;for(const q of d.rachas||[]){k.beginPath();q.forEach(([a,bb],i)=>i?k.lineTo(d.x+a,d.y+bb):k.moveTo(d.x+a,d.y+bb));k.stroke()}},3);
+      c.restore()}},
     regra:{cor:'#5AC8FF',
       vel(L,f){const k=b(f),gel=k>=0&&L.arena.gelo[k]>L.t;if(gel)return f.tipos.includes('ICE')?1.25:1;if(fluido)return 1;return f.tipos.includes('WATER')?1.25:lenta},
       aderencia(L,f){const k=b(f);return k>=0&&L.arena.gelo[k]>L.t&&!f.tipos.includes('ICE')?.15:1}},
@@ -38,8 +57,13 @@ export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false}){
         if(teste&&!teste(px,py))continue;const k=corpo(px,py);if(k<0||vistos.has(k))continue;vistos.add(k);const gel=A.gelo[k]>L.t;
         if(g.t==='ICE'&&!gel){A.gelo[k]=L.t+dur;aviso(L,por,'FROZEN!','#BFEFFF')}
         else if(g.t==='FIRE'&&gel){A.gelo[k]=0;aviso(L,por,'MELTED','#FFB070')}
+        else if((g.t==='ROCK'||g.t==='GROUND'||(seca&&g.t==='FIRE'))&&!gel&&A.secos&&!emSeco(A,L.t,px,py)){const pe=g.t!=='FIRE';
+          const d={x:Math.round(px),y:Math.round(py),r:pe?105:120,t:L.t+SECO_DUR,k:pe?'p':'s'};
+          if(!pe)d.rachas=Array.from({length:4},(_,i)=>{let a=i*1.57+L.rnd(),x0=0,y0=0;const l=[[0,0]];for(let j=0;j<3;j++){a+=(L.rnd()-.5)*1.2;x0+=Math.cos(a)*30;y0+=Math.sin(a)*22;l.push([Math.round(x0),Math.round(y0)])}return l});
+          const v=A.secos.findIndex(q=>q.t<=L.t);if(v>=0)A.secos[v]=d;else if(A.secos.length<SECO_MAX)A.secos.push(d);else{let m=0;A.secos.forEach((q,i)=>{if(q.t<A.secos[m].t)m=i});A.secos[m]=d}
+          aviso(L,por,pe?'STEPPING STONES!':'EVAPORATED!',pe?'#D8C8A8':'#FFB070')}
         else if(g.t==='ELECTRIC'&&!gel&&L.t>A.choque[k]){A.choque[k]=L.t+1.2;
-          for(const f of L.f){if(!noChao(f)||f.zona!=='agua'||corpo(f.x,f.y)!==k)continue;
+          for(const f of L.f){if(!noChao(f)||f.zona!=='agua'||corpo(f.x,f.y)!==k||emSeco(A,L.t,f.x,f.y))continue;
             ferir(L,f,.08,por);aviso(L,f,'SHOCK!','#FFE14A');if(!f.cond&&L.rnd()<.3)L.condicao(f,'par',por)}}}},
   };
 }

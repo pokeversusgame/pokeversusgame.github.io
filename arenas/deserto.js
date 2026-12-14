@@ -15,7 +15,7 @@ const OASIS=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const W=3200,H=1800,FUNDO=img('fundos/px/desert.png');
 const corpo=(x,y)=>naMasc(OASIS,x,y)?0:-1;
 const regraAgua=(r,g,b)=>b>r+40&&b>g-30&&b>90;
-const AG=aguaViva({corpo,n:1,fluido:true});
+const AG=aguaViva({corpo,n:1,fluido:true,seca:true});
 const TR=faixa({nome:'TUMBLEWEED',txt:'TUMBLED!',src:'fundos/desert/feno.png',w:190,h:190,estilo:'gira',chave:'tr',t0:15,ciclo:20,vel:620,frac:.09});
 const sr=semente(5151);
 const RACHAS=[rachasEm(sr,rn=>pontoMasc(OASIS,rn),14)];
@@ -45,7 +45,7 @@ const redeIdx=(x,y)=>REDE.findIndex(e=>naElip(x,y,e));
 
 export const DESERTO = {
   nome:'Desert', W, H, cavavel:true, fundo:'fundos/px/desert.png',
-  regra:'BIG MAP · SANDSTORMS · QUICKSAND PULLS · FIRE BURNS BUSHES · TUMBLEWEEDS', evento:'nenhum',
+  regra:'BIG MAP · SANDSTORMS · QUICKSAND PULLS · FIRE BURNS BUSHES AND DRIES THE OASIS · TUMBLEWEEDS', evento:'nenhum',
   limite:{x0:170, y0:150, x1:3030, y1:1640},
   alto:[], penhasco:[], rampas:[],
   sprites:{cacto:{src:S+'cacto.png',w:170,ay:.95,alto:true},arenito:{src:S+'arenito.png',w:300,ay:.8},cranio:{src:S+'cranio.png',w:230,ay:.7},
@@ -87,7 +87,7 @@ export const DESERTO = {
   // ---- visual (Math.random liberado) ----
   desenharChao(c,L){const A=L.arena;if(!A||!A.gelo)return;
     A.gelo.forEach((t,k)=>{const r=t-L.t;if(r<=0)return;desenharGelo(c,camada(FUNDO,'deserto',W,H,regraAgua,corpo,k),W,H,Math.min(1,r/1.5)*Math.min(1,(12-r)*4),RACHAS[k])});
-    A.choque.forEach((t,k)=>{const r=t-L.t;if(r<.6)return;c.save();c.globalAlpha=Math.min(1,(r-.6)*2);faiscas(c,()=>pontoMasc(OASIS,Math.random));c.restore()})},
+    A.choque.forEach((t,k)=>{const r=t-L.t;if(r<.6)return;c.save();c.globalAlpha=Math.min(1,(r-.6)*2);faiscas(c,()=>pontoMasc(OASIS,Math.random));c.restore()});if(AG.desenharSecos)AG.desenharSecos(c,L)},
   // chamas dos arbustos + bola de feno + faixas de areia correndo da esquerda para a direita durante a tempestade
   desenharFrente(c,L,dt=1/60){const A=L.arena;if(!A)return;TR.desenhar(c,L,DESERTO.limite);
     for(const q of A.fogo||[])fogoNaElipse(c,L,{x:q.x,y:q.y+20,rx:FOGO_E.rx,ry:FOGO_E.ry},FOGO_DUR-(L.t-q.t),FOGO_DUR,CH);

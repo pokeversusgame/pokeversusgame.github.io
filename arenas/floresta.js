@@ -27,7 +27,7 @@ for(const [x,y] of [[1250,1360],[2760,1220]]){const i=PED.length;PED.push({x,y,r
 
 export const FLORESTA = {
   nome:'Forest', W, H, cavavel:true, fundo:'fundos/px/forest.png',
-  regra:'BIG MAP · ONLY WATER TYPES SWIM · FIRE BURNS GRASS · ICE FREEZES WATER · ROLLING LOGS', evento:'nenhum',
+  regra:'BIG MAP · ONLY WATER TYPES SWIM · ICE FREEZES WATER · ROCK MAKES STEPPING STONES · FIRE BURNS GRASS · ROLLING LOGS', evento:'nenhum',
   limite:{x0:200, y0:170, x1:2990, y1:1610},
   alto:[], penhasco:[], rampas:[],
   agua:{masc:AGUA, frio:(x,y)=>!!(AG.frio&&AG.frio(x,y))},   // v122: rio e lago são líquido de verdade
@@ -50,7 +50,7 @@ export const FLORESTA = {
   desenharChao(c,L){const A=L.arena;if(!A||!A.gelo)return;
     A.gelo.forEach((t,k)=>{const r=t-L.t;if(r<=0)return;desenharGelo(c,camada(FUNDO,'floresta',W,H,regraAgua,corpo,k),W,H,Math.min(1,r/1.5)*Math.min(1,(12-r)*4),RACHAS[k])});
     A.choque.forEach((t,k)=>{const r=t-L.t;if(r<.6)return;c.save();c.globalAlpha=Math.min(1,(r-.6)*2);faiscas(c,()=>pontoMasc(AGUA,Math.random,(x,y)=>corpo(x,y)===k));c.restore()});
-    MT.desenharChao(c,L)},
+    if(AG.desenharSecos)AG.desenharSecos(c,L);MT.desenharChao(c,L)},
   desenharFrente(c,L){if(!L.arena)return;MT.desenharFogo(c,L);TR.desenhar(c,L,FLORESTA.limite)},
   desenharOculto:MT.desenharOculto,
   inicio:[{x:1480,y:780},{x:2380,y:860}],
