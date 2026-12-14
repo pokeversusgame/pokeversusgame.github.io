@@ -123,7 +123,7 @@ export class Luta{
     this.trocaCd=[0,0];this.esc=[null,null];this.entrando=[null,null];this.iaTrocaT=[1.5,1.5];
     // 13/12 especial (Mega por enquanto): barra de energia por lado; só UM item especial vale por time (o primeiro que servir no próprio Pokémon)
     this.energia=[0,0];this.espUsado=[false,false];
-    for(const t of this.times){let ja=false;for(const f of t){const m=MEGAS[f.item];f.espOk=!!(m&&m.dex===f.dex&&!ja);if(f.espOk)ja=true}}
+    for(const t of this.times)for(const f of t){const m=MEGAS[f.item];f.espOk=!!(m&&m.dex===f.dex)}   // v123 (pedido dele): todo Pokémon com a sua Mega Stone pode evoluir; a escolha é sua, mas continua 1 Mega por luta (espUsado)
     this.pocas=[];const tab=mapa.evento==='erupcao'?ERUPCAO_FORMATO:EV_FORMATO;const ev=tab[this.formato]||tab[1];this.evProx=mapa.evento==='nenhum'?1e9:ev[0];this.evIntervalo=ev[1];this.evPedras=ev[2];this.evAtivo=null;
   }
   get escolhendo(){return this.esc[0]}   // 13/12 online: cada lado tem a sua faixa de troca; a tela local lê a do lado 0
