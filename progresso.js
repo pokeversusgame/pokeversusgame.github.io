@@ -65,7 +65,7 @@ export const poolInicial = () => Object.keys(ESPECIES).map(Number).filter(d => !
 export function escolherIniciais(lista) {
   const ok = new Set(poolInicial()), l = [...new Set(lista.map(Number))].filter(d => ok.has(d));
   if (l.length !== N_INICIAIS) return `PICK ${N_INICIAIS} POKÉMON`;
-  for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); prog.online = {n: 3, time: l.slice(0, 3)}; salvar(); return null;
+  for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); prog.online = {n: 3, time: l.slice(0, 3), times: {1: l.slice(0, 1), 3: l.slice(0, 3), 6: l.slice(0, 6)}}; salvar(); return null;
 }
 prog.liga ??= {venc: []}; if (!Array.isArray(prog.liga.venc)) prog.liga.venc = []; prog.liga.venc = prog.liga.venc.filter((id, i, l) => LIGA.some(x => x.id === id) && l.indexOf(id) === i);   // v137 liga
 // v140 amigos (pedido dele 14/12): a lista fica no save (vai para a nuvem com ele); cada amigo = {uid, h} (h = nome de treinador)
@@ -76,7 +76,12 @@ prog.amigos = prog.amigos.filter((a, i, l) => a && UID_OK.test(a.uid) && H_OK.te
 if (!prog.online || typeof prog.online !== 'object') { const t = JSON.parse(localStorage.getItem(K_TIME) || '[]').map(Number).filter(d => prog.poke && prog.poke[d]);   // começa igual ao online antigo: o time da Arena completado até 3
   prog.online = {n: 3, time: [...t, ...Object.keys(prog.poke || {}).map(Number).filter(d => !t.includes(d))].slice(0, 3)}; }
 if (![1, 3, 6].includes(prog.online.n)) prog.online.n = 3;
-prog.online.time = (Array.isArray(prog.online.time) ? prog.online.time : []).map(Number).filter((d, i, l) => ESPECIES[d] && l.indexOf(d) === i).slice(0, 6);
+const limpaOn = l => (Array.isArray(l) ? l : []).map(Number).filter((d, i, l2) => ESPECIES[d] && l2.indexOf(d) === i);
+prog.online.time = limpaOn(prog.online.time).slice(0, 6);
+// v144 (pedido dele 14/12): cada formato guarda o próprio time; ir de 6V6 para 3V3 e voltar não perde os 3 últimos
+if (!prog.online.times || typeof prog.online.times !== 'object') prog.online.times = {};
+for (const k of [1, 3, 6]) prog.online.times[k] = limpaOn(prog.online.times[k] || prog.online.time).slice(0, k);
+for (const k of Object.keys(prog.online.times)) if (![1, 3, 6].includes(+k)) delete prog.online.times[k];
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
@@ -384,10 +389,12 @@ export function addAmigo(uid, h) { if (!UID_OK.test(uid) || !H_OK.test(h)) retur
 export function tirarAmigo(uid) { prog.amigos = prog.amigos.filter(a => a.uid !== uid); salvar(); }
 // ---------- v143 time e formato do online ----------
 export const formatoOnline = () => prog.online.n;
-export const timeOnlineSalvo = () => prog.online.time.filter(tem).slice(0, prog.online.n);
-export function salvarOnline(n, time) { if ([1, 3, 6].includes(n)) prog.online.n = n; prog.online.time = [...new Set(time.map(Number))].filter(tem).slice(0, 6); salvar(); }
-// time pronto para um formato: o salvo primeiro, completa com os outros (para aceitar convite de outro tamanho)
-export function timeCompleto(n) { const t = prog.online.time.filter(tem); return [...t, ...donos().filter(d => !t.includes(d))].slice(0, n); }
+export const timeDoFormato = k => (prog.online.times[k] || []).filter(tem).slice(0, k);
+export const timeOnlineSalvo = () => timeDoFormato(prog.online.n);
+export function salvarOnline(n, time) { if ([1, 3, 6].includes(n)) prog.online.n = n; n = prog.online.n;
+  prog.online.times[n] = prog.online.time = [...new Set(time.map(Number))].filter(tem).slice(0, n); salvar(); }
+// time pronto para um formato: o desse formato primeiro, depois o do formato em uso, e completa com os outros (convite de outro tamanho)
+export function timeCompleto(n) { const t = [...new Set([...timeDoFormato(n), ...timeOnlineSalvo()])]; return [...t, ...donos().filter(d => !t.includes(d))].slice(0, n); }
 
 // ---------- v142 TROCA ao vivo entre amigos (decisão dele 14/12: os dois conectados ao mesmo tempo) ----------
 // pode oferecer: tem, não está descansando, não está no time salvo, sem evolução na fila, e sobra pelo menos 1 Pokémon

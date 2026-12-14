@@ -1,7 +1,7 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=143';
+import CFG from './firebase-config.js?v=144';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
@@ -19,7 +19,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=143');
+await import('./jogo.js?v=144');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -34,13 +34,25 @@ async function ligarNuvem() {
   const docSave = uid => F.doc(db, 'saves', uid), docPerfil = uid => F.doc(db, 'perfis', uid);
   const perfil = () => { const p = P.prog, f = P.faixaDe(p.pontos);
     return {nick: DC.handle || DC.nick, ...(DC.handle ? {handle: DC.handle} : {}), faixa: f.n, pontos: p.pontos, vitorias: p.vitorias, colecao: Object.keys(p.poke || {}).length,
-      time: JSON.parse(localStorage.getItem(kTime(ativo)) || '[]').slice(0, 6), atualizado: Date.now()}; };
+      time: JSON.parse(localStorage.getItem(kTime(ativo)) || '[]').slice(0, 6), atualizado: Date.now(), est: estadoAgora(), visto: F.serverTimestamp()}; };
   let timer = 0, sujo = false;
   const enviar = async () => { clearTimeout(timer); if (!sujo || !auth.currentUser) return; sujo = false; const uid = auth.currentUser.uid;
     try { await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)) || '{}', time: localStorage.getItem(kTime(uid)) || '[]', salvoEm: P.prog.salvoEm || Date.now(), v: 1});
       await F.setDoc(docPerfil(uid), perfil()); } catch (e) { sujo = true; console.warn('[conta] envio falhou', e.message); } };
   const agendar = () => { sujo = true; clearTimeout(timer); timer = setTimeout(enviar, 4000); };
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') enviar(); });
+  // v144 presença (pedido dele 14/12): os amigos veem quem está com o jogo aberto. No perfil público: est = 'on' | 'luta' | 'off' e visto (hora do
+  // servidor). Grava ao mudar de estado e, parado, uma vez por minuto; quem lê considera fora quem não aparece há mais de 2,5 min.
+  function estadoAgora() { if (document.visibilityState === 'hidden') return 'off'; const L = globalThis.__arena && globalThis.__arena.luta;
+    return L && L.modo === 'online' && !L.fim ? 'luta' : 'on'; }
+  let estUlt = '', estT = 0;
+  const presenca = async forca => { const u = auth.currentUser; if (!u || !DC.logado) return; const est = estadoAgora();
+    if (!forca && est === estUlt && Date.now() - estT < 55000) return; estUlt = est; estT = Date.now();
+    try { await F.updateDoc(docPerfil(u.uid), {est, visto: F.serverTimestamp()}); } catch (e) { estUlt = ''; } };
+  setInterval(() => presenca(false), 20000);
+  addEventListener('visibilitychange', () => presenca(true));
+  addEventListener('pagehide', () => presenca(true));
+  DC.presenca = () => presenca(false);   // o jogo avisa quando uma luta online começa ou termina
 
   DC.pronto = true;
   DC.fb = {F, db, auth};   // 13/12: o online (rede.js) usa o mesmo Firestore

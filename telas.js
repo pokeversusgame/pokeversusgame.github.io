@@ -131,6 +131,7 @@ export function abrir(aba, arg) {
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
   if (trocaViva) fecharTroca();
+  pararPresenca();
   if (aba === 'arena') return J.irArena();
   ouvirConvites();
   const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
@@ -246,7 +247,7 @@ async function online() {
   let n = P.formatoOnline(), time = P.timeOnlineSalvo(), busca = '';
   const guarda = () => P.salvarOnline(n, time);
   function pintaFmt() { $('oFmt').innerHTML = RD.FORMATOS_ON.map(k => `<div class="${k === n ? 'on' : ''}" data-n="${k}">${k}V${k}</div>`).join('');
-    for (const b of $('oFmt').children) b.onclick = () => { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE THE FORMAT'); n = +b.dataset.n; time = time.slice(0, n); guarda(); pintaTudo(); }; }
+    for (const b of $('oFmt').children) b.onclick = () => { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE THE FORMAT'); const ant = time; n = +b.dataset.n; time = P.timeDoFormato(n); if (!time.length) time = ant.slice(0, n); guarda(); pintaTudo(); }; }
   function pintaSlots() { $('oTimeTit').textContent = `YOUR TEAM · ${time.length}/${n}`;
     $('oSlots').className = 'oSlots n' + n;
     $('oSlots').innerHTML = Array.from({length: n}, (_, i) => { const d = time[i]; if (!d) return `<div class="oSl vazio"><b>${i + 1}</b></div>`;
@@ -255,7 +256,7 @@ async function online() {
   function pintaGrade() { const q = busca.trim().toUpperCase();
     const l = P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q) || ESPECIES[d].tipos.some(t => t.startsWith(q)));
     $('oGrade').innerHTML = l.map(d => { const i = time.indexOf(d);
-      return `<div class="oP ${i >= 0 ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${ESPECIES[d].nome}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
+      return `<div class="oP ${i >= 0 ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${ESPECIES[d].nome}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}${P.fav(d) ? '<i class="oFav">★</i>' : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
     for (const b of $('oGrade').querySelectorAll('[data-d]')) b.onclick = () => { const d = +b.dataset.d; time.includes(d) ? tirar(d) : por(d); }; }
   function por(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); if (time.length >= n) return aviso('TEAM IS FULL · TAP ONE IN YOUR TEAM TO REMOVE IT'); time.push(d); guarda(); pintaTudo(); }
   function tirar(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); time = time.filter(x => x !== d); guarda(); pintaTudo(); }
@@ -281,6 +282,7 @@ async function online() {
   }
   pintaTudo();
   if (!c || !c.logado || !net) return;
+  vigiarAmigos(net);
   try { rank = await net.meuRank(c.nick); const tot = (rank.vit || 0) + (rank.der || 0) + (rank.emp || 0);
     if ($('oRat')) $('oRat').innerHTML = `<div class="h oPts">${rank.pts.toLocaleString('en')}</div><span class="mut">RATING · ${rank.vit || 0}W ${rank.der || 0}L${rank.emp ? ' ' + rank.emp + 'D' : ''}${tot ? '' : ' · first match pending'}</span>`;
   } catch (e) { if ($('oRat')) $('oRat').innerHTML = '<span class="mut">Rating unavailable</span>'; console.warn('[online] rank', e); }
@@ -289,24 +291,34 @@ async function online() {
 }
 
 // ---------- v140 AMIGOS (pedido dele 14/12) · v143 mais clara: seu nome, adicionar e a lista em blocos separados ----------
+// v144 quem está online agora: escuta o perfil dos amigos enquanto a tela online está aberta
+const pres = {}; let pararPres = null, presT = 0, repT = 0;
+const ONLINE_MS = 150000;
+const estadoAmigo = u => { const p = pres[u]; return p && p.est !== 'off' && Date.now() - p.visto < ONLINE_MS ? p.est : 'off'; };
+function pararPresenca() { if (pararPres) pararPres(); pararPres = null; clearInterval(presT); }
+function vigiarAmigos(net) { pararPresenca(); if (!net || !net.ouvirPresenca || !prog.amigos.length) return;
+  const repinta = () => { clearTimeout(repT); repT = setTimeout(() => amigos(net), 80); };
+  pararPres = net.ouvirPresenca(prog.amigos.map(a => a.uid), (u, p) => { pres[u] = p; repinta(); });
+  presT = setInterval(repinta, 30000); }
 function amigos(net) {
   const el = $('oAm'), c = globalThis.DC; if (!el) return;
   if (!c || !c.logado || !net) { el.innerHTML = '<span class="mut">Sign in to add friends</span>'; return; }
-  const lista = prog.amigos, n = P.formatoOnline(), foco = document.activeElement && document.activeElement.id === 'amNome', txt = $('amNome') ? $('amNome').value : '';
+  const ORD = {luta: 0, on: 0, off: 1}, lista = prog.amigos.map((a, i) => ({...a, i, e: estadoAmigo(a.uid)})).sort((x, y) => ORD[x.e] - ORD[y.e] || x.i - y.i),
+    nOn = lista.filter(a => a.e !== 'off').length, n = P.formatoOnline(), foco = document.activeElement && document.activeElement.id === 'amNome', txt = $('amNome') ? $('amNome').value : '';
   el.innerHTML = `${c.handle ? `<div class="amMeu"><div class="sub">YOUR TRAINER NAME</div><b>${esc(c.handle)}</b><span class="mut">Friends add you by this name</span></div>` : ''}
     <div class="sub">ADD A FRIEND</div>
     <div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Their trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
-    <div class="sub">YOUR FRIENDS · ${lista.length}</div>
-    <div class="amLista">${lista.length ? lista.map(a => `<div class="amCard"><div class="amTopo"><span class="amAv">${esc(a.h[0].toUpperCase())}</span><span class="amNm">${esc(a.h)}</span><span class="amTira" data-tira="${a.uid}">Remove</span></div>
+    <div class="sub">YOUR FRIENDS · ${lista.length}${nOn ? ` · <span class="amOnN">${nOn} ONLINE</span>` : ''}</div>
+    <div class="amLista">${lista.length ? lista.map(a => `<div class="amCard"><div class="amTopo"><span class="amAv ${a.e}">${esc(a.h[0].toUpperCase())}</span><span class="amNm">${esc(a.h)}${a.e !== 'off' ? `<small class="amEst">${a.e === 'luta' ? 'In a battle' : 'Online'}</small>` : ''}</span><span class="amTira" data-tira="${a.uid}">Remove</span></div>
       <div class="amBts"><div class="btn volt mini" data-luta="${a.uid}">Battle ${n}V${n}</div><div class="btn vid mini" data-troca="${a.uid}">Trade</div></div></div>`).join('') : '<span class="mut amVazio">No friends yet</span>'}</div>`;
   if (txt) $('amNome').value = txt; if (foco) $('amNome').focus();
   const add = async () => { const i = $('amNome'), b = $('amBt'); if (!i || b.classList.contains('desl')) return; b.classList.add('desl');
     const r = await net.acharTreinador(i.value); b.classList.remove('desl');
     if (r.erro) return aviso(r.erro);
-    const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); i.value = ''; aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net); };
+    const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); i.value = ''; aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net); vigiarAmigos(net); };
   $('amBt').onclick = add; $('amNome').onkeydown = ev => { if (ev.key === 'Enter') add(); };
   for (const b of el.querySelectorAll('[data-tira]')) b.onclick = () => { const a = lista.find(x => x.uid === b.dataset.tira);
-    confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net); }); };
+    confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net); vigiarAmigos(net); }); };
   for (const b of el.querySelectorAll('[data-luta]')) b.onclick = () => convidarAmigo(net, lista.find(x => x.uid === b.dataset.luta));
   for (const b of el.querySelectorAll('[data-troca]')) b.onclick = () => convidarAmigo(net, lista.find(x => x.uid === b.dataset.troca), 'troca');
 }

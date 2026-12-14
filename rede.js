@@ -334,7 +334,12 @@ export function online() {
   }
   // aceita: vira o anfitrião daquela partida
   // a partida amistosa nunca passa a 'jogando': esse estado é o que o ranking exige para cobrar/pagar pontos (regras do Firestore)
+  // v144 presença dos amigos: escuta o perfil público de cada um (est + visto); devolve a função que para de escutar
+  function ouvirPresenca(uids, aoMudar) {
+    const pares = uids.slice(0, 50).map(u => F.onSnapshot(F.doc(db, 'perfis', u), s => { const d = s.data() || {};
+      aoMudar(u, {est: typeof d.est === 'string' ? d.est : 'off', visto: d.visto && d.visto.toMillis ? d.visto.toMillis() : 0}); }, () => {}));
+    return () => pares.forEach(p => p()); }
   async function aceitar(id, tipo = 'luta') { const r = await anfitriao(id); return {...r, amistosa: true, tipo}; }
-  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar,
+  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar, ouvirPresenca,
     cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }
