@@ -257,7 +257,7 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
   case 'sombraSome':fumaca(e.x,e.y,e.f.raio,'#2A1640');som('anim/se/PRSFX- Phantom Force2.wav',.5);break;   /* v116 golpes com movimento próprio */
   case 'sombraVolta':fumaca(e.x,e.y,e.f.raio,'#3A1F5C');som('anim/se/PRSFX- Shadow Force2.wav',.45);break;
   case 'rolaComeca':TR.poeira(e.x,e.y,e.f.raio*1.2,8,1.2);if(!TR.proibido(e.x,e.y))TR.lascas(e.x,e.y,3,.7);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:e.f.raio});e.f._bolaHop=.32;e.f._bolaPx=e.f.x;e.f._bolaPy=e.f.y;som('anim/se/PRSFX- Rollout1.wav',.45);break;
-  case 'rolaBate':{const f=e.f,rocha=f.cava&&f.cava.g.nome==='Rollout';f._bolaHop=.32;   // v117: parede, pedra quebrada ou o rival (cada batida mais forte)
+  case 'rolaBate':{const f=e.f,rocha=!!(f.cava&&f.cava.g&&f.cava.g.nome==='Rollout');f._bolaHop=.32;   // v117: parede, pedra quebrada ou o rival (cada batida mais forte)
     if(e.n){vis.tremor=Math.max(vis.tremor,.3+.1*e.n);TR.poeira(e.x,e.y,f.raio*1.3,9,1.4);if(rocha)TR.lascas(e.x,e.y,5+e.n,1.1,10);(vis.ventos||(vis.ventos=[])).push({x:e.x,y:e.y,t:0,r:f.raio*1.1,forte:1,cor:e.n>=3?'#FFE9A8':undefined});camPunch(.04+.02*e.n,.1);som('anim/se/PRSFX- Rollout2.wav',.5)}
     else if(e.pedra){vis.tremor=Math.max(vis.tremor,.35);TR.poeira(e.x,e.y,f.raio*1.2,8,1.3);TR.lascas(e.x,e.y,8,1.2,8);som('anim/se/PRSFX- Rock Smash.wav',.4)}
     else{vis.tremor=Math.max(vis.tremor,.15);TR.poeira(e.x,e.y,f.raio,5,1);if(rocha)TR.lascas(e.x,e.y,3,.8)}break}
@@ -473,7 +473,7 @@ const BOLA_PAL={Rollout:{t:['#4a3826','#7d6143','#ad8a5e','#d6b783','#f3dcab'],m
   'Steel Roller':{t:['#23272e','#3d444e','#5f6875','#8d97a4','#dfe6ee'],m:'#2f353d',o:'#0f1114',p:['#c9c9c2','#8f8f88']}};
 const BOLA_MANCHAS=Array.from({length:30},(_,i)=>{const y=1-2*(i+.5)/30,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r,[.975,.962,.985,.97][i%4]]});
 let bolaCv=null;
-function bolaPx(f,R){const v=f.cava,pal=BOLA_PAL[v.g.nome]||BOLA_PAL.Rollout,n=Math.max(7,Math.round(R/3)),N=2*n+3;
+function bolaPx(f,R){const v=f.cava,pal=BOLA_PAL[v.g&&v.g.nome]||BOLA_PAL.Rollout,n=Math.max(7,Math.round(R/3)),N=2*n+3;
   if(!bolaCv)bolaCv=document.createElement('canvas');if(bolaCv.width!==N){bolaCv.width=N;bolaCv.height=N}const o=bolaCv.getContext('2d'),im=o.createImageData(N,N),D=im.data;
   const ang=v.ang||0,ax=-Math.sin(ang),ay=Math.cos(ang),th=(f._bolaGiro||0),cs=Math.cos(th),sn=Math.sin(th);   // eixo de giro deitado, perpendicular ao rumo
   const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],T=pal.t.map(hex),MC=hex(pal.m),OC=hex(pal.o),Lx=-.5,Ly=-.62,Lz=.6;
@@ -492,13 +492,17 @@ function bolaDesenha(f,alfa,dt){const R=f.raio*1.18,hop=(f._bolaHop>0?Math.sin(M
   c.save();c.globalAlpha=alfa;c.imageSmoothingEnabled=false;c.drawImage(cv,cx-S/2,cy-S/2,S,S);c.restore();return cy-S/2}
 function bolaPasso(f,dt){if(!dt)return;const px=f._bolaPx??f.x,py=f._bolaPy??f.y,d=Math.hypot(f.x-px,f.y-py);f._bolaPx=f.x;f._bolaPy=f.y;if(d>80)return;
   f._bolaGiro=(f._bolaGiro||0)+d/(f.raio*1.18);if(f._bolaHop>0)f._bolaHop=Math.max(0,f._bolaHop-dt);
-  const P=vis.rastroRola||(vis.rastroRola=[]),pal=BOLA_PAL[f.cava.g.nome]||BOLA_PAL.Rollout;f._bolaAcc=(f._bolaAcc||0)+d;
-  while(f._bolaAcc>=9){f._bolaAcc-=9;const a=(f.cava.ang||0)+Math.PI+(Math.random()-.5)*.9;P.push({x:f.x+Math.cos(a)*f.raio*.5+(Math.random()-.5)*8,y:f.y+(Math.random()-.5)*6,t:0,d:1.1+Math.random()*.5,r:f.raio*(.32+Math.random()*.18),vx:Math.cos(a)*25,vy:Math.sin(a)*12,c:pal.p})}
-  if(f.cava.g.nome==='Rollout'&&Math.random()<dt*7&&!TR.proibido(f.x,f.y))TR.lascas(f.x,f.y,1,.55)}
-function rastroRola(dt){const P=vis.rastroRola;if(!P||!P.length)return;c.save();for(let i=0;i<P.length;i++){const q=P[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96}
-  for(let i=P.length-1;i>=0;i--)if(P[i].t>=P[i].d)P.splice(i,1);
-  for(const pass of [1,0])for(const q of P){const u=q.t/q.d,r=Math.round(q.r*(1+u*.9)/3)*3,al=(u<.12?u/.12:1-(u-.12)/.88)*.8;if(r<3)continue;   /* nuvem em dois tons: sombra embaixo, miolo claro em cima */
-    c.globalAlpha=al;c.fillStyle=q.c[pass];const x=Math.round(q.x/3)*3,y=Math.round((q.y-r*.55-u*10)/3)*3+(pass?3:0);c.beginPath();c.arc(x,y,r,0,7);c.fill()}c.restore()}
+  const nomeG=f.cava.g&&f.cava.g.nome,P=vis.rastroRola||(vis.rastroRola=[]),pal=BOLA_PAL[nomeG]||BOLA_PAL.Rollout,agua=TR.proibido(f.x,f.y);f._bolaAcc=(f._bolaAcc||0)+d;
+  while(f._bolaAcc>=9){f._bolaAcc-=9;const a=(f.cava.ang||0)+Math.PI+(Math.random()-.5)*.9;P.push({x:f.x+Math.cos(a)*f.raio*.5+(Math.random()-.5)*8,y:f.y+(Math.random()-.5)*6,t:0,d:1.1+Math.random()*.5,r:f.raio*(.32+Math.random()*.18),vx:Math.cos(a)*25,vy:Math.sin(a)*12,c:agua?['#E4F7FF','#9FD3EA']:pal.p})}   // sobre água/lava: névoa clara em vez de poeira
+  if(nomeG==='Rollout'&&Math.random()<dt*7&&!agua)TR.lascas(f.x,f.y,1,.55)}
+let rastroCv=null;
+function rastroRola(dt){const P=vis.rastroRola;if(!P||!P.length)return;for(let i=0;i<P.length;i++){const q=P[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96}
+  for(let i=P.length-1;i>=0;i--)if(P[i].t>=P[i].d)P.splice(i,1);if(!P.length)return;
+  const W=Math.ceil(cv.width/3),H=Math.ceil(cv.height/3);if(!rastroCv)rastroCv=document.createElement('canvas');if(rastroCv.width!==W||rastroCv.height!==H){rastroCv.width=W;rastroCv.height=H}
+  const o=rastroCv.getContext('2d'),T=c.getTransform();o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,W,H);o.setTransform(T.a/3,T.b/3,T.c/3,T.d/3,T.e/3,T.f/3);   /* nuvens desenhadas a 1/3 e ampliadas sem suavizar: pixel art como o resto */
+  for(const pass of [1,0])for(const q of P){const u=q.t/q.d,r=q.r*(1+u*.9),al=(u<.12?u/.12:1-(u-.12)/.88)*.8;if(r<3)continue;
+    o.globalAlpha=al;o.fillStyle=q.c[pass];o.beginPath();o.arc(q.x,q.y-r*.55-u*10+(pass?3:0),r,0,7);o.fill()}
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.drawImage(rastroCv,0,0,W*3,H*3);c.restore()}
 function sombraMarca(f){const v=f.cava,u=Math.min(1,(v.t-.2)/.4),r=f.raio*(.6+.7*u),t=L.t;c.save();c.globalAlpha=.55+.3*u;c.fillStyle='#12061F';c.beginPath();c.ellipse(v.dx,v.dy,r,r*.36,0,0,7);c.fill();
   c.globalAlpha=.9*u;c.strokeStyle='#B48CFF';c.lineWidth=3;c.beginPath();c.ellipse(v.dx,v.dy,r*1.15,r*.42,0,0,7);c.stroke();
   c.fillStyle='#7A4FD0';for(let k=0;k<5;k++){const ph=(t*1.3+k/5)%1,a=k*1.26;c.globalAlpha=(1-ph)*.8*u;c.beginPath();c.arc(v.dx+Math.cos(a)*r*.7,v.dy+Math.sin(a)*r*.22-ph*r*1.1,3+ph*4,0,7);c.fill()}c.restore()}
