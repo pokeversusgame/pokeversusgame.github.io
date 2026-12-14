@@ -118,11 +118,11 @@ function montarFormatos(){$('formatos').innerHTML=[1,3,6].map(n=>`<div class="${
   $('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none'}
 function marcarTime(){for(const c of document.querySelectorAll('.carta')){const i=timeSel.indexOf(+c.dataset.dex);c.classList.toggle('sel',i>=0);
     let o=c.querySelector('.ord');if(formato>1&&i>=0){if(!o){o=document.createElement('div');o.className='ord';c.appendChild(o)}o.textContent=i+1}else if(o)o.remove()}
-  $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch"><img src="home/${timeSel[i]}.png"><b>${i+1}</b></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
+  $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch"><img src="home_m/${timeSel[i]}.webp"><b>${i+1}</b></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
   $('lutar').classList.toggle('desl',timeSel.length!==formato);localStorage.setItem(P.K_TIME,JSON.stringify(timeSel))}
 function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($('escTopo'));montarFormatos();
   $('grade').innerHTML=P.donos().sort((a,b)=>(P.fav(b)-P.fav(a))||a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">${P.fav(d)?'<b class="fav on mini">★</b>':''}
-   ${P.descansa(d)?'<span class="lv">RESTING</span>':''}<img src="home/${d}.png" draggable="false" loading="lazy"><div class="nm">${e.nome}</div><div class="tp">${chips(e.tipos)}</div></div>`).join('');
+   ${P.descansa(d)?'<span class="lv">RESTING</span>':''}<img src="home_m/${d}.webp" draggable="false" loading="lazy"><div class="nm">${e.nome}</div><div class="tp">${chips(e.tipos)}</div></div>`).join('');
   for(const c of document.querySelectorAll('.carta'))c.onclick=()=>selecionar(+c.dataset.dex);
   $('busca').oninput=()=>{const q=$('busca').value.trim().toUpperCase();for(const c of document.querySelectorAll('.carta')){const e=ESPECIES[c.dataset.dex];
     c.style.display=!q||e.nome.toUpperCase().includes(q)||e.tipos.some(t=>t.startsWith(q))||c.dataset.dex===q?'':'none'}};
@@ -898,7 +898,7 @@ function koTexto(dt){const k=vis.ko;if(!k)return;k.t+=dt;if(k.t>=k.d+.1){vis.ko=
 // ---------- HUD ----------
 const itHud=f=>f.item&&P.SEGURA[f.item]?`<img class="itHud" src="itens/${P.SEGURA[f.item].img}.png" title="${P.SEGURA[f.item].nome}">`:'';
 function montarHud(){for(const f of L.f){const e=ESPECIES[f.dex];
-  $(f.lado===0?'hudEu':'hudRival').innerHTML=`<div class="face" style="background:linear-gradient(160deg,${COR_TIPO[f.tipos[0]]},#1b2230)"><img src="home/${f.home||f.dex}.png"></div>
+  $(f.lado===0?'hudEu':'hudRival').innerHTML=`<div class="face" style="background:linear-gradient(160deg,${COR_TIPO[f.tipos[0]]},#1b2230)"><img src="home_m/${f.home||f.dex}.webp"></div>
    <div style="flex:1;min-width:0;${f.lado?'text-align:right':''}"><div style="display:flex;align-items:center;gap:8px;${f.lado?'justify-content:flex-end':''}">${f.lado?itHud(f)+chips(f.tipos)+`${f._bd&&f._bd.lv>50?`<span class="h" style="font-size:16px;opacity:.75">LV ${f._bd.lv}</span>`:''}<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`:`<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`+chips(f.tipos)+itHud(f)}</div>
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
@@ -935,7 +935,7 @@ hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||e
 function banco(){for(let l=0;l<2;l++){const B=$('banco'+l);if(L.formato<2){if(B.innerHTML)B.innerHTML='';continue}
   const chave=L.times[l].map(f=>`${f.home||f.dex}:${Math.ceil(Math.max(0,f.hp)/f.st.hp*20)}:${f===L.f[l]?1:0}:${f.espOk?1:0}${f.mega?1:0}`).join()+'|'+(l===0?Math.ceil(L.trocaCd[0])+':'+L.espUsado[0]:'');
   if(B._k===chave)continue;B._k=chave;
-  B.innerHTML=L.times[l].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp;return `<div class="bk ${f===L.f[l]?'at':''} ${f.hp<=0?'ko':''} ${l===0&&L.trocaCd[0]>0?'cd':''}" data-i="${i}"><img src="home/${f.home||f.dex}.png"><i style="width:${fr*40}px;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i>${l===0&&f.espOk&&(f.mega||!L.espUsado[0])?`<b class="mg${f.mega?' on':''}">M</b>`:''}</div>`}).join('')
+  B.innerHTML=L.times[l].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp;return `<div class="bk ${f===L.f[l]?'at':''} ${f.hp<=0?'ko':''} ${l===0&&L.trocaCd[0]>0?'cd':''}" data-i="${i}"><img src="home_m/${f.home||f.dex}.webp"><i style="width:${fr*40}px;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i>${l===0&&f.espOk&&(f.mega||!L.espUsado[0])?`<b class="mg${f.mega?' on':''}">M</b>`:''}</div>`}).join('')
    +(l===0?`<span class="tr" style="${L.trocaCd[0]>0?'color:var(--mut)':''}">${L.trocaCd[0]>0?'SWITCH '+Math.ceil(L.trocaCd[0])+'s':(TQ()?'SWITCH READY':'TAB · SWITCH')}</span>`:'')}}
 // escolha da troca (13/12, pedido dele: "frágil e difícil de apertar o pokemon certo"; referência: cartas grandes do Real Time Arena)
 // montada uma vez por abertura (nada de redesenhar no meio de um toque); toque responde no pointerdown; fora do online a luta pausa
@@ -950,7 +950,7 @@ function faixaTroca(){const F=$('faixaTroca'),e=L.escolhendo;
   if(F._e!==e){F._e=e;F._cur=-1;F.classList.add('on');
     F.innerHTML=`<div class="ftCx"><div class="ftTopo"><div class="h ftTit">${e.ko?'WHO GOES IN NEXT?':'CHOOSE YOUR POKÉMON'}</div><div class="ftT"></div></div><div class="op">`+
      L.times[0].map((f,i)=>{const fr=Math.max(0,f.hp)/f.st.hp,fora=f.hp<=0||f===e.velho,c=COR_TIPO[f.tipos[0]]||'#888';
-       return `<div class="vg ${fora?'off':''}" data-i="${i}" style="--c:${c}"><span class="k">${i+1}</span><img src="home/${f.home||f.dex}.png" draggable="false">${f.espOk&&!f.mega&&!L.espUsado[0]&&f.hp>0?'<b class="mgv">MEGA</b>':''}<div class="n">${f.nome}</div>`+
+       return `<div class="vg ${fora?'off':''}" data-i="${i}" style="--c:${c}"><span class="k">${i+1}</span><img src="home_m/${f.home||f.dex}.webp" draggable="false">${f.espOk&&!f.mega&&!L.espUsado[0]&&f.hp>0?'<b class="mgv">MEGA</b>':''}<div class="n">${f.nome}</div>`+
         `<div class="tps">${f.tipos.map(t=>`<b style="background:${COR_TIPO[t]}">${t}</b>`).join('')}</div>`+
         `<div class="hp"><i style="width:${Math.round(fr*100)}%;background:${fr>.5?'#2EC973':fr>.2?'#FFB020':'#FF3D3D'}"></i></div><div class="hpn">${f.hp<=0?'FAINTED':f===e.velho?'IN BATTLE':Math.max(0,Math.ceil(f.hp))+' / '+f.st.hp}</div></div>`}).join('')+
      `</div><div class="ftPe">${e.ko?'':'<div class="btn vid ftVolta">Back</div>'}<span class="mut">${TQ()?'TAP A CARD':'CLICK A CARD · 1-'+L.times[0].length+' · ←/→ + ENTER'+(e.ko?'':' · ESC BACK')}</span></div></div>`}
@@ -994,11 +994,11 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
    ${R.feitas.map(t=>`<div style="margin-top:8px;font-weight:800;color:var(--cyan)">MISSION COMPLETE · ${t.toUpperCase()}</div>`).join('')}
    <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Continue</div></div>`;
   $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your Pokémon</div>
-   <div class="linha-xp"><img src="home/${eu.dex}.png" ${eu.hp<=0?'style="filter:grayscale(.8) drop-shadow(0 10px 12px rgba(0,0,0,.5))"':''}><div style="flex:1">
+   <div class="linha-xp"><img src="home_m/${eu.dex}.webp" ${eu.hp<=0?'style="filter:grayscale(.8) drop-shadow(0 10px 12px rgba(0,0,0,.5))"':''}><div style="flex:1">
     <div style="display:flex;align-items:center;gap:10px"><span class="h" style="font-size:28px">${e.nome}</span>${venceu?'<span class="chip" style="background:var(--volt);color:#141a05">MVP</span>':''}<span style="margin-left:auto;color:var(--volt);font-weight:800">${prog.batalhas[eu.dex]} BATTLES</span></div>
     ${evo?`${rz.pct!=null?`<div class="bar" style="margin:10px 0 8px"><i style="width:${Math.min(100,rz.pct*100)}%"></i></div>`:''}<div style="font-size:13px;font-weight:700;margin-top:8px;color:${rz.pronto?'var(--volt)':'var(--mut)'}">${rz.txt}</div>`:'<div class="mut" style="font-size:13px;font-weight:700;margin-top:8px">FINAL FORM</div>'}
     ${eu.hp<=0?'<div style="font-size:13px;font-weight:700;color:#FF7A9A;margin-top:4px">FAINTED · RESTS 15:00 AT THE POKÉ CENTER</div>':''}</div></div>
-   <div class="linha-xp" style="opacity:.8"><img src="home/${rv.dex}.png" ${rv.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><div class="mut" style="font-size:13px;font-weight:700">RIVAL</div><span class="h" style="font-size:28px">${rv.nome}</span>
+   <div class="linha-xp" style="opacity:.8"><img src="home_m/${rv.dex}.webp" ${rv.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><div class="mut" style="font-size:13px;font-weight:700">RIVAL</div><span class="h" style="font-size:28px">${rv.nome}</span>
     <div class="mut" style="font-size:13px;font-weight:700;margin-top:6px">${rv.golpesDados} MOVES · ${rv.danoFeito} DAMAGE</div></div></div>`;
   const meus=L.times[0].map(f=>f.dex),ch=L.chefe&&!R.pego?L.chefe:null;if(meus.some(P.descansa))$('bRev').classList.add('desl');
   const rd=L.raid;if(rd&&ch){const x=P.raidSemana();if(!P.raidAberto()||x.tent>=P.RAID_TENTATIVAS)$('bRev').classList.add('desl')}
@@ -1079,7 +1079,7 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
    <div id="resPts" class="h" style="font-size:34px;margin-top:28px;color:var(--mut)">${R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
    <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn vid desl" id="bRevanche">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Find another match</div></div>
    <div class="mut" id="resRev" style="margin-top:12px;font-weight:700;font-size:13px;letter-spacing:.06em;min-height:18px"></div>`;
-  $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your team</div>${L.times[0].map(f=>`<div class="linha-xp"><img src="home/${f.home||f.dex}.png" ${f.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><span class="h" style="font-size:26px">${f.nome}</span><div class="mut" style="font-size:13px;font-weight:700;margin-top:4px">${f.kos||0} KOS · ${f.danoFeito||0} DAMAGE · ${Math.round(Math.max(0,f.hp)/f.st.hp*100)}% HP</div></div></div>`).join('')}`;
+  $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your team</div>${L.times[0].map(f=>`<div class="linha-xp"><img src="home_m/${f.home||f.dex}.webp" ${f.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><span class="h" style="font-size:26px">${f.nome}</span><div class="mut" style="font-size:13px;font-weight:700;margin-top:4px">${f.kos||0} KOS · ${f.danoFeito||0} DAMAGE · ${Math.round(Math.max(0,f.hp)/f.st.hp*100)}% HP</div></div></div>`).join('')}`;
   // v126: revanche pela mesma conexão (2 min para os dois pedirem). Só depois que os pontos desta luta fecharam (o servidor exige) e nunca após abandono.
   const nomeR=nickSeguro(R.rival.nick).toUpperCase()||'YOUR OPPONENT',RV={eu:false,ele:false,lib:!R.net,fim:ab||R.canal.fechado,saiu:ab,morto:false,indo:false};
   const pintaRev=()=>{const b=$('bRevanche'),m=$('resRev');if(!b||!m||RV.morto)return;const ok=!RV.fim&&RV.lib&&!RV.eu;b.className='btn '+(ok?'volt':'vid desl');
