@@ -38,3 +38,11 @@ export function desenhar(c,sp,nome,dir,t,x,y,S,loop=true,alfa=1,tinta=null){
     c.drawImage(sp.im[nome],f*a.fw,row*a.fh,a.fw,a.fh,dx,dy,a.fw*S,a.fh*S);c.drawImage(o,dx,dy,a.fw*S,a.fh*S)}
   c.restore();
 }
+// 13/12 v109: altura real do corpo acima dos pés (em pixels do sprite). O quadro do PMD tem muito espaço vazio em cima,
+// então afundar/cavar medindo pelo âncora (ay) escondia quase o Pokémon inteiro (Pikachu na água só com as orelhas).
+// Mede a primeira linha com pixel opaco na fileira de direção 0, em todos os quadros; guarda por animação.
+export function altCorpo(sp,nome){const a=sp.meta[nome];if(!a)return 0;const C=sp.corpo||(sp.corpo={});if(C[nome]!=null)return C[nome];
+  let topo=a.ay;try{const im=sp.im[nome],n=a.dur.length,o=document.createElement('canvas');o.width=a.fw*n;o.height=a.fh;const oc=o.getContext('2d',{willReadFrequently:true});
+    oc.drawImage(im,0,0,a.fw*n,a.fh,0,0,a.fw*n,a.fh);const d=oc.getImageData(0,0,a.fw*n,a.fh).data;
+    achou:for(let y=0;y<a.fh;y++)for(let x=0;x<a.fw*n;x++)if(d[(y*a.fw*n+x)*4+3]>40){topo=y;break achou}}catch(e){topo=0}
+  return C[nome]=Math.max(4,Math.min(a.ay,a.ay-topo))}

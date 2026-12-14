@@ -66,7 +66,7 @@ export {COR_TIPO};
 // window.__semPix = true desliga (comparação antes/depois).
 // ---------------------------------------------------------------------------------------------
 export const Pix = {
-  N: 4, W: 400, H: 225, off: null, k: null, off2: null, k2: null, ok: false, filtro: false, sujo: false,
+  N: 4, W: 400, H: 225, ox: 0, oy: 0, off: null, k: null, off2: null, k2: null, ok: false, filtro: false, sujo: false,
   _init() {
     if (this.k) return;
     const mk = () => { const c = document.createElement('canvas'); c.width = this.W; c.height = this.H; return c; };
@@ -84,18 +84,25 @@ export const Pix = {
     } catch (e) { this.filtro = false; }
     this.ok = true;
   },
+  // 13/12 v109: a camada cobre só a parte do mundo que a câmera mostra (antes fixa em 0..1600 x 0..900: nos mapas
+  // grandes 3200x1800 cortava feixes e efeitos fora desse canto). Origem presa à grade de N px do mundo.
+  vista(x0, y0, w, h) {
+    const N = this.N, ox = Math.floor(x0 / N) * N, oy = Math.floor(y0 / N) * N, W = Math.ceil((x0 + w - ox) / N) + 1, H = Math.ceil((y0 + h - oy) / N) + 1;
+    this.ox = ox; this.oy = oy;
+    if (W !== this.W || H !== this.H) { this.W = W; this.H = H; if (this.off) { this.off.width = this.off2.width = W; this.off.height = this.off2.height = H; if (this.filtro) this.k2.filter = 'url(#pixq)'; } }
+  },
   // abre o canvas pequeno com as coordenadas do mundo; devolve o contexto onde desenhar (ou o próprio c se desligado)
   abrir(c) {
     if (typeof window !== 'undefined' && window.__semPix) return c;
     this._init(); const k = this.k;
     k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.filter = 'none'; k.clearRect(0, 0, this.W, this.H);
-    k.imageSmoothingEnabled = true; k.setTransform(1 / this.N, 0, 0, 1 / this.N, 0, 0); k._pix = true; return k;
+    k.imageSmoothingEnabled = true; k.setTransform(1 / this.N, 0, 0, 1 / this.N, -this.ox / this.N, -this.oy / this.N); k._pix = true; return k;
   },
   fechar(c, k) {
     if (k === c || !k || !k._pix) return;
     const k2 = this.k2; k2.setTransform(1, 0, 0, 1, 0, 0); k2.clearRect(0, 0, this.W, this.H); k2.globalAlpha = 1; k2.globalCompositeOperation = 'source-over';
     k2.imageSmoothingEnabled = false; k2.drawImage(this.off, 0, 0);
-    c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(this.filtro ? this.off2 : this.off, 0, 0, this.W * this.N, this.H * this.N); c.restore();
+    c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(this.filtro ? this.off2 : this.off, this.ox, this.oy, this.W * this.N, this.H * this.N); c.restore();
   },
   // atalho: roda fn(k) dentro do canvas de pixels
   com(c, fn) { const k = this.abrir(c); try { fn(k); } finally { this.fechar(c, k); } },

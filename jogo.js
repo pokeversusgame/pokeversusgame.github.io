@@ -3,6 +3,7 @@ import {ESPECIES,COR_TIPO,MEGAS,efetividade} from './dados.js';
 import {PEDREIRA,ARENAS,altura,emLava,emAgua} from './mapa.js';
 import {Terreno} from './terreno.js';
 import {Luta,PASSO,TEMPO_LUTA,TEMPO_FORMATO,TROCA_ESCOLHA} from './motor.js';
+import * as SPRm from './sprites.js';
 import {carregarSprite,anim,desenhar,duracao} from './sprites.js';
 import * as FX from './fx.js';
 import {carregarAnims,AnimGolpes} from './animgolpes.js';
@@ -396,7 +397,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   {const tr=!pausado&&EF.tremor&&EF.tremor();if(tr){ox+=(tr.x||0)*.35;oy+=(tr.y||0)*.35}}
   // câmera que acompanha a luta: enquadra os dois e aproxima em degraus de pixel inteiro (camera() roda no passo fixo)
   camFinal(dt);
-  {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};
+  {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
    hudSt('lutaBg','transformOrigin','0 0');hudSt('lutaBg','transform',z>1.0005||tx||ty?`translate(${tx}px,${ty}px) scale(${z})`:'')}
   if(VW<1000)arquibancada();
   for(const m of vis.marcasChao)marca(m);
@@ -452,8 +453,8 @@ function lutador(f,dt){if(f.sub){montinho(f);return}if(f.mergulho>0){submerso(f)
    if(rapido&&dt>0&&(!R.length||L.t-R[R.length-1].t>=.045))R.push({x:f.x,y:f.y-f.z,t:L.t});while(R.length&&L.t-R[0].t>.14)R.shift();if(R.length>3)R.shift();   // 13/12 só 3 cópias espaçadas (antes 8 grudadas, borrava)
    R.forEach((q,i)=>desenhar(c,sp,nome,f.dir,f.poseT,q.x,q.y,S,loop,alfa*(.1+.2*i/R.length),f.lado===0?'rgba(25,211,255,.75)':'rgba(255,61,110,.75)'))}
   if(ent&&ent.tinta)tinta=ent.tinta;
-  const hS=sp.meta[nome].ay*S,desce=af*hS+mv.terra*hS*1.05+mv.senta,corta=af>.02||mv.terra>0||mv.senta>0;
-  if(corta){c.save();c.beginPath();c.rect(f.x-400,f.y-f.z-900,800,900+(af>.02?af*hS*.15:3));c.clip()}
+  const hS=(SPRm.altCorpo?SPRm.altCorpo(sp,nome):sp.meta[nome].ay)*S,desce=af*hS*.55+mv.terra*hS*1.05+mv.senta,corta=af>.02||mv.terra>0||mv.senta>0;
+  if(corta){c.save();c.beginPath();c.rect(f.x-400,f.y-f.z-900,800,900+(af>.02?af*hS*.08:3));c.clip()}
   if(mv.terra>0&&dt>0&&Math.random()<.35)TR.lascas(f.x+(Math.random()-.5)*f.raio,f.y,1,.5);
   const pesoT=false; // sem esticar/achatar: deforma o pixel artif(pesoT){c.save();const fy=f.y-f.z+desce;c.translate(f.x,fy);c.scale(mv.sx,mv.sy);c.translate(-f.x,-fy)}
   {const dz=EF.deslocamento(f);if(dz){c.save();const fy=f.y-f.z;c.translate(f.x+(dz.dx||0),fy+(dz.dy||0));c.scale(dz.sx||1,dz.sy||1);c.translate(-f.x,-fy);if(dz.alfa!=null)alfa*=dz.alfa}
