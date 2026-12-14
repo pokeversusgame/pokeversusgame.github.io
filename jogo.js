@@ -17,6 +17,7 @@ import * as P from './progresso.js';
 import * as T from './telas.js';
 import {joy,ligarToque,ligarGolpes} from './toque.js';
 import * as RD from './rede.js';
+import * as TRN from './treinadores.js';
 
 const $=id=>document.getElementById(id), S=3, TR=new Terreno();
 const pad=n=>String(n).padStart(3,'0');
@@ -182,12 +183,23 @@ async function iniciar(meu,rivalFixo,opts={}){
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent=MAPA.regra;
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
   $('relRot').textContent=L.modo==='online'?'ONLINE RANKED · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
-  montarHud();tela('luta');setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150);   // v119: o grito sai quando cada um acende
+  L.trn=[{id:prog.treinador.roupa,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:'YOU'},
+    on?{id:TRN.roupaValida(on.R.rival&&on.R.rival.tr)?on.R.rival.tr:'m0',nome:(nickSeguro(on.R.rival&&on.R.rival.nick)||'RIVAL').toUpperCase(),classe:'ONLINE RIVAL'}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
+  montarHud();tela('luta');if(!on)introTreinadores();setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150);   // v119: o grito sai quando cada um acende
   AG.limpar();EF.limpar();AN.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
 }
-function voltar(){pausar(false);const m=L&&L.modo;L=null;rodando=false;if(m==='treino')return T.abrir('treino');if(prog.fila.length)return T.seguirFila();montarEscolha();tela('escolha')}
-function irArena(pre){pausar(false);L=null;rodando=false;if(prog.escolher)return T.abrir('inicio');montarEscolha(pre);tela('escolha')}
+// v132: apresentação dos treinadores na entrada (o seu com o seu Pokémon, o rival quando o dele entra), sem tapar o meio da arena
+let trT=[];
+function introTreinadores(){for(const t of trT)clearTimeout(t);trT=[];let el=$('trIntro');if(!el){el=document.createElement('div');el.id='trIntro';$('luta').appendChild(el)}
+  if(!L||!L.trn){el.innerHTML='';return}
+  const card=(t,lado,quem)=>{if(!t)return'';const [w,h]=TRN.TAM[t.id]||[80,140];return `<div class="tC ${lado}"><img src="${TRN.src(t.id)}" width="${w*2}" height="${h*2}" alt=""><div class="tx"><small>${t.classe}</small><b>${t.nome.replace(/[<>&"]/g,'')}</b><em>${quem}</em></div></div>`};
+  const n=f=>f&&f.nome?f.nome.toUpperCase():'';
+  el.innerHTML=card(L.trn[0],'e','GO! '+n(L.f[0])+'!')+card(L.trn[1],'d',L.modo==='online'?'GO! '+n(L.f[1])+'!':'WANTS TO BATTLE!');
+  const [a,b]=el.querySelectorAll('.tC'),liga=(x,on,ms)=>x&&trT.push(setTimeout(()=>x.classList.toggle('on',on),ms));
+  if(L.trn[0]){liga(a,true,40);liga(a,false,1250)}const B=L.trn[0]?b:a;if(L.trn[1]){liga(B,true,1250);liga(B,false,2500)}}
+function voltar(){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';const m=L&&L.modo;L=null;rodando=false;if(m==='treino')return T.abrir('treino');if(prog.fila.length)return T.seguirFila();montarEscolha();tela('escolha')}
+function irArena(pre){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';L=null;rodando=false;if(prog.escolher)return T.abrir('inicio');montarEscolha(pre);tela('escolha')}
 T.ligar({iniciar,irArena});
 const TQ=()=>document.body.classList.contains('toque');
 const apertaToque=(k,v)=>{toques[k]=v};
@@ -1051,7 +1063,7 @@ function lutaOnline(con){
   const {papel,canal,net}=con,R={con,papel,canal,net,partida:con.partida,rival:con.rival,espera:true,ultima:performance.now(),atraso:0,filaLocal:[],
     eixo:{mx:0,my:0},golpesFila:[],buf:[],lote:[],q:0,tocando:false,envT:0,ultEnv:'',caiu:false,saiu:false,res:null};
   let dele=null,cfg=null,pronto=[false,false];const n=con.time.length;
-  const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',time:con.time,builds:con.builds};
+  const ola={k:'ola',v:RD.VERSAO_REDE,nick:(globalThis.DC&&DC.nick)||'Trainer',tr:prog.treinador.roupa,time:con.time,builds:con.builds};
   const fecharCom=txt=>{clearInterval(R.vivoT);clearInterval(R.envT);T.aviso(txt);try{canal.fechar()}catch(e){}if(net)net.cancelar();L=null;rodando=false;T.abrir('online')};
   R.vigiar=()=>{if(!L||L.fim||R.caiu)return false;
     if(canal.fechado||performance.now()-R.ultima>(R.espera?20000:6000)){R.caiu=true;$('aviso').style.opacity=1;$('aviso').textContent=R.saiu?'OPPONENT LEFT':'CONNECTION LOST';
@@ -1062,7 +1074,7 @@ function lutaOnline(con){
     case 'ola':if(m.v!==RD.VERSAO_REDE){canal.enviar({k:'erro',txt:'versao'});return fecharCom('YOUR OPPONENT HAS ANOTHER GAME VERSION · RELOAD THE PAGE')}
       if(!RD.timeValido(m.time,m.builds,n)){canal.enviar({k:'erro',txt:'time'});return fecharCom('INVALID TEAM FROM OPPONENT')}
       if(!m.eco)canal.enviar({...ola,eco:true});   // o outro pode ter aberto depois do meu primeiro olá
-      if(dele)return;dele=m;R.rival={...R.rival,nick:R.rival.uid!=='teste'?nickSeguro(R.rival.nick):(nickSeguro(m.nick)||'TEST')};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
+      if(dele)return;dele=m;R.rival={...R.rival,tr:TRN.roupaValida(m.tr)?m.tr:'m0',nick:R.rival.uid!=='teste'?nickSeguro(R.rival.nick):(nickSeguro(m.nick)||'TEST')};if(papel==='host'&&!cfg){cfg={k:'cfg',seed:(Math.random()*1e9)|0,arena:(k=>k[Math.floor(Math.random()*k.length)])(Object.keys(ARENAS))};canal.enviar(cfg);montar()}break;
     case 'cfg':cfg=m;if(dele)montar();break;
     case 'pronto':pronto[1]=true;tentarComecar();break;
     case 'go':comecarGuest();break;
@@ -1081,9 +1093,9 @@ function lutaOnline(con){
     else{R.rc=RD.receptor(L);canal.enviar({k:'pronto'});R.envT=setInterval(()=>{if(R.L&&L&&L.rede===R)enviarEntrada(true)},100)}}
   async function tentarComecar(){if(papel!=='host'||!pronto[0]||!pronto[1]||R.comecou)return;R.comecou=true;
     try{if(net)await net.comecar(R.partida,'host',L.tempoMax)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
-    canal.enviar({k:'go'});R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now()}
+    canal.enviar({k:'go'});R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now();introTreinadores()}
   async function comecarGuest(){if(R.comecou)return;R.comecou=true;try{if(net)await net.comecar(R.partida,'guest',0)}catch(e){console.warn('[online] comecar',e);return fecharCom(e&&e.code==='permission-denied'?'SERVER REFUSED THE MATCH · NO POINTS CHANGED':'COULD NOT START THE MATCH · NO POINTS CHANGED')}
-    R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now()}
+    R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;vis.fight=null;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now();introTreinadores()}
   function enviarEntrada(forca,e){const o=e&&(e.golpe!=null||e.esquiva||e.pulo||e.troca||e.escolha!=null||e.cursor||e.cancela||e.para!=null||e.especial)?{golpe:e.golpe,esquiva:e.esquiva,pulo:e.pulo,troca:e.troca,escolha:e.escolha,cursor:e.cursor,cancela:e.cancela,para:e.para,especial:e.especial}:null;
     const mx=e?Math.round(e.mx*100)/100:R.eixo.mx,my=e?Math.round(e.my*100)/100:R.eixo.my,ch=mx+','+my;if(e)R.eixo={mx,my};
     if(o||forca||ch!==R.ultEnv){R.ultEnv=ch;canal.enviar({k:'i',mx,my,o})}}

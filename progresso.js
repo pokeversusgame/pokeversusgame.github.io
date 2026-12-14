@@ -5,6 +5,7 @@ import {ESPECIES, MEGAS} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
 import {HAB_ESP} from './habil_dados.js';
+import {ROUPAS, roupaValida} from './treinadores.js';
 export {EVOS, OBJ_EVO, CABO};
 
 // 12/12: cada conta tem o próprio save ('local' = jogando sem conta). O save antigo 'alvoradaArena.v1' fica intocado como cópia.
@@ -66,6 +67,7 @@ export function escolherIniciais(lista) {
   if (l.length !== N_INICIAIS) return `PICK ${N_INICIAIS} POKÉMON`;
   for (const d of l) ganhar(d); delete prog.escolher; localStorage.setItem(K_TIME, JSON.stringify([l[0]])); salvar(); return null;
 }
+prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
 salvar();
 
@@ -360,3 +362,9 @@ export function registrarLuta(r) {
   const fx = faixaDe(prog.pontos).i; while (prog.faixaPaga < fx) { prog.faixaPaga++; prog.fila.unshift({t: 'faixa', i: prog.faixaPaga, item: ganharSegura()}); }
   salvar(); return {tp, xp, feitas, pego, item};
 }
+
+// v132 treinador: roupa em uso e roupas de campeão compradas com moedas
+export const temRoupa = id => { const r = ROUPAS.find(x => x.id === id); return !!r && (!r.preco || prog.treinador.comprados.includes(id)); };
+export function usarRoupa(id) { if (!temRoupa(id)) return 'LOCKED'; prog.treinador.roupa = id; salvar(); return null; }
+export function comprarRoupa(id) { const r = ROUPAS.find(x => x.id === id); if (!r) return 'UNKNOWN'; if (temRoupa(id)) return null;
+  if (prog.moedas < r.preco) return 'NOT ENOUGH COINS'; prog.moedas -= r.preco; prog.treinador.comprados.push(id); prog.treinador.roupa = id; salvar(); return null; }

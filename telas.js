@@ -4,6 +4,7 @@ import {ESPECIES, GOLPES, COR_TIPO, efetividade} from './dados.js';
 import {statsL50, NATUREZAS} from './motor.js';
 import * as P from './progresso.js';
 import * as RD from './rede.js';
+import * as TRN from './treinadores.js';
 const {prog} = P;
 
 const $ = id => document.getElementById(id);
@@ -75,6 +76,23 @@ export function modalConta(modo = 'entrar', fixo) {
   }, fixo);
   if (!c.pronto) aviso('ACCOUNTS ARE LOADING · TRY AGAIN');
 }
+// ---------- v132 TREINADOR (pedido dele 14/12): roupa do seu treinador; o nome é o da conta (único e fixo) ----------
+function treinador() {
+  const t = prog.treinador, c = globalThis.DC, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer', rAt = TRN.ROUPAS.find(x => x.id === t.roupa) || TRN.ROUPAS[0], [w, h] = TRN.TAM[t.roupa] || [80, 140];
+  const carta = r => { const tem = P.temRoupa(r.id); return `<div class="trOp ${r.id === t.roupa ? 'on' : ''} ${tem ? '' : 'trava'}" data-r="${r.id}"><img src="${TRN.src(r.id)}" alt="" loading="lazy" draggable="false"><span>${r.nome.split(' · ')[0]}</span>${tem ? '' : `<b class="cMo">${r.preco.toLocaleString('en')}</b>`}</div>`; };
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">YOUR TRAINER</div><div class="trPalco"><img src="${TRN.src(t.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+    <div class="h trNm">${esc(nome)}</div><div class="mut">${esc(rAt.nome)}</div><div class="trMo"><b class="cMo">${prog.moedas.toLocaleString('en')}</b> COINS</div>
+    <div class="btn vid mini" id="trVolta">Back to home</div></div>
+    <div class="trDir"><div class="sub">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco).map(carta).join('')}</div>
+    <div class="sub" style="margin-top:18px">CHAMPION OUTFITS · ${TRN.PRECO_CAMPEAO.toLocaleString('en')} COINS EACH</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.preco).map(carta).join('')}</div></div>`;
+  $('trVolta').onclick = () => abrir('casa');
+  for (const b of $('metaCorpo').querySelectorAll('.trOp')) b.onclick = () => {
+    const id = b.dataset.r, r = TRN.ROUPAS.find(x => x.id === id);
+    if (P.temRoupa(id)) { P.usarRoupa(id); return refazer('treinador'); }
+    const f = modal(`<div class="h tit">${esc(r.nome)}</div><div class="trPalco mini"><img src="${TRN.src(id)}" alt=""></div><div class="mut" style="margin:6px 0 14px">Unlock this outfit for ${r.preco.toLocaleString('en')} coins. You have ${prog.moedas.toLocaleString('en')}.</div>
+      <div class="btn volt" id="trCompra">Buy and wear</div>`, m => { m.querySelector('#trCompra').onclick = () => { const e = P.comprarRoupa(id); if (e) return aviso(e); f(); aviso('NEW OUTFIT UNLOCKED', true); refazer('treinador'); }; });
+  };
+}
 export function ligarTopo(el) { for (const a of el.querySelectorAll('[data-aba]')) a.onclick = () => abrir(a.dataset.aba); }
 
 let relogio = 0;
@@ -84,8 +102,8 @@ export function abrir(aba, arg) {
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
   if (aba === 'arena') return J.irArena();
-  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio}[aba]; if (!T) return;
-  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba); ligarTopo(top); ligarConta(top);
+  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador}[aba]; if (!T) return;
+  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
   $('metaCorpo').innerHTML = ''; $('metaCorpo').className = 'corpo ' + aba;
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'meta');
   T(arg);
@@ -142,8 +160,8 @@ function casa() {
     ['loja', 'Shop', `Pokémon and ${Object.keys(P.SEGURA).length} held items`], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">
-    <div class="hTr"><div class="hAv" style="--c:${fx.cor}">${esc(nome.slice(0, 1).toUpperCase())}</div><div><div class="h hNm">${esc(nome)}</div>
-      <div class="mut hSt">${c && c.logado ? 'Progress saved to your account' : 'Playing on this device only'}</div></div></div>
+    <div class="hTr" id="hTrE" title="Edit trainer"><div class="hAv tr" style="--c:${fx.cor}"><img src="${TRN.src(prog.treinador.roupa)}" alt="" draggable="false"></div><div><div class="h hNm">${esc(nome)}</div>
+      <div class="mut hSt">${c && c.logado ? 'Progress saved to your account' : 'Playing on this device only'}</div><div class="hTrBt">EDIT TRAINER</div></div></div>
     ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}
     <div class="hRk" style="--c:${fx.cor}"><div class="h">${fx.n}</div><span>${prog.pontos.toLocaleString('en')} PTS</span></div>
     <div class="bar hBar"><i style="width:${pct}%;background:${fx.cor}"></i></div>
@@ -171,6 +189,7 @@ function casa() {
   for (const b of C.querySelectorAll('.hP')) b.onclick = () => abrir('ficha', +b.dataset.d);
   $('hLuta').onclick = () => J.irArena();
   $('hOn').onclick = () => abrir('online');
+  $('hTrE').onclick = () => abrir('treinador');
   if ($('hEntrar')) $('hEntrar').onclick = () => modalConta();
 }
 

@@ -624,3 +624,32 @@ body.toque .modalMeta,body.empe .modalMeta{backdrop-filter:none;-webkit-backdrop
 body.toque .cc img,body.empe .cc img,body.toque .of img,body.empe .of img,body.toque .mn img,body.empe .mn img,body.toque .carta img,body.empe .carta img{filter:none}
 .carta{content-visibility:auto;contain-intrinsic-size:auto 200px}
 body.toque .cc,body.empe .cc{box-shadow:0 6px 12px rgba(0,0,0,.35);transition:none}
+/* v132 treinador: cartão no início, editor de roupa e apresentação na luta */
+.hTr{cursor:pointer}.hAv.tr{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--c),#1b2230 75%)}
+.hAv.tr img{position:absolute;left:50%;top:8%;height:240%;transform:translateX(-50%);image-rendering:pixelated}
+.hTrBt{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--hair);font:800 11px var(--h);letter-spacing:.08em;color:var(--volt)}
+.corpo.treinador{display:grid;grid-template-columns:360px 1fr;gap:22px;top:96px}
+.trEsq{padding:24px;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.trPalco{flex:1;min-height:200px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(60% 40% at 50% 92%,rgba(200,255,46,.18),transparent 70%);border-radius:18px}
+.trPalco img{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain}.trPalco.mini{min-height:160px;height:180px}.trPalco.mini img{height:160px}
+.trNm{font-size:30px}.trMo{font:800 14px var(--h);letter-spacing:.06em;color:var(--mut)}
+.trDir{overflow-y:auto;scrollbar-width:thin;padding-right:4px}
+.trGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:10px}
+.trOp{position:relative;height:150px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--hair);cursor:pointer;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.trOp img{height:118px;image-rendering:pixelated;margin-bottom:20px}.trOp span{position:absolute;left:8px;right:8px;bottom:6px;font:800 italic 13px var(--h);text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.trOp b{position:absolute;top:6px;right:8px;font:800 12px var(--h)}.trOp.on{border-color:var(--volt);box-shadow:0 0 0 2px var(--volt) inset;background:rgba(200,255,46,.08)}
+.trOp.trava img{filter:brightness(.35) saturate(.4)}
+body.toque .corpo.treinador{top:64px;grid-template-columns:280px 1fr}
+body.empe .corpo.treinador{display:flex;flex-direction:column;overflow-y:auto;top:calc(98px + var(--st,0px)/1.5)}
+body.empe .trEsq{flex:none}body.empe .trPalco{min-height:220px;flex:none;height:240px}body.empe .trPalco img{height:220px;width:auto}body.empe .trDir{overflow:visible}
+body.empe .trGrade{grid-template-columns:repeat(3,1fr)}
+#trIntro{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+#trIntro .tC{position:absolute;bottom:18%;display:flex;align-items:flex-end;gap:14px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s;opacity:0}
+#trIntro .tC img{image-rendering:pixelated;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))}
+#trIntro .tC .tx{padding:10px 16px;border-radius:14px;background:rgba(10,14,22,.82);border:1px solid var(--hair);margin-bottom:24px}
+#trIntro .tC .tx small{display:block;font:800 12px var(--h);letter-spacing:.1em;color:var(--mut)}#trIntro .tC .tx b{display:block;font:800 italic 26px var(--h);text-transform:uppercase}
+#trIntro .tC .tx em{display:block;font:700 14px var(--h);font-style:normal;color:#fff;opacity:.85}
+#trIntro .e{left:4%;transform:translateX(-140%)}#trIntro .d{right:4%;flex-direction:row-reverse;transform:translateX(140%)}
+#trIntro .e .tx b{color:#19D3FF}#trIntro .d .tx b{color:#FF3D6E}#trIntro .d .tx{text-align:right}
+#trIntro .tC.on{opacity:1;transform:none}
+body.empe #trIntro .tC{bottom:38%}body.toque:not(.empe) #trIntro .tC{bottom:30%}body.toque:not(.empe) #trIntro .tC img{height:200px;width:auto}body.empe #trIntro .tC img{height:150px;width:auto}body.empe #trIntro .tC .tx b{font-size:18px}
