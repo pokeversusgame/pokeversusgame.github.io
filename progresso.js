@@ -82,6 +82,7 @@ prog.online.time = limpaOn(prog.online.time).slice(0, 6);
 if (!prog.online.times || typeof prog.online.times !== 'object') prog.online.times = {};
 for (const k of [1, 3, 6]) prog.online.times[k] = limpaOn(prog.online.times[k] || prog.online.time).slice(0, k);
 for (const k of Object.keys(prog.online.times)) if (![1, 3, 6].includes(+k)) delete prog.online.times[k];
+prog.ocultoOnline = prog.ocultoOnline === true;   // v146 (decisão dele 14/12): cada um pode esconder dos outros que está online
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
 prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
@@ -389,6 +390,7 @@ export function addAmigo(uid, h) { if (!UID_OK.test(uid) || !H_OK.test(h)) retur
 export function tirarAmigo(uid) { prog.amigos = prog.amigos.filter(a => a.uid !== uid); salvar(); }
 // ---------- v143 time e formato do online ----------
 export const formatoOnline = () => prog.online.n;
+export function mostrarOnline(sim) { prog.ocultoOnline = !sim; salvar(); }
 export const timeDoFormato = k => (prog.online.times[k] || []).filter(tem).slice(0, k);
 export const timeOnlineSalvo = () => timeDoFormato(prog.online.n);
 export function salvarOnline(n, time) { if ([1, 3, 6].includes(n)) prog.online.n = n; n = prog.online.n;

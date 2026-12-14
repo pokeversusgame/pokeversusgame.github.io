@@ -754,3 +754,9 @@ body.empe .corpo.online{display:flex;flex-direction:column;gap:12px;overflow-y:a
 .amAv.luta::after{background:#ffb02e}
 .amNm{display:flex;flex-direction:column;line-height:1.15}.amEst{font-size:11px;font-weight:700;color:#3ddc6a;letter-spacing:.04em}.amAv.luta+.amNm .amEst{color:#ffb02e}
 .amOnN{color:#3ddc6a}
+/* v146 esconder que está online */
+.amVis{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:700;cursor:pointer;user-select:none}
+.amVis input{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.amVis input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.amVis input:checked{background:#3ddc6a}.amVis input:checked::after{left:18px}
+body.toque .amVis{font-size:14px;padding:4px 0}

@@ -305,7 +305,7 @@ function amigos(net) {
   if (!c || !c.logado || !net) { el.innerHTML = '<span class="mut">Sign in to add friends</span>'; return; }
   const ORD = {luta: 0, on: 0, off: 1}, lista = prog.amigos.map((a, i) => ({...a, i, e: estadoAmigo(a.uid)})).sort((x, y) => ORD[x.e] - ORD[y.e] || x.i - y.i),
     nOn = lista.filter(a => a.e !== 'off').length, n = P.formatoOnline(), foco = document.activeElement && document.activeElement.id === 'amNome', txt = $('amNome') ? $('amNome').value : '';
-  el.innerHTML = `${c.handle ? `<div class="amMeu"><div class="sub">YOUR TRAINER NAME</div><b>${esc(c.handle)}</b><span class="mut">Friends add you by this name</span></div>` : ''}
+  el.innerHTML = `${c.handle ? `<div class="amMeu"><div class="sub">YOUR TRAINER NAME</div><b>${esc(c.handle)}</b><span class="mut">Friends add you by this name</span><label class="amVis"><input type="checkbox" id="amVis" ${prog.ocultoOnline ? '' : 'checked'}><span>Show me as online</span></label></div>` : ''}
     <div class="sub">ADD A FRIEND</div>
     <div class="amAdd"><input class="busca" id="amNome" maxlength="14" placeholder="Their trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="btn volt mini" id="amBt">Add</div></div>
     <div class="sub">YOUR FRIENDS · ${lista.length}${nOn ? ` · <span class="amOnN">${nOn} ONLINE</span>` : ''}</div>
@@ -316,6 +316,7 @@ function amigos(net) {
     const r = await net.acharTreinador(i.value); b.classList.remove('desl');
     if (r.erro) return aviso(r.erro);
     const e = P.addAmigo(r.uid, r.h); if (e) return aviso(e); i.value = ''; aviso(r.h.toUpperCase() + ' ADDED', 1); amigos(net); vigiarAmigos(net); };
+  if ($('amVis')) $('amVis').onchange = e => { P.mostrarOnline(e.target.checked); c.presenca && c.presenca(); };
   $('amBt').onclick = add; $('amNome').onkeydown = ev => { if (ev.key === 'Enter') add(); };
   for (const b of el.querySelectorAll('[data-tira]')) b.onclick = () => { const a = lista.find(x => x.uid === b.dataset.tira);
     confirmar(`Remove ${esc(a.h)} from your friends?`, () => { P.tirarAmigo(a.uid); amigos(net); vigiarAmigos(net); }); };

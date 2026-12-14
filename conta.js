@@ -1,7 +1,7 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=145';
+import CFG from './firebase-config.js?v=146';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
@@ -19,7 +19,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=145');
+await import('./jogo.js?v=146');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -43,7 +43,7 @@ async function ligarNuvem() {
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') enviar(); });
   // v144 presença (pedido dele 14/12): os amigos veem quem está com o jogo aberto. No perfil público: est = 'on' | 'luta' | 'off' e visto (hora do
   // servidor). Grava ao mudar de estado e, parado, uma vez por minuto; quem lê considera fora quem não aparece há mais de 2,5 min.
-  function estadoAgora() { if (document.visibilityState === 'hidden') return 'off'; const L = globalThis.__arena && globalThis.__arena.luta;
+  function estadoAgora() { if (document.visibilityState === 'hidden' || P.prog.ocultoOnline) return 'off';   // v146: quem escondeu aparece sempre fora const L = globalThis.__arena && globalThis.__arena.luta;
     return L && L.modo === 'online' && !L.fim ? 'luta' : 'on'; }
   let estUlt = '', estT = 0;
   const presenca = async forca => { const u = auth.currentUser; if (!u || !DC.logado) return; const est = estadoAgora();
