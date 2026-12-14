@@ -653,3 +653,15 @@ body.empe .trGrade{grid-template-columns:repeat(3,1fr)}
 #trIntro .e .tx b{color:#19D3FF}#trIntro .d .tx b{color:#FF3D6E}#trIntro .d .tx{text-align:right}
 #trIntro .tC.on{opacity:1;transform:none}
 body.empe #trIntro .tC{bottom:38%}body.toque:not(.empe) #trIntro .tC{bottom:30%}body.toque:not(.empe) #trIntro .tC img{height:200px;width:auto}body.empe #trIntro .tC img{height:150px;width:auto}body.empe #trIntro .tC .tx b{font-size:18px}
+/* v137 liga de treinadores: mesma moldura do editor de treinador */
+.corpo.liga{display:grid;grid-template-columns:360px 1fr;gap:22px;top:96px}
+body.toque .corpo.liga{top:64px;grid-template-columns:280px 1fr}
+body.empe .corpo.liga{display:flex;flex-direction:column;overflow-y:auto;top:calc(98px + var(--st,0px)/1.5)}
+body.empe .corpo.liga .trEsq{flex:none}body.empe .corpo.liga .trPalco{min-height:200px;flex:none;height:220px}body.empe .corpo.liga .trPalco img{height:200px;width:auto}body.empe .corpo.liga .trDir{overflow:visible}
+.lgTime{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.lgTime div{width:84px;border-radius:14px;background:var(--g);padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center}
+.lgTime img{width:64px;height:64px;object-fit:contain}.lgTime span{font:800 italic 11px var(--h);text-transform:uppercase;white-space:nowrap;overflow:hidden;max-width:100%}
+.lgOp b{font:800 11px var(--h);letter-spacing:.06em}.lgOp .lgV{color:var(--volt)}
+.lgOp.trava img{filter:brightness(0) opacity(.55)}
+.ligaRes{display:flex;align-items:center;gap:16px;margin-top:14px;padding:10px 18px 10px 10px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--hair);width:max-content}
+.ligaRes img{height:78px;image-rendering:pixelated}.ligaRes b{display:block;font:800 italic 26px var(--h);color:var(--volt)}.ligaRes small{font:800 13px var(--h);letter-spacing:.06em;color:var(--mut)}

@@ -76,19 +76,41 @@ export function modalConta(modo = 'entrar', fixo) {
   }, fixo);
   if (!c.pronto) aviso('ACCOUNTS ARE LOADING · TRY AGAIN');
 }
+// ---------- v137 LIGA DE TREINADORES (pedido dele 14/12): 8 líderes, Elite dos Quatro e campeão, em ordem; cada um abre o próximo ----------
+let ligaSel = null;
+function liga(arg) {
+  const LG = TRN.LIGA, iDe = id => LG.findIndex(x => x.id === id); ligaSel = arg || null;   // sem escolha: abre no próximo a vencer
+  if (iDe(ligaSel) < 0 || !P.ligaAberta(iDe(ligaSel))) ligaSel = LG[P.ligaAtual()].id;
+  const x = LG[iDe(ligaSel)], [w, h] = TRN.TAM[x.roupa] || [80, 140], venc = P.ligaVenceu(x.id), nV = prog.liga.venc.length;
+  const carta = (y, j) => { const ab = P.ligaAberta(j), v = P.ligaVenceu(y.id);
+    return `<div class="trOp lgOp ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'}" data-l="${y.id}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><span>${y.nome}</span>${v ? '<b class="lgV">BEATEN</b>' : ab ? `<b style="color:${COR_TIPO[y.tipo]}">${y.tipo}</b>` : '<b class="mut">LOCKED</b>'}</div>`; };
+  const sec = (t, cl) => `<div class="sub" style="margin-top:16px">${t}</div><div class="trGrade">${LG.map((y, j) => y.classe === cl ? carta(y, j) : '').join('')}</div>`;
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe}</div><div class="trPalco"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+    <div class="h trNm">${x.nome}</div><div class="mut"><span class="chip" style="background:${COR_TIPO[x.tipo]}">${x.tipo}</span> ${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv}</div>
+    <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
+    <div class="trMo">${venc ? `${x.ins.toUpperCase()} · REMATCH <b class="cMo">${TRN.LIGA_REVANCHE}</b>` : `<b class="cMo">${x.moedas.toLocaleString('en')}</b> COINS + OUTFIT`}</div>
+    <div class="btn volt" id="lgVai">${venc ? 'Rematch' : 'Challenge'}</div><div class="btn vid mini" id="lgVolta">Back to home</div></div>
+    <div class="trDir"><div class="sub">TRAINER LEAGUE · ${nV} / ${LG.length} BEATEN</div>${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR', 'ELITE FOUR')}${sec('CHAMPION', 'CHAMPION')}</div>`;
+  $('lgVai').onclick = () => J.irLiga(x.id);
+  $('lgVolta').onclick = () => abrir('casa');
+  for (const b of $('metaCorpo').querySelectorAll('.lgOp')) b.onclick = () => { const j = iDe(b.dataset.l); if (!P.ligaAberta(j)) return aviso(`BEAT ${LG[j - 1].nome} FIRST`); refazer('liga', b.dataset.l); };
+}
+
 // ---------- v132 TREINADOR (pedido dele 14/12): roupa do seu treinador; o nome é o da conta (único e fixo) ----------
 function treinador() {
   const t = prog.treinador, c = globalThis.DC, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer', rAt = TRN.ROUPAS.find(x => x.id === t.roupa) || TRN.ROUPAS[0], [w, h] = TRN.TAM[t.roupa] || [80, 140];
-  const carta = r => { const tem = P.temRoupa(r.id); return `<div class="trOp ${r.id === t.roupa ? 'on' : ''} ${tem ? '' : 'trava'}" data-r="${r.id}"><img src="${TRN.src(r.id)}" alt="" loading="lazy" draggable="false"><span>${r.nome.split(' · ')[0]}</span>${tem ? '' : `<b class="cMo">${r.preco.toLocaleString('en')}</b>`}</div>`; };
+  const carta = r => { const tem = P.temRoupa(r.id); return `<div class="trOp ${r.id === t.roupa ? 'on' : ''} ${tem ? '' : 'trava'}" data-r="${r.id}"><img src="${TRN.src(r.id)}" alt="" loading="lazy" draggable="false"><span>${r.nome.split(' · ')[0]}</span>${tem ? '' : r.liga ? '<b class="mut">LOCKED</b>' : `<b class="cMo">${r.preco.toLocaleString('en')}</b>`}</div>`; };
   $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">YOUR TRAINER</div><div class="trPalco"><img src="${TRN.src(t.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
     <div class="h trNm">${esc(nome)}</div><div class="mut">${esc(rAt.nome)}</div><div class="trMo"><b class="cMo">${prog.moedas.toLocaleString('en')}</b> COINS</div>
     <div class="btn vid mini" id="trVolta">Back to home</div></div>
-    <div class="trDir"><div class="sub">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco).map(carta).join('')}</div>
+    <div class="trDir"><div class="sub">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco && !r.liga).map(carta).join('')}</div>
+    <div class="sub" style="margin-top:18px">LEAGUE OUTFITS · BEAT THEM IN THE TRAINER LEAGUE</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.liga).map(carta).join('')}</div>
     <div class="sub" style="margin-top:18px">CHAMPION OUTFITS · ${TRN.PRECO_CAMPEAO.toLocaleString('en')} COINS EACH</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.preco).map(carta).join('')}</div></div>`;
   $('trVolta').onclick = () => abrir('casa');
   for (const b of $('metaCorpo').querySelectorAll('.trOp')) b.onclick = () => {
     const id = b.dataset.r, r = TRN.ROUPAS.find(x => x.id === id);
     if (P.temRoupa(id)) { P.usarRoupa(id); return refazer('treinador'); }
+    if (r.liga) { const lx = TRN.LIGA.find(y => y.id === r.liga); return aviso(`BEAT ${lx ? lx.nome : 'THEM'} IN THE TRAINER LEAGUE`); }
     const f = modal(`<div class="h tit">${esc(r.nome)}</div><div class="trPalco mini"><img src="${TRN.src(id)}" alt=""></div><div class="mut" style="margin:6px 0 14px">Unlock this outfit for ${r.preco.toLocaleString('en')} coins. You have ${prog.moedas.toLocaleString('en')}.</div>
       <div class="btn volt" id="trCompra">Buy and wear</div>`, m => { m.querySelector('#trCompra').onclick = () => { const e = P.comprarRoupa(id); if (e) return aviso(e); f(); aviso('NEW OUTFIT UNLOCKED', true); refazer('treinador'); }; });
   };
@@ -102,8 +124,8 @@ export function abrir(aba, arg) {
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
   if (prog.escolher) aba = 'inicio';
   if (aba === 'arena') return J.irArena();
-  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador}[aba]; if (!T) return;
-  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
+  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
+  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' || aba === 'liga' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
   $('metaCorpo').innerHTML = ''; $('metaCorpo').className = 'corpo ' + aba;
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'meta');
   T(arg);
@@ -156,7 +178,8 @@ function casa() {
   const ms = P.missoesHoje(), msF = ms.filter(m => m.pego).length, msP = ms.filter(m => m.n >= (P.MISSOES.find(x => x.id === m.id) || {}).alvo && !m.pego).length;
   const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego, desc = donos.filter(P.descansa).length;
   const nItens = Object.keys(prog.segura || {}).length, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer';
-  const tiles = [['col', 'Collection', `${donos.length} / ${total} caught`], ['treino', 'Training', 'Practice moves and dodges'], ['centro', 'Poké Center', desc ? `${desc} resting` : 'Everyone is ready'],
+  const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length;
+  const tiles = [['liga', 'Trainer League', lgN >= TRN.LIGA.length ? 'Champion · rematch anyone' : `Next: ${(lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase())}`], ['col', 'Collection', `${donos.length} / ${total} caught`], ['treino', 'Training', 'Practice moves and dodges'], ['centro', 'Poké Center', desc ? `${desc} resting` : 'Everyone is ready'],
     ['loja', 'Shop', `Pokémon and ${Object.keys(P.SEGURA).length} held items`], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">

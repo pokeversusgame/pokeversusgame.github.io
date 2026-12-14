@@ -102,6 +102,12 @@ const grad=t=>{const c=COR_TIPO[t];return `linear-gradient(160deg,${c},${c}55 70
 const chips=ts=>ts.map(t=>`<span class="chip" style="background:${COR_TIPO[t]}">${t}</span>`).join('');
 // formato da luta (mod/84: 1V1 DUEL, 3V3 SKIRMISH, 6V6 FULL BATTLE) e o time montado na ordem dos cliques
 let formato=+(localStorage.getItem('alvArenaFormato')||1),timeSel=[];
+// v137 LIGA: desafio = líder escolhido na tela da liga; a escolha do time vira 'monte seu time contra ele' (arena e formato dele, sem trocar)
+let desafio=null;const fmtArena=()=>+(localStorage.getItem('alvArenaFormato')||1);
+function irLiga(id){const x=TRN.LIGA.find(y=>y.id===id);const i=TRN.LIGA.indexOf(x);if(!x||!P.ligaAberta(i))return;pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';L=null;rodando=false;
+  desafio=x;const ok=d=>P.tem(d)&&!P.descansa(d),tm=JSON.parse(localStorage.getItem(P.K_TIME)||'[]').filter(ok);formato=Math.max(1,Math.min(3,P.donos().filter(ok).length));
+  timeSel=[...tm,...P.donos().filter(d=>ok(d)&&!tm.includes(d))].slice(0,formato);montarEscolha();tela('escolha')}
+function sairDesafio(){if(!desafio)return;desafio=null;formato=fmtArena();timeSel=timeSel.slice(0,formato)}
 // arena escolhida (Pedreira ou Caldeira); MAPA vale para a luta inteira
 // v104: arenaPref pode ser 'random' (sorteia a cada luta); arenaSel é sempre a arena de verdade da luta
 let arenaPref=localStorage.getItem('alvArenaMapa')||'quarry';if(arenaPref!=='random'&&!ARENAS[arenaPref])arenaPref='quarry';
@@ -111,7 +117,9 @@ const sortearArena=()=>{let s=[];try{s=JSON.parse(localStorage.getItem('alvArena
   if(!s.length){s=Object.keys(ARENAS);for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}if(s[0]===arenaSel&&s.length>1)s.push(s.shift())}
   const a=s.shift();localStorage.setItem('alvArenaSaco',JSON.stringify(s));return a};
 const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
-function montarFormatos(){$('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
+function montarFormatos(){if(desafio){const x=desafio;$('formatos').innerHTML=`<div class="on">VS ${x.classe} ${x.nome}</div><div data-volta="1">BACK TO LEAGUE</div>`;$('formatos').querySelector('[data-volta]').onclick=()=>{sairDesafio();T.abrir('liga')};
+    $('escSub').textContent=`${ARENAS[x.arena].nome.toUpperCase()} · ${x.time.length} POKÉMON · LV ${x.lv}`;$('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none';return}
+  $('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
   $('formatos').innerHTML+='<span style="width:14px"></span>'+`<div class="${arenaPref==='random'?'on':''}" data-a="random">RANDOM</div>`+Object.entries(ARENAS).map(([k,a])=>`<div class="${k===arenaPref?'on':''}" data-a="${k}">${a.nome.replace('The ','').toUpperCase()}</div>`).join('');
   for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);montarFormatos()};
   $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · RIVALS LV '+P.NIVEL_RIVAL[P.faixaDe(P.prog.pontos).i];
@@ -138,7 +146,7 @@ function selecionar(d,soMostrar){const e=ESPECIES[d];if(!soMostrar&&P.descansa(d
   $('escolhido').innerHTML=`<img src="home/${d}.png">`;$('escNome').textContent=e.nome;
   const ev=P.temEvo(d)?' · '+P.resumoEvo(d).txt:'';
   $('escInfo').textContent=P.golpesDe(d).join(' · ')+ev}
-$('lutar').onclick=()=>{if(timeSel.length===formato)iniciar([...timeSel])};
+$('lutar').onclick=()=>{if(timeSel.length!==formato)return;if(desafio)return iniciar([...timeSel],desafio.time,{liga:desafio.id});iniciar([...timeSel])};
 addEventListener('keydown',e=>{if($('escolha').classList.contains('on')&&e.key==='Enter'&&timeSel.length===formato)iniciar([...timeSel])});
 
 // ---------- LUTA ----------
@@ -167,14 +175,15 @@ async function iniciar(meu,rivalFixo,opts={}){
   while(rivais.length<n&&pool.length)rivais.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   sprTimes=await Promise.all([time,rivais].map(t=>Promise.all(t.map(carregarSprite))));spr=[sprTimes[0][0],sprTimes[1][0]];
   const raio=sp=>Math.max(18,Math.min(46,sp.meta.Idle.fw*S*.32));
-  if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;else if(!opts.online)arenaSel=arenaPref==='random'?sortearArena():arenaPref;
+  const LG=opts.liga?TRN.LIGA.find(x=>x.id===opts.liga):null;
+  if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;else if(LG&&ARENAS[LG.arena])arenaSel=LG.arena;else if(!opts.online)arenaSel=arenaPref==='random'?sortearArena():arenaPref;
   MAPA=ARENAS[arenaSel];if(fundoImg.src.indexOf(MAPA.fundo)<0){fundoImg.src=MAPA.fundo}
   const on=opts.online;
-  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});
+  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:LG?rivais.map(d=>P.buildLiga(d,LG.lv)):rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});
   for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
   // 13/12 Mega: o sprite da forma já vem carregado no começo da luta (nos dois aparelhos), para a troca ser instantânea
   for(const t of L.times)for(const f of t)if(f.espOk){const m=MEGAS[f.item];if(m&&sprForma[m.sprite]===undefined){sprForma[m.sprite]=null;carregarSprite(m.sprite).then(sp=>{sprForma[m.sprite]=sp}).catch(()=>{})}}const dex=time[0],rival=rivais[0];
-  L.modo=on?'online':opts.treino?'treino':opts.chefe?'chefe':null;if(!L.modo)L.iaEsperta=[false,true];   // v124: só o rival da Arena troca por tipo e guarda a Mega
+  L.modo=on?'online':opts.treino?'treino':opts.chefe?'chefe':LG?'liga':null;L.liga=LG;if(!L.modo||LG)L.iaEsperta=[false,true];   // v124: só o rival da Arena troca por tipo e guarda a Mega
   if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
@@ -182,9 +191,9 @@ async function iniciar(meu,rivalFixo,opts={}){
   vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9]};camReset();
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent=MAPA.regra;
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
-  $('relRot').textContent=L.modo==='online'?'ONLINE RANKED · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
+  $('relRot').textContent=L.modo==='online'?'ONLINE RANKED · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):LG?`${LG.classe} ${LG.nome} · `+(NOME_FMT[L.formato]||'1V1 DUEL'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
   L.trn=[{id:prog.treinador.roupa,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:'YOU'},
-    on?{id:TRN.roupaValida(on.R.rival&&on.R.rival.tr)?on.R.rival.tr:'m0',nome:(nickSeguro(on.R.rival&&on.R.rival.nick)||'RIVAL').toUpperCase(),classe:'ONLINE RIVAL'}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
+    on?{id:TRN.roupaValida(on.R.rival&&on.R.rival.tr)?on.R.rival.tr:'m0',nome:(nickSeguro(on.R.rival&&on.R.rival.nick)||'RIVAL').toUpperCase(),classe:'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   tcNovo();montarHud();tela('luta');if(!on)introTreinadores();setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150);   // v119: o grito sai quando cada um acende
   AG.limpar();EF.limpar();AN.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
@@ -250,9 +259,9 @@ function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransfo
       c.fillStyle='rgba(11,14,20,.9)';c.beginPath();c.roundRect(bx,by,tw,fs+12,8);c.fill();c.fillStyle=l===0?'#19D3FF':'#FF3D6E';c.fillRect(bx,by,5,fs+12);
       c.fillStyle='#fff';c.textAlign='left';c.fillText(b.txt,bx+13,by+(fs+12)/2+1)}}}
   c.restore()}
-function voltar(){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';const m=L&&L.modo;L=null;rodando=false;if(m==='treino')return T.abrir('treino');if(prog.fila.length)return T.seguirFila();montarEscolha();tela('escolha')}
-function irArena(pre){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';L=null;rodando=false;if(prog.escolher)return T.abrir('inicio');montarEscolha(pre);tela('escolha')}
-T.ligar({iniciar,irArena});
+function voltar(){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';const m=L&&L.modo;L=null;rodando=false;if(m==='treino')return T.abrir('treino');if(m==='liga'){sairDesafio();if(prog.fila.length)return T.seguirFila();return T.abrir('liga')}if(prog.fila.length)return T.seguirFila();montarEscolha();tela('escolha')}
+function irArena(pre){sairDesafio();pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';L=null;rodando=false;if(prog.escolher)return T.abrir('inicio');montarEscolha(pre);tela('escolha')}
+T.ligar({iniciar,irArena,irLiga});
 const TQ=()=>document.body.classList.contains('toque');
 const apertaToque=(k,v)=>{toques[k]=v};
 ligarToque({aperta:apertaToque,pausar:on=>{if(L&&!L.fim)pausar(on)},emLuta:()=>!!L&&!pausado&&$('luta').classList.contains('on')});
@@ -1081,10 +1090,11 @@ $('faixaTroca').addEventListener('pointerdown',ev=>{if(!L||!escolhaAberta())retu
 const PTS_FMT={1:[18,-14],3:[24,-18],6:[32,-24]};
 function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede)return resultadoOnline();   // treino nunca registra nada
   const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,pf=PTS_FMT[L.formato]||PTS_FMT[1];
-  const pts=L.chefe?0:venceu?pf[0]:empate?0:pf[1],moedas=venceu?120:empate?40:30;prog.pontos+=pts;prog.moedas+=moedas;if(venceu)prog.vitorias++;else if(!empate)prog.derrotas++;
+  const LG=L.liga,pts=L.chefe||LG?0:venceu?pf[0]:empate?0:pf[1],moedas=LG?(venceu?0:30):venceu?120:empate?40:30;prog.pontos+=pts;prog.moedas+=moedas;
+  const RL=LG&&venceu?P.venceuLiga(LG.id):null;   // v137: prêmio da liga (1ª vitória: moedas do líder e a roupa dele; revanche: pouco)if(venceu)prog.vitorias++;else if(!empate)prog.derrotas++;
   for(const f of L.times[0])prog.batalhas[f.dex]=(prog.batalhas[f.dex]||0)+1;
-  if(!L.chefe)P.registrarArena({fx:P.faixaDe(prog.pontos-pts).i,lv:(L.times[1][0]._bd&&L.times[1][0]._bd.lv)||50,fmt:L.formato,ar:arenaSel,eu:L.times[0].map(f=>f.dex),rv:L.times[1].map(f=>f.dex),r:venceu?1:empate?0:-1,vivos:L.times[0].filter(f=>f.hp>0).length,kos:L.times[0].reduce((a,f)=>a+(f.kos||0),0),t:Math.round(L.fim.t)});   // v124: histórico da Arena
-  if(!L.chefe)verTemporada();
+  if(!L.chefe&&!LG)P.registrarArena({fx:P.faixaDe(prog.pontos-pts).i,lv:(L.times[1][0]._bd&&L.times[1][0]._bd.lv)||50,fmt:L.formato,ar:arenaSel,eu:L.times[0].map(f=>f.dex),rv:L.times[1].map(f=>f.dex),r:venceu?1:empate?0:-1,vivos:L.times[0].filter(f=>f.hp>0).length,kos:L.times[0].reduce((a,f)=>a+(f.kos||0),0),t:Math.round(L.fim.t)});   // v124: histórico da Arena
+  if(!L.chefe&&!LG)verTemporada();
   salvar();   // v119 (pedido dele): quem ficou no banco também conta a batalha para evoluir
   const lut=L.times[0].map(f=>({dex:f.dex,entrou:f.entrou,hp:f.hp,kos:f.kos||0,golpes:f.golpesDados||0,dano:f.danoFeito||0,t:f.tCampo||0,koPor:f.koPor}));
   const R=P.registrarLuta({venceu,empate,formato:L.formato,lutadores:lut,golpes:lut.reduce((a,f)=>a+f.golpes,0),dano:lut.reduce((a,f)=>a+f.dano,0),kos:lut.reduce((a,f)=>a+f.kos,0),chefe:L.chefe,raid:L.raid,arena:arenaSel,online:L.modo==='online'});
@@ -1093,14 +1103,15 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
   const selo=venceu&&eu.hp/eu.st.hp<.15?'EPIC COMEBACK':venceu&&eu.hp===eu.st.hp?'FLAWLESS':venceu&&L.fim.t<25?'SPEEDRUN':null;
   $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">${NOME_FMT[L.formato]||'1V1 DUEL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':''}</div>
    <h1 style="font-size:150px;line-height:.95;color:${venceu?'var(--volt)':empate?'#fff':'var(--coral)'};text-shadow:0 10px 50px rgba(0,0,0,.4)">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
+   ${LG?`<div class="ligaRes"><img src="${TRN.src(LG.roupa)}" alt=""><div><div class="sub">${LG.classe} ${LG.nome}</div><b>${RL?(RL.prim?LG.ins.toUpperCase()+' EARNED':'REMATCH WON'):venceu?'':'TRY AGAIN'}</b><small>${RL?`+${RL.moedas.toLocaleString('en')} COINS${RL.roupa?' · NEW OUTFIT UNLOCKED':''}`:''}</small></div></div>`:''}
    ${selo?`<div style="display:inline-block;margin-top:10px;padding:10px 26px;border-radius:12px;background:linear-gradient(90deg,#FF3D6E,#FF7A45);font-family:var(--h);font-weight:800;font-style:italic;font-size:30px">${selo}</div>`:''}
    <div style="display:flex;gap:46px;margin-top:30px">
     <div><div class="h" style="font-size:44px">${tempo}</div><div class="mut" style="font-size:12px;font-weight:700">TIME</div></div>
     <div><div class="h" style="font-size:44px">${eu.golpesDados}</div><div class="mut" style="font-size:12px;font-weight:700">MOVES USED</div></div>
     <div><div class="h" style="font-size:44px">${eu.danoFeito}</div><div class="mut" style="font-size:12px;font-weight:700">DAMAGE</div></div>
     <div><div class="h" style="font-size:44px">${Math.round(eu.hp/eu.st.hp*100)}%</div><div class="mut" style="font-size:12px;font-weight:700">HP LEFT</div></div></div>
-   <div style="display:flex;align-items:baseline;gap:16px;margin-top:28px"><span class="h" style="font-size:34px;color:${pts>=0?'var(--volt)':'var(--coral)'}">${pts>=0?'+':''}${pts} PTS</span><span class="mut" style="font-weight:700">${prog.pontos.toLocaleString('en')} PTS · ${prog.vitorias}W ${prog.derrotas}L</span></div>
-   <div style="display:flex;gap:26px;margin-top:14px;align-items:center"><span class="moeda" style="margin:0"><i></i>+${moedas}</span><span class="tpv" style="margin:0"><i></i>+${R.tp} TP</span></div>
+   ${LG?'':`<div style="display:flex;align-items:baseline;gap:16px;margin-top:28px"><span class="h" style="font-size:34px;color:${pts>=0?'var(--volt)':'var(--coral)'}">${pts>=0?'+':''}${pts} PTS</span><span class="mut" style="font-weight:700">${prog.pontos.toLocaleString('en')} PTS · ${prog.vitorias}W ${prog.derrotas}L</span></div>`}
+   <div style="display:flex;gap:26px;margin-top:14px;align-items:center"><span class="moeda" style="margin:0"><i></i>+${moedas+(RL?RL.moedas:0)}</span><span class="tpv" style="margin:0"><i></i>+${R.tp} TP</span></div>
    ${R.pego?`<div style="margin-top:14px;font-family:var(--h);font-weight:800;font-style:italic;font-size:30px;color:var(--volt)">${ESPECIES[R.pego].nome.toUpperCase()} WAS CAUGHT!</div>`:''}${R.item?`<div class="itGanho"><img src="itens/${P.SEGURA[R.item].img}.png">NEW HELD ITEM · ${P.SEGURA[R.item].nome.toUpperCase()}</div>`:''}
    ${R.feitas.map(t=>`<div style="margin-top:8px;font-weight:800;color:var(--cyan)">MISSION COMPLETE · ${t.toUpperCase()}</div>`).join('')}
    <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Continue</div></div>`;
@@ -1113,7 +1124,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
     <div class="mut" style="font-size:13px;font-weight:700;margin-top:6px">${rv.golpesDados} MOVES · ${rv.danoFeito} DAMAGE</div></div></div>`;
   const meus=L.times[0].map(f=>f.dex),ch=L.chefe&&!R.pego?L.chefe:null;if(meus.some(P.descansa))$('bRev').classList.add('desl');
   const rd=L.raid;if(rd&&ch){const x=P.raidSemana();if(!P.raidAberto()||x.tent>=P.RAID_TENTATIVAS)$('bRev').classList.add('desl')}
-  $('bRev').onclick=()=>{if(rd&&ch&&!P.usarTentativaRaid())return;iniciar(meus,ch||undefined,ch?{chefe:ch,raid:rd}:{})};$('bCont').onclick=voltar;tela('resultado');rodando=false}
+  $('bRev').onclick=()=>{if(rd&&ch&&!P.usarTentativaRaid())return;if(L&&L.liga){const lg=L.liga;desafio=lg;return iniciar(meus,lg.time,{liga:lg.id})}iniciar(meus,ch||undefined,ch?{chefe:ch,raid:rd}:{})};$('bCont').onclick=voltar;tela('resultado');rodando=false}
 
 // ---------- ONLINE AO VIVO (13/12) ----------
 // o apelido vem do outro jogador: só letras, números, espaço, _ . - e no máximo 14 (nunca vira HTML)

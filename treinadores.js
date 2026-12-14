@@ -1,7 +1,7 @@
 // treinadores.js — v132 (pedido dele 14/12: "implementemos os treinadores, com opção de editar o treinador").
 // Arte: sprites de treinador do Fire Ash (jogo.nosync/Graphics/Trainers), recortados em treinadores/<id>.png.
 // O seu: 16 roupas grátis (menino e menina) + 17 roupas de campeão compradas com moedas. Rival da Arena: classe pelo tipo do time dele.
-export const TAM = {"c_bede":[88,152],"c_bianca":[98,142],"c_blue":[84,154],"c_brendan":[68,138],"c_calem":[98,138],"c_cheren":[76,152],"c_elio":[76,136],"c_hop":[106,138],"c_leaf":[78,136],"c_marnie":[84,142],"c_may":[76,136],"c_nate":[78,144],"c_red":[84,144],"c_rosa":[80,134],"c_selene":[82,134],"c_serena":[80,140],"c_silver":[76,142],"f0":[90,142],"f1":[90,146],"f2":[90,146],"f3":[72,148],"f4":[84,150],"f5":[90,150],"f6":[90,150],"f7":[86,142],"m0":[72,140],"m1":[72,128],"m2":[78,128],"m3":[68,128],"m4":[72,140],"m5":[74,142],"m6":[76,142],"m7":[72,140],"n_aromalady":[92,152],"n_beauty":[74,150],"n_biker":[154,158],"n_birdkeeper":[126,148],"n_blackbelt":[114,144],"n_bugcatcher":[78,98],"n_burglar":[94,138],"n_camper":[70,100],"n_chaneller":[98,148],"n_cooltrainer_f":[90,146],"n_cooltrainer_m":[54,142],"n_crushgirl":[94,132],"n_cueball":[138,146],"n_engineer":[112,150],"n_fisherman":[136,138],"n_gentleman":[82,156],"n_hiker":[124,150],"n_juggler":[116,148],"n_kimonogirl":[80,148],"n_lady":[68,144],"n_lass":[66,128],"n_picnicker":[64,106],"n_psychic_f":[104,132],"n_psychic_m":[102,154],"n_rocker":[114,156],"n_ruinmaniac":[102,122],"n_sailor":[68,146],"n_scientist":[122,154],"n_skytrainer_y":[86,134],"n_supernerd":[68,148],"n_swimmer_f":[74,138],"n_swimmer_m":[88,116],"n_tamer":[148,152],"n_teamrocket_f":[78,142],"n_teamrocket_m":[94,144],"n_youngster":[68,96]};
+export const TAM = {"l_brock":[72,156],"l_misty":[84,142],"l_surge":[90,148],"l_erika":[88,146],"l_koga":[92,108],"l_sabrina":[88,144],"l_blaine":[112,154],"l_giovanni":[76,126],"l_lorelei":[102,148],"l_bruno":[130,124],"l_agatha":[72,128],"l_lance":[142,146],"c_bede":[88,152],"c_bianca":[98,142],"c_blue":[84,154],"c_brendan":[68,138],"c_calem":[98,138],"c_cheren":[76,152],"c_elio":[76,136],"c_hop":[106,138],"c_leaf":[78,136],"c_marnie":[84,142],"c_may":[76,136],"c_nate":[78,144],"c_red":[84,144],"c_rosa":[80,134],"c_selene":[82,134],"c_serena":[80,140],"c_silver":[76,142],"f0":[90,142],"f1":[90,146],"f2":[90,146],"f3":[72,148],"f4":[84,150],"f5":[90,150],"f6":[90,150],"f7":[86,142],"m0":[72,140],"m1":[72,128],"m2":[78,128],"m3":[68,128],"m4":[72,140],"m5":[74,142],"m6":[76,142],"m7":[72,140],"n_aromalady":[92,152],"n_beauty":[74,150],"n_biker":[154,158],"n_birdkeeper":[126,148],"n_blackbelt":[114,144],"n_bugcatcher":[78,98],"n_burglar":[94,138],"n_camper":[70,100],"n_chaneller":[98,148],"n_cooltrainer_f":[90,146],"n_cooltrainer_m":[54,142],"n_crushgirl":[94,132],"n_cueball":[138,146],"n_engineer":[112,150],"n_fisherman":[136,138],"n_gentleman":[82,156],"n_hiker":[124,150],"n_juggler":[116,148],"n_kimonogirl":[80,148],"n_lady":[68,144],"n_lass":[66,128],"n_picnicker":[64,106],"n_psychic_f":[104,132],"n_psychic_m":[102,154],"n_rocker":[114,156],"n_ruinmaniac":[102,122],"n_sailor":[68,146],"n_scientist":[122,154],"n_skytrainer_y":[86,134],"n_supernerd":[68,148],"n_swimmer_f":[74,138],"n_swimmer_m":[88,116],"n_tamer":[148,152],"n_teamrocket_f":[78,142],"n_teamrocket_m":[94,144],"n_youngster":[68,96]};
 export const PRECO_CAMPEAO = 2500;
 const LET = 'ABCDEFGH';
 export const ROUPAS = [
@@ -9,6 +9,25 @@ export const ROUPAS = [
   ...[0,1,2,3,4,5,6,7].map(i => ({id: 'f' + i, nome: 'Girl ' + LET[i], preco: 0})),
   ...['red','leaf','blue','brendan','may','calem','serena','nate','rosa','elio','selene','hop','marnie','bede','bianca','cheren','silver'].map(n => ({id: 'c_' + n, nome: (n === 'silver' ? 'Silver' : n[0].toUpperCase() + n.slice(1)) + ' · Champion', preco: PRECO_CAMPEAO})),
 ];
+// v137 LIGA (pedido dele 14/12: "lutar contra treinadores"): 8 líderes de ginásio, a Elite dos Quatro e o campeão, em ordem.
+// Cada um com time fixo de 3, a arena do tipo dele e nível que sobe a cada degrau. Vencer pela 1ª vez paga as moedas e libera a roupa dele.
+export const LIGA_REVANCHE = 60;
+export const LIGA = [
+  {id: 'brock', nome: 'BROCK', classe: 'GYM LEADER', roupa: 'l_brock', tipo: 'ROCK', time: [74, 95, 111], arena: 'ruins', lv: 46, moedas: 250, ins: 'Boulder Badge'},
+  {id: 'misty', nome: 'MISTY', classe: 'GYM LEADER', roupa: 'l_misty', tipo: 'WATER', time: [54, 120, 121], arena: 'tidepool', lv: 48, moedas: 300, ins: 'Cascade Badge'},
+  {id: 'surge', nome: 'LT. SURGE', classe: 'GYM LEADER', roupa: 'l_surge', tipo: 'ELECTRIC', time: [100, 25, 26], arena: 'powerplant', lv: 48, moedas: 350, ins: 'Thunder Badge'},
+  {id: 'erika', nome: 'ERIKA', classe: 'GYM LEADER', roupa: 'l_erika', tipo: 'GRASS', time: [114, 70, 45], arena: 'forest', lv: 49, moedas: 400, ins: 'Rainbow Badge'},
+  {id: 'koga', nome: 'KOGA', classe: 'GYM LEADER', roupa: 'l_koga', tipo: 'POISON', time: [109, 89, 110], arena: 'swamp', lv: 49, moedas: 450, ins: 'Soul Badge'},
+  {id: 'sabrina', nome: 'SABRINA', classe: 'GYM LEADER', roupa: 'l_sabrina', tipo: 'PSYCHIC', time: [64, 122, 65], arena: 'moon', lv: 50, moedas: 500, ins: 'Marsh Badge'},
+  {id: 'blaine', nome: 'BLAINE', classe: 'GYM LEADER', roupa: 'l_blaine', tipo: 'FIRE', time: [58, 77, 59], arena: 'caldera', lv: 50, moedas: 550, ins: 'Volcano Badge'},
+  {id: 'giovanni', nome: 'GIOVANNI', classe: 'GYM LEADER', roupa: 'l_giovanni', tipo: 'GROUND', time: [51, 34, 111], arena: 'desert', lv: 49, moedas: 600, ins: 'Earth Badge'},
+  {id: 'lorelei', nome: 'LORELEI', classe: 'ELITE FOUR', roupa: 'l_lorelei', tipo: 'ICE', time: [87, 91, 124], arena: 'glacier', lv: 50, moedas: 800, ins: 'Elite Four · Lorelei'},
+  {id: 'bruno', nome: 'BRUNO', classe: 'ELITE FOUR', roupa: 'l_bruno', tipo: 'FIGHTING', time: [107, 106, 68], arena: 'gym', lv: 51, moedas: 800, ins: 'Elite Four · Bruno'},
+  {id: 'agatha', nome: 'AGATHA', classe: 'ELITE FOUR', roupa: 'l_agatha', tipo: 'GHOST', time: [24, 93, 94], arena: 'crystal', lv: 51, moedas: 800, ins: 'Elite Four · Agatha'},
+  {id: 'lance', nome: 'LANCE', classe: 'ELITE FOUR', roupa: 'l_lance', tipo: 'DRAGON', time: [148, 130, 149], arena: 'sky', lv: 52, moedas: 800, ins: 'Elite Four · Lance'},
+  {id: 'blue', nome: 'BLUE', classe: 'CHAMPION', roupa: 'c_blue', tipo: 'NORMAL', time: [18, 65, 9], arena: 'meadow', lv: 50, moedas: 2000, ins: 'League Champion'},
+];
+ROUPAS.push(...LIGA.filter(x => x.roupa.startsWith('l_')).map(x => ({id: x.roupa, nome: x.nome[0] + x.nome.slice(1).toLowerCase().replace(/\. ./, m => m.toUpperCase()) + ' · ' + (x.classe === 'GYM LEADER' ? 'Gym Leader' : 'Elite Four'), preco: 0, liga: x.id})));
 export const roupaValida = id => typeof id === 'string' && ROUPAS.some(r => r.id === id);
 export const src = id => 'treinadores/' + id + '.png';
 // classes de treinador da Arena, pelo tipo que mais aparece no time rival
