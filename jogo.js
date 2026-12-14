@@ -254,6 +254,9 @@ function tratarEventos(){for(const e of L.ev){try{EF.evento(e,L)}catch(err){cons
     const chEf=e.g?e.g.nome:'',repete=!e.evento&&e.alvo._efG===chEf&&L.t-e.alvo._efT<.7;if(!e.evento){e.alvo._efT=L.t;e.alvo._efG=chEf}   // feixe acerta várias vezes: o aviso de efetividade sai uma vez só
     if(repete){}else if(e.ef>1)vis.nums.push({x:e.x,y:e.y-70,t:0,txt:'SUPER EFFECTIVE',cor:'#FFC83D',peq:1});else if(e.ef<1&&e.ef>0)vis.nums.push({x:e.x,y:e.y-70,t:0,txt:'NOT VERY EFFECTIVE',cor:'#8A94A6',peq:1});
     if(e.crit)vis.nums.push({x:e.x,y:e.y-96,t:0,txt:'CRITICAL',cor:'#FF8A6E',peq:1});
+    if(!e.evento&&e.alvo){const k=e.crit||e.pesado?3:forte?2:1,fa=e.f||null,a=fa?Math.atan2(e.alvo.y-fa.y,e.alvo.x-fa.x):(e.alvo.lado===0?Math.PI:0);   /* v134 */
+      if(!repete||!e.alvo._imp)e.alvo._imp={t:0,d:.14+.06*k,a,k};
+      if(fa&&e.g&&(e.g.forma==='melee'||e.g.forma==='furia')){const gap=Math.hypot(e.alvo.x-fa.x,e.alvo.y-fa.y)-fa.raio-e.alvo.raio-6;if(gap>4)fa._lunge={dx:Math.cos(a)*gap,dy:Math.sin(a)*gap,t:0,d:.2}}}
     vis.tremor=Math.max(vis.tremor,forte?.25:.1);
     if(e.f&&!e.evento){let n=e.combo;if(n==null){const cb=e.f._combo||(e.f._combo={n:0,t:-9,a:null});cb.n=(cb.a===e.alvo&&L.t-cb.t<2)?cb.n+1:1;cb.t=L.t;cb.a=e.alvo;n=cb.n}   // combo do motor; sem ele, calcula aqui
       vis.combo[e.f.lado]=n>=2?{n,t:0,f:e.f,alvo:e.alvo}:null;vis.combo[e.alvo.lado]=null}   // levar golpe quebra o combo de quem levou
@@ -488,6 +491,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   for(let i=vis.fx.length-1;i>=0;i--){const e=vis.fx[i];e.t+=dt;const p=Math.min(1,e.t/e.d);efeito(e,p);if(e.t>=e.d)vis.fx.splice(i,1)}
   for(const m of L.marcas)if(m.t>1.05)pedraCaindo(m);
   lutaFx();linhasVel(dt);
+  if(window.__hb)hbDebug(c);   // v134: só para teste (window.__hb=1): desenha as áreas de acerto reais
   if(vis.flash>0){vis.flash-=dt;const P=vis.flashP;if(P){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(P.x,P.y,0,P.x,P.y,230);const a=Math.min(.55,vis.flash*2.6);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(P.x-230,P.y-230,460,460);c.restore()}}   // só luz local, nunca a tela inteira
   if(vis.luz){const q=vis.luz;q.t+=dt;if(q.t>=q.d)vis.luz=null;else{const u=q.t/q.d,R=150+90*u;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,R);g.addColorStop(0,`rgba(${q.cor},${.6*(1-u)})`);g.addColorStop(1,`rgba(${q.cor},0)`);c.fillStyle=g;c.fillRect(q.x-R,q.y-R,2*R,2*R);c.restore()}}
   ventos(dt);climaTela(dt);numeros(dt);c.setTransform(1,0,0,1,0,0);banner(dt);fightTexto(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
@@ -554,7 +558,7 @@ function ventos(dt){particulasV116(dt);for(const f of L.f){if(!f||f.fora)continu
   const R=v.r*(1+p*(v.forte?2.6:2));c.globalAlpha=(1-p)*.55;c.strokeStyle=v.cor||'#F4F1E6';c.lineWidth=(v.forte?5:3)*(1-p)+1;c.beginPath();c.ellipse(v.x,v.y,R,R*.34,0,0,7);c.stroke()}c.restore()}
 function lutador(f,dt){if(f.sub){montinho(f);return}
   if(f.cava&&((f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))||(f.cava.modo==='sombra'&&f.cava.fase===1)))return;   // lá em cima: só a marca no chão (desenhada por cima de todos, em ventos)
-  if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome=anim(sp,f.pose);const loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
+  if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome=anim(sp,f.pose==='Caido'&&!(f.caido>0)&&sp.tem('Hurt')?'Hurt':f.pose);   /* v134: golpe leve = recuo (Hurt); Caido só quando cai de verdade */const loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
   let alfa=1;if(f.hp<=0)alfa=Math.max(0,1-(L.t-(f.koT??L.t))/1.2);
   const ent=f._ent?entrada(f,dt):null;if(ent&&ent.oculto)return;if(ent)alfa*=ent.alfa;   // entrada: Pokébola, silhueta que vira o Pokémon
   // escondido (grama alta, sombra…): o rival some da tela; o seu fica meio transparente
@@ -572,7 +576,11 @@ function lutador(f,dt){if(f.sub){montinho(f);return}
   // anel do lado
   c.save();c.globalAlpha=.75*alfa;c.strokeStyle=f.lado===0?'#19D3FF':'#FF3D6E';c.lineWidth=3;c.beginPath();c.ellipse(f.x,f.y,f.raio*.95,f.raio*.34,0,0,7);c.stroke();c.restore()}
   let tinta=null;if(f.trava>0&&f.poseT<.08&&(f.pose==='Caido'||f.pose==='Arremessado'||f.pose==='Hurt'))tinta='rgba(255,255,255,.85)';
-  let jx=0,jy=0;if(f._sacode>0){f._sacode-=dt;jx=Math.sin(L.t*55)*4}if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
+  let jx=0,jy=0;if(f._sacode>0){f._sacode-=dt;jx=Math.sin(L.t*55)*4}
+  {const im=f._imp;if(im){im.t+=dt;const u=im.t/im.d;if(u>=1)f._imp=null;else{   /* v134: impacto sofrido (só desenho) */
+     const s=Math.sin(im.t*95)*[0,2.5,4.5,7][im.k]*(1-u),pop=Math.sin(Math.min(1,u*2.2)*Math.PI)*[0,2,4,7][im.k];jx+=Math.cos(im.a)*(s+pop);jy+=Math.sin(im.a)*(s+pop)*.5;
+     if(!tinta||tinta.startsWith('rgba(255,255,255'))tinta=u<.3?'rgba(255,255,255,.9)':`rgba(255,60,60,${(.5*(1-(u-.3)/.7)).toFixed(3)})`}}
+   const lg=f._lunge;if(lg){if(L.hitstop<=0)lg.t+=dt;const u=Math.min(1,lg.t/lg.d),w=1-u*u*(3-2*u);jx+=lg.dx*w;jy+=lg.dy*w;if(u>=1)f._lunge=null}}   /* v134: corpo a corpo encosta no alvo no instante do acerto */if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=.4&&!m.trocou){m.trocou=true;trocaForma(f)}   // 13/12 v113 Mega: fica branco, troca a forma no clarão e a cor volta
     if(p>=1)f._mega=null;else{const a=p<.4?p/.4:p<.45?1:Math.max(0,1-(p-.45)/.3);if(a>.02){tinta=`rgba(255,255,255,${a.toFixed(3)})`;if(p<.4&&Math.floor(L.t*30)%2)jx+=Math.sin(L.t*70)*2}}}
@@ -1182,3 +1190,11 @@ T.ligar({lutaOnline});
 // teste local do online: duas abas com ?teste=host / ?teste=guest e a mesma ?sala= (sem fila nem pontos)
 {const q=new URLSearchParams(location.search),pp=q.get('teste');if(pp==='host'||pp==='guest'){const time=T.timeOnline();
   setTimeout(()=>lutaOnline({papel:pp,canal:RD.canalLocal(q.get('sala')||'x',pp,+q.get('atraso')||0),partida:'teste',rival:{uid:'teste',nick:'TEST'},net:null,time,builds:time.map(P.build)}),+q.get('espera')||300)}}
+// v134: depuração das áreas de acerto (window.__hb=1 no console). Não muda nada no jogo.
+function hbDebug(c){c.save();c.lineWidth=2;
+  for(const f of L.f){if(f.fora||f.hp<=0)continue;
+    c.strokeStyle='rgba(0,255,120,.9)';c.beginPath();c.arc(f.x,f.y,f.raio,0,Math.PI*2);c.stroke();   // corpo (contato de melee/dash)
+    c.strokeStyle='rgba(255,220,0,.9)';c.beginPath();c.arc(f.x,f.y-f.z-f.raio*.6,f.raio,0,Math.PI*2);c.stroke();   // alvo de projétil (sem o raio do tiro)
+    const g=f.golpes&&f.golpes[0];if(g&&(g.forma==='melee')){c.strokeStyle='rgba(255,60,60,.7)';c.beginPath();c.arc(f.x,f.y,g.alc,0,Math.PI*2);c.stroke()}}
+  for(const p of L.proj){c.strokeStyle='rgba(0,200,255,.9)';c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.stroke()}
+  c.restore()}

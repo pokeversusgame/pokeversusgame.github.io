@@ -381,7 +381,7 @@ export class Luta{
     if(alvo.ia&&forte&&alvo.preparo&&this.rnd()<.5){alvo.preparo=null;this.emit({tipo:'interrompe',f:alvo})}
     if(alvo.cond==='slp'){alvo.cond=null;alvo.acordadoImune=5}
     this.hitstop=Math.max(this.hitstop,clamp(.02+.3*r,.02,.11));
-    alvo.poseT=0;
+    alvo.poseT=0;alvo.poseFixa=0;   /* v134: quem apanha larga a pose do próprio golpe */
     // combo: acertos seguidos do mesmo lutador no mesmo alvo, cada um até 2 s após o anterior; levar golpe zera o combo de quem levou
     alvo.cmb=null;let cb=f.cmb;if(cb&&cb.alvo===alvo&&this.t-cb.t<=JANELA_COMBO)cb.n++;else cb=f.cmb={alvo,n:1,t:0};cb.t=this.t;
     this.emit({tipo:'acerto',f,alvo,g,dano,ef,crit,forte,pid:this._pid,x:alvo.x,y:alvo.y-alvo.raio*.7,combo:cb.n,pesado:dano>=alvo.st.hp*.15});
@@ -839,7 +839,7 @@ export class Luta{
     else if(f.salto){const u=f.salto.t/f.salto.tot;quer=u<.18?'Folego':u<.6?'Salta':'Queda'}
     else if(f.feixe)quer='Shoot';else if(f.preparo)quer='Charge';else if(f.arremesso)quer='Arremessado';
     else if(f.noAr&&f.mob==='voa')quer='Voa';else if(f.esqT>0||f.noAr)quer='Hop';
-    else if(f.caido>0||(f.trava>0&&hyp(f.kx,f.ky)>40))quer='Caido';else if(f.poseFixa>0)quer=f.pose;
+    else if(f.caido>0||(f.trava>0&&hyp(f.kx,f.ky)>40&&!(f.poseFixa>0)))quer='Caido';   /* v134: o avanço do próprio golpe não vira pose de dor */else if(f.poseFixa>0)quer=f.pose;
     else quer=hyp(f.vx,f.vy)>(f.pose==='Walk'?8:18)?'Walk':'Idle';   // histerese: não pisca entre andar e parar na freada
     if(quer!==f.pose){f.pose=quer;f.poseT=0}}}
 }

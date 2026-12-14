@@ -245,13 +245,16 @@ class Def {
   }
 }
 
-function defDe(nome) {
+// v134: golpes sem animação própria (quase todos da 9ª geração) usam a de um golpe parecido
+const ALIAS = {"Alluring Voice": "Disarming Voice", "Aqua Cutter": "Razor Shell", "Aqua Step": "Aqua Jet", "Armor Cannon": "Fire Blast", "Axe Kick": "High Jump Kick", "Bitter Blade": "Flare Blitz", "Chilling Water": "Water Gun", "Collision Course": "Close Combat", "Comeuppance": "Payback", "Double Shock": "Wild Charge", "Electro Shot": "Zap Cannon", "Fickle Beam": "Dragon Pulse", "Fillet Away": "Belly Drum", "Flower Trick": "Leaf Blade", "Gigaton Hammer": "Heavy Slam", "Glaive Rush": "Dragon Rush", "Hard Press": "Iron Head", "Hydro Steam": "Scald", "Hyper Drill": "Drill Run", "Ice Spinner": "Rapid Spin", "Ivy Cudgel": "Wood Hammer", "Jet Punch": "Mach Punch", "Kowtow Cleave": "Night Slash", "Last Respects": "Shadow Punch", "Make It Rain": "Pay Day", "Malignant Chain": "Sludge Bomb", "Matcha Gotcha": "Bullet Seed", "Mortal Spin": "Rapid Spin", "Order Up": "Dragon Rush", "Population Bomb": "Tail Slap", "Pounce": "Bug Bite", "Psyblade": "Psycho Cut", "Psychic Noise": "Psyshock", "Rage Fist": "Shadow Punch", "Raging Bull": "Take Down", "Salt Cure": "Rock Smash", "Silk Trap": "Protect", "Spin Out": "Gyro Ball", "Supercell Slam": "Volt Tackle", "Syrup Bomb": "Seed Bomb", "Temper Flare": "Fire Punch", "Tera Blast": "Tri Attack", "Tera Starstorm": "Swift", "Tidy Up": "Swords Dance", "Torch Song": "Mystical Fire", "Trailblaze": "Leaf Blade", "Triple Dive": "Dive", "Twin Beam": "Psybeam", "Upper Hand": "Sky Uppercut", "Agility": "Quick Attack", "Body Press": "Heavy Slam", "Bounce": "Fly", "Confusion": "Psyshock", "Grassy Glide": "Leaf Blade", "Heat Wave": "Flamethrower", "Magnitude": "Earthquake", "Night Shade": "Shadow Ball", "Ominous Wind": "Hex", "Secret Power": "Swift", "Work Up": "Swords Dance", "Bind": "Wrap", "Confide": "Disarming Voice", "Meditate": "Calm Mind", "Morning Sun": "Synthesis", "Sky Drop": "Wing Attack", "Tail Whip": "Leer", "Teeter Dance": "Confuse Ray", "Tickle": "Charm"};
+export const temAnim = nome => { try { return !!defDe(nome); } catch (e) { return false; } };
+function defDe(nome, semAlias) {
   if (!DADOS) throw new Error('chame carregarAnims() antes');
   const n = DADOS[nome] ? nome : CHAVES.get(chave(nome));
-  if (!n) return null;
-  let d = DEFS.get(n);
-  if (!d) { d = new Def(n, DADOS[n]); DEFS.set(n, d); }
-  return d.vazia ? null : d;
+  let d = null;
+  if (n) { d = DEFS.get(n); if (!d) { d = new Def(n, DADOS[n]); DEFS.set(n, d); } if (d.vazia) d = null; }
+  if (!d && !semAlias && ALIAS[nome]) return defDe(ALIAS[nome], true);   // v134: sem animação (ou vazia): usa a de um golpe parecido
+  return d;
 }
 
 const fpsPara = (seq, teto) => seq.length <= 0 ? FPS : Math.max(FPS, seq.length / teto);
