@@ -269,7 +269,7 @@ export class Luta{
     for(const p of this.pedras){if(p.estado===2)continue;const dp=hyp(p.x-f.x,p.y-f.y);if(dp<=alc+p.r&&Math.abs(angDif(Math.atan2(p.y-f.y,p.x-f.x),f.mira))<=1.1)this.danoPedra(p,g.pw*.5)}}
   aplicarEu(f,g){const ef=g.ef,e=ef.eu||{};
     // v103: cura (Recover, Roost, Rest…), escudo curto (Protect e afins: 1 s, no máximo a cada 4 s) e custo de vida (Belly Drum)
-    if(ef.prot){if(this.t-(f._protT??-99)>=4){f.protegido=this.t+1;f._protT=this.t;this.emit({tipo:'buff',f,g,b:{nome:g.nome,t:1,tipo:g.t}})}return}
+    if(ef.prot){if(this.t-(f._protT??-99)>=4){f.protegido=this.t+1;f._protT=this.t;f._protNome=g.nome;this.emit({tipo:'buff',f,g,b:{nome:g.nome,t:1,tipo:g.t}})}return}
     if(ef.cur&&f.hp<f.st.hp){const v=Math.max(1,Math.round(f.st.hp*ef.cur));f.hp=Math.min(f.st.hp,f.hp+v);this.emit({tipo:'dreno',f,v})}
     if(ef.dorme){f.cond=null;this.condicao(f,'slp',f)}
     if(ef.custo)f.hp=Math.max(1,f.hp-Math.round(f.st.hp*ef.custo));
@@ -283,6 +283,13 @@ export class Luta{
     if(e.SPE){b.vel=e.SPE>=2?1.6:1.3}
     f.buffs=f.buffs.filter(x=>x.nome!==g.nome);f.buffs.push(b);this.capBuffs(f);
     this.emit({tipo:'buff',f,g,b})}
+  // v133 (revisão dos golpes de suporte, 14/12): escudos que castigam quem encosta, como no jogo
+  escudoPune(alvo,f,g){const n=alvo._protNome;if(!n||!HB.contato(g)||!f.vivo||f.hp<=0)return;
+    if(n==='Spiky Shield'){if(HB.semDanoIndireto(f))return;const v=Math.max(1,Math.round(f.st.hp*.125));f.hp=Math.max(1,f.hp-v);this.emit({tipo:'recuo',f,v})}
+    else if(n==='Baneful Bunker')this.condicao(f,'psn',alvo);
+    else if(n==="King’s Shield"||n==="King's Shield")this.mudaStat(f,{ATK:-1},n+'↓');
+    else if(n==='Silk Trap')this.mudaStat(f,{SPE:-1},n+'↓');
+    else if(n==='Obstruct')this.mudaStat(f,{DEF:-2},n+'↓')}
   capBuffs(f){const meus=f.buffs.filter(b=>!b.debuff),ruins=f.buffs.filter(b=>b.debuff);if(meus.length>3)f.buffs.splice(f.buffs.indexOf(meus[0]),1);if(ruins.length>2)f.buffs.splice(f.buffs.indexOf(ruins[0]),1)}
   // 13/12 atributo que sobe/desce por efeito secundário (ex.: Psychic baixa SP. DEF, Leaf Storm baixa o SP. ATK de quem usa), por 6 s
   mudaStat(alvo,ch,nome){if(!alvo.vivo)return;ch=HB.ajustaStat(this,alvo,ch,nome);if(!ch)return;const b={nome,t:6,tipo:'NORMAL'};let neg=true;
@@ -296,7 +303,7 @@ export class Luta{
     if(c==='slp'&&alvo.acordadoImune>0)return;
     if(HB.bloqueiaCond(this,alvo,c,fonte))return;
     if(alvo.item==='lum'&&!alvo.itemGasto){alvo.itemGasto=true;this.emit({tipo:'item',f:alvo,nome:ITEM_NOME.lum});return}
-    alvo.cond=c;alvo.condT={slp:2.5,par:8,psn:10,brn:8,frz:1.5}[c];alvo.condTick=0;this.emit({tipo:'cond',f:alvo,c});HB.condPegou(this,alvo,c,fonte)}
+    alvo.cond=c;alvo.tox=0;alvo.condT={slp:2.5,par:8,psn:10,brn:8,frz:1.5}[c];alvo.condTick=0;this.emit({tipo:'cond',f:alvo,c});HB.condPegou(this,alvo,c,fonte)}
 
   // ---------- dano ----------
   // v106: golpe que toca o chão em (x,y): a arena reage (fogo queima mato, elétrico na água, gelo congela)
@@ -327,9 +334,9 @@ export class Luta{
     for(const f of this.f){if(!f)continue;let q=null;if(this.solo.length&&f.vivo&&!f.fora&&f.z<=2&&!f.sub&&f.mob!=='voa')for(const s of this.solo)if(hyp(f.x-s.x,(f.y-s.y)*1.43)<s.r*.9){q=s;if(s.k==='gelo')break}
       f.solo=q?q.k:null;f.soloId=q?q.id:0}}
   acertar(f,alvo,g,escala){if(!alvo.vivo)return;if(g&&g.cat!=='S')this.chao(g,alvo.x,alvo.y,f,30);if(alvo.iframes>0){if(this.t<(alvo.esqAte||0))this.emit({tipo:'desviou',f:alvo});return}
-    if(alvo.protegido>this.t){const fe=HB.furaEscudo(f,g);if(!fe){this.emit({tipo:'desviou',f:alvo});return}escala*=fe}
+    if(alvo.protegido>this.t){const fe=HB.furaEscudo(f,g);if(!fe){this.emit({tipo:'desviou',f:alvo});this.escudoPune(alvo,f,g);return}escala*=fe}
     const TG=HB.tipoGolpe(this,f,g),tg=TG.t;if(HB.imune(this,f,alvo,g,tg))return;   // 13/12 habilidades: Levitate, Water Absorb, Flash Fire…   // v103: Protect/Detect e afins (escudo curto)
-    if(g.cat==='S'){const e=g.ef,c=Object.keys(e).find(k=>['slp','par','brn','psn','frz'].includes(k));if(c)this.condicao(alvo,c,f);
+    if(g.cat==='S'){const e=g.ef,c=Object.keys(e).find(k=>['slp','par','brn','psn','frz'].includes(k));if(c){const tinha=alvo.cond;this.condicao(alvo,c,f);if(g.nome==='Toxic'&&!tinha&&alvo.cond==='psn'){alvo.tox=1;alvo.condT=14}}
       if(e.cnf&&alvo.hp>0&&!(alvo.conf>0)&&!HB.semConf(this,alvo,f)){alvo.conf=5;this.emit({tipo:'confuso',f:alvo})}   // v103: golpes de status que confundem ou baixam atributo
       if(e.ele&&alvo.hp>0)this.mudaStat(alvo,e.ele,g.nome+'↓');return}
     const ef=HB.efetiv(this,f,alvo,g,tg,efetividade(tg,alvo.tipos));if(ef===0){this.emit({tipo:'imune',f:alvo,g});return}
@@ -587,7 +594,7 @@ export class Luta{
     if(f.cond&&f.vivo){f.condT-=dt;f.condTick+=dt;
       if(f.condTick>=1){f.condTick-=1;
         if(f.cond==='psn'&&f.hab==='POISONHEAL'){if(f.hp<f.st.hp){const v=Math.max(1,Math.round(f.st.hp*.02));f.hp=Math.min(f.st.hp,f.hp+v);this.emit({tipo:'dreno',f,v})}}
-        else if((f.cond==='psn'||f.cond==='brn')&&!HB.semDanoIndireto(f)){const d=Math.max(1,Math.round(f.st.hp*(f.cond==='psn'?.02:.015)));f.hp=Math.max(0,f.hp-d);this.emit({tipo:'dot',f,d,c:f.cond});
+        else if((f.cond==='psn'||f.cond==='brn')&&!HB.semDanoIndireto(f)){const d=Math.max(1,Math.round(f.st.hp*(f.cond==='psn'?(f.tox?Math.min(.07,.012*f.tox++):.02):.015)));f.hp=Math.max(0,f.hp-d);this.emit({tipo:'dot',f,d,c:f.cond});
           if(f.hp<=0){const o=this.outro(f);o.kos++;this.nocaute(f,o)}}
         if(f.cond==='par'&&this.rnd()<.25){f.caido=.4;f.preparo=null;this.emit({tipo:'paralisou',f})}}
       if(f.condT<=0){if(f.cond==='slp')f.acordadoImune=5;f.cond=null}}
@@ -814,7 +821,9 @@ export class Luta{
         f.iaPausa=({melee:1.1,dash:1.1,si:1.9,prende:1.1}[g.forma]||1.6)*.55;f.iaPlano=null}}
   }
   escolher(f,o){let tot=0;const p=f.golpes.map((g,i)=>{if(f.cd[i]>2.5||f.item==='assaultvest'&&g.cat==='S')return 0;
-      if(g.cat==='S'){if(g.forma==='si')return f.buffs.some(b=>b.nome===g.nome)?0.05:.5;return o.cond?0.02:.35}
+      if(g.cat==='S'){const e=g.ef||{};if(g.forma==='si'){if(e.prot)return this.proj.some(p=>p.dono===o)||o.dash||o.preparo?.9:.04;
+          if(e.cur&&!Object.keys(e.eu||{}).length)return f.hp<f.st.hp*.35?(e.dorme?1:2.4):f.hp<f.st.hp*.6?(e.dorme?.4:1.1):0.01;if(e.custo&&f.hp<f.st.hp*.6)return 0.01;return f.buffs.some(b=>b.nome===g.nome)?0.05:.5}
+        if(['slp','par','brn','psn','frz'].some(k=>e[k]))return o.cond?0.02:.35;if(e.cnf&&o.conf>0)return 0.02;if(e.ele&&o.buffs.some(b=>b.nome===g.nome+'↓'))return 0.03;return .3}
       const ef=efetividade(g.t,o.tipos),stab=f.tipos.includes(g.t)?1.5:1;return (1+g.pw/100)*Math.pow(ef*stab,2*.7)});
     for(const v of p)tot+=v;let r=this.rnd()*tot;for(let i=0;i<4;i++){r-=p[i];if(r<=0)return i}return 0}
 
