@@ -1,7 +1,7 @@
 // Alvorada Arena — telas fora da luta (11/12): topo com abas, coleção, ficha (treino por TP no estilo Champions),
 // Centro Pokémon, loja, missões + captura + faixas, sala de treino, evolução e prêmio de faixa.
 import {ESPECIES, GOLPES, COR_TIPO, efetividade} from './dados.js';
-import {statsL50, NATUREZAS} from './motor.js';
+import {statsL50, NATUREZAS, golpe as golpeM} from './motor.js';
 import * as P from './progresso.js';
 import * as RD from './rede.js';
 import * as TRN from './treinadores.js';
@@ -492,6 +492,39 @@ function infoGolpe(n) {
   const ef = g.ef || {}, k = Object.keys(ef)[0];
   return g.cat === 'S' ? (ef.eu ? Object.entries(ef.eu).map(([s, v]) => `${s} +${v}`).join(' ') : k ? k.toUpperCase() : 'STATUS') : `${g.cat === 'P' ? 'PHYSICAL' : 'SPECIAL'} · POWER ${g.pw}`;
 }
+// v150 (pedido dele): cada golpe explicado na ficha e na troca — como acerta, efeito e recarga
+const FORMA_TXT = {proj: 'Projectile', feixe: 'Beam', raio: 'Lightning strike', cone: 'Cone in front', melee: 'Close range', dash: 'Dash into the target', onda: 'Shockwave around you',
+  pilares: 'Stone pillars in a line', si: 'Used on itself', barrigada: 'Leaps onto the target', voo: 'Flies up, then dives', cavar: 'Digs, then strikes from below', chute: 'Jump kick',
+  sombra: 'Vanishes, then strikes', prende: 'Grabs and holds the target', rola: 'Rolls into the target', furia: 'Rampage'};
+const NST = {ATK: 'Attack', DEF: 'Defense', SPA: 'Sp. Atk', SPD: 'Sp. Def', SPE: 'Speed'};
+const COND_TXT = {brn: ['Burns the target', 'burn'], par: ['Paralyzes the target', 'paralysis'], psn: ['Poisons the target', 'poison'], slp: ['Puts the target to sleep', 'sleep'],
+  frz: ['Freezes the target', 'freeze'], cnf: ['Confuses the target', 'confusion'], fl: ['Makes the target flinch', 'flinch']};
+const stTxt = o => Object.entries(o).filter(([s]) => NST[s]).map(([s, v]) => `${NST[s]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(', ');
+const euTxt = o => { const up = Object.fromEntries(Object.entries(o).filter(([, v]) => v > 0)), dn = Object.fromEntries(Object.entries(o).filter(([, v]) => v < 0)), r = [];
+  if (Object.keys(up).length) r.push(`Raises your ${stTxt(up)}`); if (Object.keys(dn).length) r.push(`Lowers your ${stTxt(dn)}`); return r.join(' · '); };
+const chance = v => `${Math.round(v * 100)}% chance`;
+function descGolpe(n) {
+  let G; try { G = golpeM(n); } catch (e) { return ''; }
+  const ef = G.ef || {}, p = [];
+  if (FORMA_TXT[G.forma] && !(G.forma === 'si' && G.cat === 'S')) p.push(FORMA_TXT[G.forma]);
+  if (G.prio) p.push('Strikes first');
+  if (G.crit) p.push('High critical-hit chance');
+  if (ef.prot) p.push('Blocks attacks for 1 s');
+  if (ef.eu && euTxt(ef.eu)) p.push(euTxt(ef.eu));
+  if (ef.eud) { const up = Object.values(ef.eud).some(v => v > 0); p.push((ef.eudp ?? 1) >= 1 ? euTxt(ef.eud) : `${chance(ef.eudp)} to ${up ? 'raise' : 'lower'} your ${stTxt(ef.eud)}`); }
+  if (ef.euc) p.push(`${chance(ef.euc.p)} to raise your ${stTxt(ef.euc)}`);
+  if (ef.ele) p.push((ef.elep ?? 1) >= 1 ? `Lowers its ${stTxt(ef.ele)}` : `${chance(ef.elep)} to lower its ${stTxt(ef.ele)}`);
+  for (const [k, [sempre, nome]] of Object.entries(COND_TXT)) if (ef[k]) p.push(ef[k] >= 1 ? sempre : `${chance(ef[k])} of ${nome}`);
+  if (ef.tri) p.push(`${chance(ef.tri)} to burn, freeze or paralyze`);
+  if (ef.dr) p.push(`Heals ${Math.round(ef.dr * 100)}% of the damage dealt`);
+  if (ef.cur) p.push(ef.dorme ? 'Heals all HP, then sleeps' : `Heals ${Math.round(ef.cur * 100)}% HP`);
+  if (ef.rc) p.push(`Recoil: ${Math.round(ef.rc * 100)}% of the damage dealt`);
+  if (ef.custo) p.push(`Costs ${Math.round(ef.custo * 100)}% HP`);
+  if (ef.arrasta) p.push('Forces the target out');
+  if (ef.troca) p.push('You switch out after it');
+  if (G.rec) p.push(`Reload ${Math.round(G.rec * 10) / 10} s`);
+  return p.filter(Boolean).join(' · ');
+}
 function contra(tipos) {
   const forte = new Set(), fraco = [], imune = [];
   for (const t of tipos) for (const u of TIPOS) if (efetividade(t, [u]) > 1) forte.add(u);
@@ -511,7 +544,7 @@ async function ficha(d) {
     <div class="mut fRes">${p.lutas} battles · ${p.v} wins · ${p.ko} KOs · ${rz.txt.toLowerCase()}</div></div>
   <div class="fMeio">
     <div class="sub">MOVES <span class="mut">· CHANGE ONE FOR ${P.CUSTO.golpe} TP · ${known.length} LEARNABLE</span></div>
-    ${gs.map((n, i) => { const g = GOLPES[n] || {}; return `<div class="gl" style="--c:${COR_TIPO[g.t] || '#888'}"><b>${n}</b><small>${infoGolpe(n)}</small><span class="trc" data-i="${i}">CHANGE</span></div>`; }).join('')}
+    ${gs.map((n, i) => { const g = GOLPES[n] || {}; return `<div class="gl gd" style="--c:${COR_TIPO[g.t] || '#888'}"><div class="glN"><b>${n}</b><em>${descGolpe(n)}</em></div><small>${infoGolpe(n)}</small><span class="trc" data-i="${i}">CHANGE</span></div>`; }).join('')}
     <div class="sub" style="margin-top:18px">STATS AT LV 50</div>
     <div class="stAj"><span><b class="cTp">TRAINING</b> ${p.sp.reduce((a, b) => a + b, 0)} / ${P.SP_TOTAL} points used${livres ? ` · <b>${livres} free</b>` : ''} · new point ${P.CUSTO.sp} TP · max ${P.SP_MAX} per stat</span>
      <span><b class="cMo">IV</b> natural talent, 0 to 31 · +1 costs ${P.CUSTO.iv} TP · lowering is free</span></div>
@@ -590,7 +623,7 @@ function escolherGolpe(d, i, known) {
   const gs = P.golpesDe(d), l = known.filter(n => !gs.includes(n));
   l.sort((a, b) => (GOLPES[b].cat !== 'S') - (GOLPES[a].cat !== 'S') || (GOLPES[b].pw || 0) - (GOLPES[a].pw || 0));
   const f = modal(`<div class="h tit">Replace ${gs[i]} · ${P.CUSTO.golpe} TP</div><div class="mut" style="margin-bottom:12px">You have ${prog.tp} TP</div>
-   <div class="listaG">${l.map(n => `<div class="gl mini" data-n="${n}" style="--c:${COR_TIPO[GOLPES[n].t]}"><b>${n}</b><small>${GOLPES[n].t} · ${infoGolpe(n)}</small></div>`).join('') || '<div class="mut">No other moves.</div>'}</div>`,
+   <div class="listaG">${l.map(n => `<div class="gl mini gl3" data-n="${n}" style="--c:${COR_TIPO[GOLPES[n].t]}"><b>${n}</b><small>${GOLPES[n].t} · ${infoGolpe(n)}</small><em>${descGolpe(n)}</em></div>`).join('') || '<div class="mut">No other moves.</div>'}</div>`,
    m => { for (const g of m.querySelectorAll('[data-n]')) g.onclick = () => { const r = P.trocarGolpe(d, i, g.dataset.n); f(); if (r) aviso(r); else aviso('MOVE LEARNED', 1); abrir('ficha', d); }; });
 }
 const imgIt = k => `<img class="itIco" src="itens/${P.SEGURA[k].img}.png" alt="">`;

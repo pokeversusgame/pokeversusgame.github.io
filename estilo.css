@@ -1048,3 +1048,16 @@ body.empe .grade{top:calc(160px + var(--st,0px)/1.5)}
 #evo .evoTxt .h{color:#fff}
 #evo .btn.vid{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
 .introConta{display:none}
+
+/* v150 (pedido dele): explicação de cada golpe na ficha e na troca */
+.gl.gd{height:auto;min-height:58px;padding-top:8px;padding-bottom:8px}
+.gl.gd .glN{display:flex;flex-direction:column;min-width:0;flex:1}
+.gl.gd .glN em{font-style:normal;font-size:13px;font-weight:600;color:var(--mut);line-height:1.25;margin-top:2px}
+.listaG .gl.gd{height:auto;min-height:60px;align-items:flex-start}
+.listaG .gl.gd small{white-space:nowrap;margin-top:3px}
+.listaG .gl.gd .glN b{white-space:normal}
+body.toque .gl.gd{height:auto;min-height:46px}
+.listaG .gl.gl3{height:auto;min-height:60px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:3px;align-items:baseline;padding:9px 14px 9px 18px}
+.listaG .gl.gl3 b{white-space:nowrap}.listaG .gl.gl3 small{margin-left:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listaG .gl.gl3 em{grid-column:1 / -1;font-style:normal;font-size:13px;font-weight:600;color:var(--mut);line-height:1.25}
+.listaG{grid-template-columns:repeat(2,minmax(0,1fr))}body.empe .listaG{grid-template-columns:1fr}

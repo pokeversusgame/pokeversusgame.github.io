@@ -129,7 +129,7 @@ export function buildRival(d, chefe) {
   if (d && Math.random() < chance) { const tp = Object.keys(SEGURA).find(k => SEGURA[k].t === e.tipos[0]);
     const cl = Object.keys(SEGURA).filter(k => !SEGURA[k].t && !SEGURA[k].mega && (k !== 'eviolite' || e.evo));
     item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
-  { const pedra = d && Object.keys(SEGURA).find(k => SEGURA[k].mega === d); if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
+  { const ps = d ? Object.keys(SEGURA).filter(k => SEGURA[k].mega === d) : [], pedra = ps.length ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */ if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
   if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
   return {iv: Array.from({length: 6}, () => 22 + sorteio(10)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i]};
 }

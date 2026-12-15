@@ -656,6 +656,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=.4&&!m.trocou){m.trocou=true;trocaForma(f)}   // 13/12 v113 Mega: fica branco, troca a forma no clarão e a cor volta
     if(p>=1)f._mega=null;else{const a=p<.4?p/.4:p<.45?1:Math.max(0,1-(p-.45)/.3);if(a>.02){tinta=`rgba(255,255,255,${a.toFixed(3)})`;if(p<.4&&Math.floor(L.t*30)%2)jx+=Math.sin(L.t*70)*2}}}
+  {const mg=f.mega&&MEGAS[f.item];if(mg&&mg.semSpr&&!tinta){const h=COR_TIPO[mg.tipos[0]]||'#ffffff',r=parseInt(h.slice(1,3),16),g2=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);tinta=`rgba(${r},${g2},${b},${(.22+.1*Math.sin(L.t*5)).toFixed(3)})`}}   /* v150: Mega sem sprite próprio brilha na cor do tipo */
   if(f.fase>0){alfa*=.42;tinta='rgba(60,20,100,.55)'}   /* v128 fase: fantasma intangível */
   if(f.cava&&f.cava.modo==='sombra')tinta=`rgba(40,10,70,${(f.cava.fase===0?Math.min(1,f.cava.t/.2):Math.max(0,1-f.cava.t/.2))*.85})`;
   if(f.furia&&!tinta)tinta=`rgba(255,40,40,${(.25+.2*Math.sin(L.t*18)).toFixed(3)})`;   /* fúria: pulsa vermelho */

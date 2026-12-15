@@ -151,6 +151,7 @@ export function chanceCrit(L, f, alvo, p) {
 }
 
 // ---------- multiplicadores de dano ----------
+const MULTI = /^(Pin Missile|Rock Blast|Bullet Seed|Icicle Spear|Arm Thrust|Bone Rush|Tail Slap|Spike Cannon|Fury Attack|Fury Swipes|Double Hit|Double Kick|Dual Chop|Scale Shot|Water Shuriken|Population Bomb|Triple Axel|Triple Kick|Surging Strikes|Dragon Darts|Twineedle|Comet Punch|Barrage|Double Slap|Bonemerang|Gear Grind|Dual Wingbeat|Triple Dive)$/;
 export function multAtq(L, f, alvo, g, t, ef, fis, crit, stab) {
   let m = 1; const k = f.hab, hpR = f.hp / f.st.hp, c = clima(L);
   if (hpR <= 1 / 3 && ((k === 'OVERGROW' && t === 'GRASS') || (k === 'BLAZE' && t === 'FIRE') || (k === 'TORRENT' && t === 'WATER') || (k === 'SWARM' && t === 'BUG'))) m *= 1.5;
@@ -158,6 +159,7 @@ export function multAtq(L, f, alvo, g, t, ef, fis, crit, stab) {
   if ((k === 'HUGEPOWER' || k === 'PUREPOWER') && fis) m *= 2;
   if (k === 'HUSTLE' && fis) m *= 1.5;
   if (k === 'TECHNICIAN' && g.pw <= 60) m *= 1.5;
+  if (k === 'SKILLLINK' && MULTI.test(g.nome)) m *= 1.3;   // v150 Mega Heracross
   if (k === 'IRONFIST' && SOCO.test(g.nome)) m *= 1.2;
   if (k === 'STRONGJAW' && MORDIDA.test(g.nome)) m *= 1.5;
   if (k === 'MEGALAUNCHER' && PULSO.test(g.nome)) m *= 1.5;
