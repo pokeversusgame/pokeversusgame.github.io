@@ -320,7 +320,7 @@ export const SEGURA = {
   expertbelt: {nome: 'Expert Belt', img: 'expert-belt', m: 300, txt: '+20% damage on super effective hits'}};
 for (const [t, k, nome, img] of TIPO_IT) SEGURA[k] = {nome, img, m: 150, t, txt: `+20% damage with ${t[0] + t.slice(1).toLowerCase()} moves`};
 // 13/12 pedras de Mega: só no próprio Pokémon; vale uma por time; Mega Evolui quando a barra de energia enche
-for (const [k, m] of Object.entries(MEGAS)) { const n = ESPECIES[m.dex].nome; SEGURA[k] = {nome: m.pedra, img: m.img, m: m.lend ? 500 : 250, mega: m.dex, txt: `${n} only: Mega Evolves into ${m.nome} when the energy bar is full (one Mega per team)`}; }
+for (const [k, m] of Object.entries(MEGAS)) { const n = ESPECIES[m.dex].nome; SEGURA[k] = {nome: m.pedra, img: m.img, m: m.lend ? 500 : 250, mega: m.dex, txt: `${n} only: ${/^Primal/.test(m.nome) ? "Primal Reverts" : "Mega Evolves"} into ${m.nome} when the energy bar is full (one Mega per team)`}; }
 export const temSegura = k => !!(prog.segura && prog.segura[k]);
 export function comprarSegura(k) { const it = SEGURA[k]; if (!it || temSegura(k)) return null; if (prog.moedas < it.m) return 'NOT ENOUGH COINS'; prog.moedas -= it.m; prog.segura[k] = 1; salvar(); return null; }
 export function equipar(d, k) { const p = prog.poke[d]; if (!p) return; if (k && !temSegura(k)) return; p.item = k || null; salvar(); }

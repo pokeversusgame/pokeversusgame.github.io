@@ -320,7 +320,7 @@ export class Luta{
     if(e.SPD)b.recebeE=e.SPD>0?st(e.SPD,.75,.6):1.2;
     if(e.SPE)if(e.SPE>0){b.vel=st(e.SPE,1.3,1.6);b.recK=st(e.SPE,1.15,1.3)}else b.vel=.8;
     f.buffs=f.buffs.filter(x=>x.nome!==g.nome);f.buffs.push(b);this.capBuffs(f);
-    this.emit({tipo:'buff',f,g,b})}
+    this.emit({tipo:'buff',f,g,b,ch:e})}   // v155: ch = mudança aplicada (aviso ATTACK ROSE!)
   // v133 (revisão dos golpes de suporte, 14/12): escudos que castigam quem encosta, como no jogo
   // v153: escudo que bloqueia de verdade devolve metade da recarga (uma vez por uso)
   escudoDevolve(a){if(a._protRef===a._protT)return;a._protRef=a._protT;const i=a.golpes.findIndex(x=>x.nome===a._protNome);if(i>=0&&a.cd[i]>0)a.cd[i]*=.5}
@@ -534,9 +534,9 @@ export class Luta{
     // Mega Evolução: atributos e tipos da forma Mega até o fim da luta (a vida mantém a mesma fração)
     const fr=f.hp/f.st.hp;f.st=statsL50(m.st,f._bd);f.st.hp*=VIDA_ARENA;if(f.hpMult)f.st.hp=Math.round(f.st.hp*f.hpMult);   // chefe/raide mantém a vida multiplicada
     f.hp=Math.max(1,Math.round(f.st.hp*fr));f.vel=velBase(f.st.spe);
-    f.tipos=m.tipos.slice();f.nome=m.nome;f.forma=m.sprite;f.home=m.home;f.mega=1;{const nh=HB.habMega(m.nome);if(nh){f.hab=nh;f._habOrig=null}}
-    f.iframes=Math.max(f.iframes,1.1);f.trava=Math.max(f.trava,.9);f.vx=f.vy=f.kx=f.ky=0;f.pose='Folego';f.poseT=0;f.poseFixa=.9;
-    this.energia[f.lado]=0;this.espUsado[f.lado]=true;this.emit({tipo:'mega',f,nome:m.nome});HB.entra(this,f);return true}
+    f.tipos=m.tipos.slice();f.nome=m.nome;f.forma=m.sprite;f.home=m.home;f.mega=1;const nh=HB.habMega(m.nome);if(nh){f.hab=nh;f._habOrig=null}
+    f.iframes=Math.max(f.iframes,2.6);f.trava=Math.max(f.trava,2.3);f.vx=f.vy=f.kx=f.ky=0;f.pose='Folego';f.poseT=0;f.poseFixa=2.3;   // v155: transformação de 2,5 s (parado e intocável)
+    this.energia[f.lado]=0;this.espUsado[f.lado]=true;this.emit({tipo:'mega',f,nome:m.nome,hab:nh||null});HB.entra(this,f);return true}
   jogador(f,dt,e){
     const es=this.esc[f.lado];
     if(es){const t=this.times[f.lado],ok=i=>t[i]&&t[i].hp>0&&t[i]!==es.velho;

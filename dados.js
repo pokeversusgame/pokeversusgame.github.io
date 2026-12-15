@@ -1447,4 +1447,7 @@ export const MEGAS = {
   drampanite: {dex: 780, nome: 'Mega Drampa', tipos: ["NORMAL", "DRAGON"], st: [78, 85, 110, 160, 116, 36], sprite: '0780_m', home: '780_m', pedra: 'Drampanite', img: 'drampanite'},
   zeraorite: {dex: 807, nome: 'Mega Zeraora', tipos: ["ELECTRIC"], st: [88, 157, 75, 147, 80, 153], sprite: '0807_m', home: '807_m', pedra: 'Zeraorite', img: 'zeraorite', lend: 1},
   tatsugirinite: {dex: 978, nome: 'Mega Tatsugiri', tipos: ["DRAGON", "WATER"], st: [68, 65, 90, 135, 125, 92], sprite: '0978_m', home: '978_m', pedra: 'Tatsugirinite', img: 'tatsugirinite'},
+  // v155: Primal Kyogre e Groudon (sprites do PMD SpriteCollab 0382/0001 e 0383/0001; dados da PokéAPI)
+  blueorb: {dex: 382, nome: 'Primal Kyogre', tipos: ["WATER"], st: [100, 150, 90, 180, 160, 90], sprite: '0382_m', home: '382_m', pedra: 'Blue Orb', img: 'blue-orb', lend: 1},
+  redorb: {dex: 383, nome: 'Primal Groudon', tipos: ["GROUND", "FIRE"], st: [100, 180, 160, 150, 90, 90], sprite: '0383_m', home: '383_m', pedra: 'Red Orb', img: 'red-orb', lend: 1},
 };
