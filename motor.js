@@ -80,8 +80,9 @@ export function golpe(nome){
   if(d.cat==='S') g.rec=(REC_STATUS[nome]||6)*REC_ARENA;
   else g.rec=Math.round(clamp(.01195*Math.pow(Math.max(g.pw,35),1.3)*REC_FORMA[g.forma],.8,8)*REC_ARENA*20)/20;
   const pr=d.prio?1:0;
-  g.alc={melee:78+pr*70,dash:120+pr*40,proj:256,raio:256,cone:160,onda:g.pw>=100?150:g.pw>=70?120:92,si:30,
-    feixe:fx?fx[2]*32*1.3:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
+  // v149 (pedido dele): raio 256→420 e feixe ×1.3→×2.0, alcance curto demais para a câmera afastada
+  g.alc={melee:78+pr*70,dash:120+pr*40,proj:256,raio:420,cone:160,onda:g.pw>=100?150:g.pw>=70?120:92,si:30,
+    feixe:fx?fx[2]*32*2.0:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
   if(g.forma==='feixe'){g.dur=fx[0];g.larg=fx[1]*2*K}
   // aviso da IA (telegrafia)
   g.aviso=g.forma==='si'?.25:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0));   // v148: sem o fator 1.35
