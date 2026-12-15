@@ -8,6 +8,7 @@
 
 import { Pix } from './fx.js';
 import { desenharJato } from './jatos.js';
+import { cobre } from './pxreg.js';
 const TAU = Math.PI * 2, rnd = Math.random;
 const COR = { // [miolo, cor, escura]
   FIRE: ['#FFF2B0', '#FF7A1A', '#B8260A'], WATER: ['#E8F8FF', '#3A9CFF', '#1A4AA8'], ELECTRIC: ['#FFFFFF', '#FFE23A', '#C89000'],
@@ -24,54 +25,100 @@ const e3 = u => 1 - Math.pow(1 - u, 3);
 
 export class Anime {
   constructor({ terreno = null, proibido = () => false, geo = null } = {}) { this.TR = terreno; this.proibido = proibido; this.geo = geo; this.limpar(); }
-  limpar() { this.fx = []; this.ps = []; this.rastros = new Map(); this.chao = []; this.t = 0; this.ult = new Map(); }
+  limpar() { this.fx = []; this.pix = []; this.ps = []; this.rastros = new Map(); this.chao = []; this.t = 0; this.ult = new Map(); }
 
   // ---------- eventos do motor ----------
+  // v149: impacto em pixel art de verdade, escalonado por força (0 comum discreto, 1 forte, 2 crítico/super eficaz/pesado/nocaute).
+  // Tamanho da estrela: raio ~1,1 / 2,1 / 3,1 x o raio do alvo (alvo mede ~2,6 raios de altura => 0,8x / 1,6x / 2,4x a altura, em diâmetro).
+  // Se a camada px_* cobre o golpe (cobre(g)), só o impacto genérico é desenhado: o detalhe do elemento (brasas, respingos, lascas...) fica com ela.
   evento(e, L) { this.lt = L ? L.t : this.t;
     if (e.tipo === 'acerto' && e.alvo) {
-      const t = e.g ? e.g.t : (e.lava ? 'FIRE' : 'NORMAL'), forte = e.forte || e.dano >= e.alvo.st.hp * .12;
-      const contato = !!(e.g && CONTATO.has(e.g.forma));   // contato: o desenho da família (efeitos.js) é o protagonista
-      // 13/12: a camada anime não desenha mais nada no acerto (estrela, clarão, ondas e linhas poluíam a tela)
-    } else if (e.tipo === 'choque') this.impacto(e.x, e.y, { raio: 34, x: e.x, y: e.y + 40 }, e.ga ? e.ga.t : 'NORMAL', 1.5, null, true);
-    else if (e.tipo === 'estoura' && e.g) this.impacto(e.x, e.y, { raio: 26, x: e.x, y: e.y + 20 }, e.g.t, .8, null);
+      const a = e.alvo, g = e.g, t = g ? g.t : (e.lava ? 'FIRE' : 'NORMAL'), hpm = (a.st && a.st.hp) || 100, dano = +e.dano || 0;
+      let n = (e.crit || e.pesado || a.hp <= 0) ? 2 : e.ef > 1 ? (dano >= hpm * .06 ? 2 : 1) : (e.forte || dano >= hpm * .12) ? 1 : 0;
+      if (e.ef > 0 && e.ef < 1 && !e.crit && n > 1) n = 1;                      // pouco eficaz nunca vira o impacto máximo
+      const chave = 'a|' + a.lado + '|' + (g ? g.nome : '-'), ult = this.ult.get(chave); this.ult.set(chave, this.lt);
+      const rep = ult != null && !e.crit && this.lt - ult < (g && g.forma === 'feixe' ? .6 : .3);   // feixe/multi-golpe: só um estalo pequeno nos pulsos seguintes
+      const cob = !!(g && cobre(g)), contato = !!(g && CONTATO.has(g.forma));
+      const y = e.y - (a.z || 0), ang = e.f ? Math.atan2(a.y - e.f.y, a.x - e.f.x) : (a.lado === 0 ? Math.PI : 0);
+      this._burst(e.x, y, a.y, a.raio || 30, t, n, ang, rep);
+      if (!rep && n >= 1 && !cob) {   // detalhe do elemento só quando nenhuma camada px_* desenha o golpe
+        if (this.TR && this.TR.decal && !this.proibido(e.x, a.y)) this.TR.decal(t, e.x, a.y, Math.max(18, a.raio || 26), { forte: n > 1 });
+        this.elemento(e.x, y, a.y, Math.max(18, a.raio || 26) * (n === 2 ? 1.5 : 1), t, cor(t), ang, false, contato);
+      }
+    } else if (e.tipo === 'choque') { const ga = e.ga ? e.ga.t : 'NORMAL', r = 34;
+      this._burst(e.x, e.y, e.y + 40, r, ga, 2, rnd() * TAU, false);
+      if (!(e.ga && cobre(e.ga))) this.elemento(e.x, e.y, e.y + 40, r * 1.5, ga, cor(ga), rnd() * TAU, true);
+    } else if (e.tipo === 'estoura' && e.g) { const r = 26;
+      this._burst(e.x, e.y, e.y + 20, r, e.g.t, 0, rnd() * TAU, false);
+      if (!cobre(e.g)) this.elemento(e.x, e.y, e.y + 20, r * .8, e.g.t, cor(e.g.t), rnd() * TAU, false, true);
+    }
   }
 
-  impacto(x, y, alvo, t, k, por, choque = false, pequeno = false, contato = false) {
-    const R = Math.max(18, alvo.raio || 26) * k, C = cor(t), gy = alvo.y ?? y + R, ang = por ? Math.atan2(y - (por.y - por.raio * .7), x - por.x) : rnd() * TAU;
-    if (this.TR && this.TR.decal && !this.proibido(x, gy)) this.TR.decal(t, x, gy, Math.max(18, alvo.raio || 26), { forte: k > 1.2 });   // marca que fica no chão (terreno.js)
-    const ch = (alvo.lado ?? 'x') + t, ult = this.ult.get(ch); this.ult.set(ch, this.lt);
-    if (pequeno || (ult != null && this.lt - ult < .3)) {   // acerto seguido do mesmo golpe: pulso pequeno, sem empilhar anéis
-      this.fx.push({ k: 'bloom', x, y, r: R * 2, c: C, t: 0, d: .18 });
-      for (let i = 0; i < 6; i++) { const a = ang + (rnd() - .5) * 2.4, v = 220 + rnd() * 320; this.ps.push({ k: 'risco', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8, g: 300, t: 0, d: .2 + rnd() * .15, c: rnd() < .5 ? C[0] : C[1], w: 2 }); }
-      if (t === 'WATER') for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (rnd() - .5) * 2.4, v = 200 + rnd() * 300; this.ps.push({ k: 'gota', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1300, t: 0, d: .8, s: 2.5 + rnd() * 3, chao: gy + (rnd() - .5) * R * .6 }); }
-      if (t === 'FIRE') for (let i = 0; i < 5; i++) { const a = rnd() * TAU, v = 60 + rnd() * 180; this.ps.push({ k: 'brasa', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 80, g: -260, t: 0, d: .6 + rnd() * .5, s: 3 + rnd() * 3 }); }
-      return;
-    }
-    if (contato) {   // golpe de contato: clarão curto e menor, anel no chão e poucas linhas; sem estrela nem anel no ar
-      this.fx.push({ k: 'bloom', x, y, r: Math.min(R * 1.1, 44), c: C, t: 0, d: .12 });
-      this.chao.push({ k: 'luz', x, y: gy, r: R * 2.6, c: C[1], t: 0, d: .45 });
-      this.chao.push({ k: 'anel', x, y: gy, r: R * 2.2, c: C[1], t: 0, d: .4, w: R * .25 });
-      this.fx.push({ k: 'linhas', x, y, r0: R * 1.1, r1: R * 3, c: C, t: 0, d: .14, ang, n: 8 });
-      for (let i = 0; i < 6 * k; i++) { const a = ang + (rnd() - .5) * 2.2, v = 240 + rnd() * 360;
-        this.ps.push({ k: 'risco', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8, g: 300, t: 0, d: .22 + rnd() * .15, c: rnd() < .5 ? C[0] : C[1], w: 2 }); }
-      this.elemento(x, y, gy, R * .8, t, C, ang, choque, true);
-      return;
-    }
-    // clarão local + luz no chão
-    this.fx.push({ k: 'bloom', x, y, r: Math.min(R * 3.2, 130), c: C, t: 0, d: .32 });
-    this.chao.push({ k: 'luz', x, y: gy, r: R * 3.6, c: C[1], t: 0, d: .55 });
-    // estrela de impacto (anime): pontas afiadas, miolo branco, borda da cor do tipo
-    this.fx.push({ k: 'estrela', x, y, r: R * 2.3, c: C, t: 0, d: .2, rot: ang, n: 7 + (rnd() * 3 | 0) });
-    // ondas de choque: anel achatado no chão + anel no ar inclinado na direção do golpe
-    this.chao.push({ k: 'anel', x, y: gy, r: R * 3.4, c: C[1], t: 0, d: .45, w: R * .35 });
-    this.fx.push({ k: 'anelAr', x, y, r: R * 3, c: C, t: 0, d: .3, rot: ang });
-    // linhas de velocidade saindo do ponto do acerto
-    this.fx.push({ k: 'linhas', x, y, r0: R * .9, r1: R * 3.8, c: C, t: 0, d: .16, ang, n: 14 });
-    // faíscas gerais
-    for (let i = 0; i < 10 * k; i++) { const a = ang + (rnd() - .5) * 2.2, v = 260 + rnd() * 420;
-      this.ps.push({ k: 'risco', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8, g: 300, t: 0, d: .25 + rnd() * .2, c: rnd() < .5 ? C[0] : C[1], w: 2 + rnd() * 2 }); }
-    this.elemento(x, y, gy, R, t, C, ang, choque);
+  // compat: chamadas antigas (jogo.js não usa direto)
+  impacto(x, y, alvo, t, k, por, choque = false, pequeno = false) {
+    const ang = por ? Math.atan2(y - (por.y - por.raio * .7), x - por.x) : rnd() * TAU;
+    this._burst(x, y, alvo.y ?? y + 26, alvo.raio || 26, t, choque ? 2 : k > 1.2 ? 1 : 0, ang, pequeno);
+    if (!choque) this.elemento(x, y, alvo.y ?? y + 26, Math.max(18, alvo.raio || 26) * k, t, cor(t), ang, false);
   }
+
+  // o impacto genérico: clarão branco, estrela em blocos, linhas de velocidade radiais, anéis de choque e cacos
+  _burst(x, y, gy, raio, t, n, ang, rep) {
+    const C = cor(t), r = Math.max(22, raio), P = this.pix, seed = rnd() * 1e4 | 0;
+    if (this.pix.length > 60) this.pix.splice(0, this.pix.length - 60);
+    if (rep) { P.push({ k: 'flash', x, y, r: r * .7, c: C, t: 0, d: .08 }); this._cacos(x, y, 3, ang, C, 1, .7); return; }
+    if (n === 0) {
+      P.push({ k: 'flash', x, y, r: r * 1.1, c: C, t: 0, d: .09 });
+      P.push(this._novaEstrela(x, y, r * 1.2, 7, ang, C, .17, seed));
+      this._linhas(x, y, ang, C, r * 1.3, r * 3.2, 7, .15);
+      this._cacos(x, y, 5, ang, C, 1, 1);
+    } else if (n === 1) {
+      P.push({ k: 'flash', x, y, r: r * 1.7, c: C, t: 0, d: .13 });
+      P.push(this._novaEstrela(x, y, r * 2.1, 9, ang, C, .27, seed));
+      this._linhas(x, y, ang, C, r * 1.9, r * 6, 14, .23);
+      P.push({ k: 'aro', x, y, r: r * 3, c: C, t: 0, d: .3, rot: ang, w: r * .22 });
+      this.chao.push({ k: 'anelPx', x, y: gy, r: r * 4.2, c: C, t: 0, d: .42, w: r * .24 });
+      this._cacos(x, y, 12, ang, C, 1.3, 1);
+    } else {
+      P.push({ k: 'flash', x, y, r: r * 2.5, c: C, t: 0, d: .17 });
+      const s2 = this._novaEstrela(x, y, r * 2.7, 8, ang + Math.PI / 8, C, .34, seed + 1); s2.dbl = true; P.push(s2);
+      P.push(this._novaEstrela(x, y, r * 3.2, 10, ang, C, .34, seed));
+      this._linhas(x, y, ang, C, r * 2.6, r * 10, 24, .32);
+      P.push({ k: 'aro', x, y, r: r * 4.2, c: C, t: 0, d: .34, rot: ang, w: r * .28 });
+      P.push({ k: 'aro', x, y, r: r * 2.6, c: C, t: -.05, d: .3, rot: ang + 1.57, w: r * .2 });
+      this.chao.push({ k: 'anelPx', x, y: gy, r: r * 6, c: C, t: 0, d: .5, w: r * .3 });
+      this.chao.push({ k: 'anelPx', x, y: gy, r: r * 3.4, c: C, t: -.08, d: .4, w: r * .2 });
+      this._cacos(x, y, 22, ang, C, 1.7, 1.2);
+    }
+  }
+  _novaEstrela(x, y, r, n, rot, c, d, seed) { const rr = []; let s = seed; for (let i = 0; i < n; i++) { s = (s * 9301 + 49297) % 233280; rr.push(.72 + .28 * (s / 233280)); } return { k: 'estrela', x, y, r, n, rot, c, t: 0, d, rr }; }
+  _linhas(x, y, ang, c, r0, r1, n, d) { const L = []; for (let i = 0; i < n; i++) L.push({ b: (i + rnd() * .7) / n * TAU, l: .55 + rnd() * .45, w: .03 + rnd() * .025 }); this.pix.push({ k: 'linhas', x, y, r0, r1, c, t: 0, d, L, ang }); }
+  _cacos(x, y, q, ang, C, esc, vel) {
+    for (let i = 0; i < q; i++) { const a = ang + (rnd() - .5) * 2.8 + (rnd() < .3 ? Math.PI : 0), v = (240 + rnd() * 460) * vel, s = rnd() < .25 ? 12 * Math.min(esc, 1.5) : rnd() < .6 ? 8 : 4;
+      this.ps.push({ k: 'chip', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 - 90, g: 900, t: 0, d: .3 + rnd() * .3, s: Math.round(s / 4) * 4 || 4, c: [C[0], C[1], '#FFFFFF'][i % 3] }); }
+  }
+  _pont(u) { return u < .68 || (u < .85 ? (this.t * 30 | 0) % 2 === 0 : (this.t * 30 | 0) % 3 === 0); }   // some por pontilhado, não por transparência
+  _pixDesenhar(c) {
+    const DK = '#1A1420';
+    for (const f of this.pix) { const u = f.t / f.d; if (u < 0 || u > 1) continue; const C = f.c;
+      if (f.k === 'flash') { if (!this._pont(u)) continue; const r = f.r * (1 - .35 * u); c.fillStyle = C[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(f.x, f.y, r * .72, 0, TAU); c.fill(); }
+      else if (f.k === 'estrela') { if (!this._pont(u)) continue; const s = u < .22 ? 1.2 * e3(u / .22) : 1.2 - .35 * (u - .22) / .78, R = f.r * s;
+        const poly = (rad, rot) => { c.beginPath(); for (let i = 0; i < f.n * 2; i++) { const b = rot + i / (f.n * 2) * TAU, q = i % 2 ? rad * .3 : rad * f.rr[i >> 1]; i ? c.lineTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q) : c.moveTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q); } c.closePath(); c.fill(); };
+        if (f.dbl) { c.fillStyle = DK; poly(R * 1.1, f.rot); c.fillStyle = C[2]; poly(R, f.rot); continue; }
+        c.fillStyle = DK; poly(R * 1.13, f.rot); c.fillStyle = C[2]; poly(R, f.rot); c.fillStyle = C[1]; poly(R * .82, f.rot + .05); c.fillStyle = '#FFFFFF'; poly(R * .5, f.rot + .12); }
+      else if (f.k === 'linhas') { if (!this._pont(u)) continue; const dr = f.r1 - f.r0;
+        for (let pass = 0; pass < 2; pass++) { c.fillStyle = pass ? '#FFFFFF' : C[1];
+          for (const l of f.L) { const out = f.r0 + dr * l.l * e3(Math.min(1, u * 1.7)), inn = f.r0 + (out - f.r0) * Math.max(0, (u - .15) / .85) * .85, w = l.w * (pass ? 1 : 1.9);
+            if (out - inn < 6) continue; const cb = Math.cos(l.b), sb = Math.sin(l.b);
+            c.beginPath(); c.moveTo(f.x + Math.cos(l.b - w) * inn, f.y + Math.sin(l.b - w) * inn); c.lineTo(f.x + cb * out, f.y + sb * out); c.lineTo(f.x + Math.cos(l.b + w) * inn, f.y + Math.sin(l.b + w) * inn); c.closePath(); c.fill(); } } }
+      else if (f.k === 'aro') { if (!this._pont(u)) continue; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u));
+        c.save(); c.translate(f.x, f.y); c.rotate(f.rot); c.lineJoin = 'round';
+        for (const [lw, col] of [[w + 8, DK], [w, C[1]], [Math.max(4, w * .35), '#FFFFFF']]) { if (lw === Math.max(4, w * .35) && u > .6) continue; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(0, 0, r * .5, r, 0, 0, TAU); c.stroke(); }
+        c.restore(); } }
+    for (const p of this.ps) { if (p.k !== 'chip') continue; const u = p.t / p.d; if (!this._pont(u)) continue; const s = p.s * (u > .6 ? 1 - (u - .6) * 1.2 : 1);
+      c.fillStyle = DK; c.fillRect(p.x - s / 2 - 3, p.y - s / 2 - 3, s + 6, s + 6); c.fillStyle = p.c; c.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+  }
+  _anelChao(c, f) { const u = f.t / f.d; if (u < 0 || u > 1 || !this._pont(u)) return; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u)); c.lineJoin = 'round';
+    for (const [lw, col] of [[w + 8, '#1A1420'], [w, f.c[1]], [Math.max(4, w * .35), '#FFFFFF']]) { if (lw === Math.max(4, w * .35) && u > .55) continue; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(f.x, f.y, r, r * .42, 0, 0, TAU); c.stroke(); } }
 
   elemento(x, y, gy, R, t, C, ang, choque, contato = false) {
     const P = this.ps, TR = this.TR;
@@ -97,7 +144,8 @@ export class Anime {
     } else if (t === 'GRASS' || t === 'BUG') {
       for (let i = 0; i < 12; i++) { const a = rnd() * TAU, v = 120 + rnd() * 240; P.push({ k: 'folha', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - 60, g: 200, t: 0, d: 1 + rnd() * .5, s: 4 + rnd() * 3, rot: rnd() * 6, vr: (rnd() - .5) * 12, c: C[1] }); }
     } else {
-      // energias (psíquico, fantasma, dragão, fada, veneno, sombrio, normal, voador, lutador): bolhas de energia e um segundo anel
+      // energias (psíquico, fantasma, dragão, fada, veneno, sombrio, voador, lutador): bolhas de energia; normal fica só com o impacto genérico
+      if (t === 'NORMAL') return;
       if (!contato) this.fx.push({ k: 'anelAr', x, y, r: R * 3.2, c: C, t: -.06, d: .36, rot: ang + 1.2 });
       for (let i = 0; i < (contato ? 4 : 12); i++) { const a = rnd() * TAU, v = 80 + rnd() * 200; P.push({ k: 'orbe', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, g: -40, t: 0, d: .5 + rnd() * .4, s: 3 + rnd() * 5, c: C }); }
     }
@@ -106,7 +154,7 @@ export class Anime {
   // ---------- por quadro ----------
   update(dt, L, dtl = dt) {   // dt: relógio dos efeitos (anda no hitstop); dtl: relógio da luta (rastro e feixes)
     this.t += dt; this._L = L || this._L; if (!dt) return;
-    for (const lst of [this.fx, this.chao]) for (let i = lst.length - 1; i >= 0; i--) { const f = lst[i]; f.t += dt; if (f.t >= f.d) lst.splice(i, 1); }
+    for (const lst of [this.fx, this.chao, this.pix]) for (let i = lst.length - 1; i >= 0; i--) { const f = lst[i]; f.t += dt; if (f.t >= f.d) lst.splice(i, 1); }
     for (let i = this.ps.length - 1; i >= 0; i--) { const p = this.ps[i]; p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.vr) p.rot += p.vr * dt;
       if (p.k === 'brasa' || p.k === 'orbe') { p.vx *= Math.exp(-dt * 2); p.vy *= Math.exp(-dt * 1.2); }
       if (p.k === 'folha') { p.vx *= Math.exp(-dt * 2.5); p.vy = Math.min(p.vy, 90); p.x += Math.sin(this.t * 6 + i) * 30 * dt; }
@@ -137,6 +185,7 @@ export class Anime {
     const c = Pix.abrir(c0);
     c.save();
     for (const f of this.chao) { const u = f.t / f.d;
+      if (f.k === 'anelPx') { c.globalCompositeOperation = 'source-over'; this._anelChao(c, f); continue; }
       if (f.k === 'fuligem') { const a = .32 * (1 - Math.max(0, u - .6) / .4); this._mancha(c, f.x, f.y, f.r, `rgba(20,10,6,${a})`); continue; }
       if (f.k === 'molhado') { const a = .3 * (1 - Math.max(0, u - .5) / .5); this._mancha(c, f.x, f.y, f.r, `rgba(30,40,70,${a})`); continue; }
       if (f.k === 'geada') { const a = .4 * (1 - Math.max(0, u - .5) / .5); this._mancha(c, f.x, f.y, f.r, `rgba(220,245,255,${a})`); continue; }
@@ -162,7 +211,7 @@ export class Anime {
 
   // camada da frente: tudo que fica no ar
   desenhar(c0) {
-    if (!this.fx.length && !this.ps.length && !this.rastros.size && !(this._L && this._L.f.some(f => f.feixe))) return;
+    if (!this.fx.length && !this.pix.length && !this.ps.length && !this.rastros.size && !(this._L && this._L.f.some(f => f.feixe))) return;
     const c = Pix.abrir(c0);
     c.save();
     // feixes: forma sólida com contorno, corpo e miolo (jatos.js) — substitui a corrente de bolas e o monte de chamas soltas
@@ -199,7 +248,7 @@ export class Anime {
         c.globalCompositeOperation = 'lighter'; }
     }
     // partículas
-    for (const p of this.ps) { const u = p.t / p.d, a = 1 - u;
+    for (const p of this.ps) { if (p.k === 'chip') continue; const u = p.t / p.d, a = 1 - u;
       if (p.k === 'risco') { const l = .035; c.strokeStyle = p.c.startsWith('#') ? rgba(p.c, a) : p.c; c.lineWidth = p.w; c.beginPath(); c.moveTo(p.x - p.vx * l, p.y - p.vy * l); c.lineTo(p.x, p.y); c.stroke(); }
       else if (p.k === 'brasa') { const fl = .7 + .3 * Math.sin(this.t * 40 + p.x), h = u < .4 ? '#FFE27A' : u < .7 ? '#FF7A1A' : '#C8260A'; c.fillStyle = rgba(h, a * fl); c.beginPath(); c.arc(p.x, p.y, p.s * (1 - u * .5), 0, TAU); c.fill(); }
       else if (p.k === 'chama') { const s = p.s0 + (p.s1 - p.s0) * u, a2 = u < .85 ? 1 : 1 - (u - .85) / .15; c.globalCompositeOperation = 'source-over'; c.globalAlpha = a2;   // bola de fogo em pixel art: borda, corpo, miolo
@@ -216,6 +265,7 @@ export class Anime {
           c.strokeStyle = `rgba(40,24,12,${al})`; c.lineWidth = 1.5; c.stroke(); c.restore(); }
         else if (p.k === 'folha') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = rgba(p.c, a); c.beginPath(); c.ellipse(0, 0, p.s, p.s * .45, 0, 0, TAU); c.fill(); c.restore(); }
         c.globalCompositeOperation = 'lighter'; } }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; this._pixDesenhar(c);
     c.restore(); Pix.fechar(c0, c);
   }
   _cadeia(c, f, G) {

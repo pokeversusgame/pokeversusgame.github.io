@@ -11,8 +11,8 @@ export const K = 1.5, PASSO = 1/60, TEMPO_LUTA = 120;
 export const TEMPO_FORMATO = {1:120, 3:240, 6:420};
 const EV_FORMATO = {1:[28,34,2], 3:[40,50,3], 6:[50,60,3]};   // [primeiro, intervalo, pedras por lado]
 const ERUPCAO_FORMATO = {1:[35,35,2], 3:[45,45,3], 6:[50,55,3]}; // Caldeira (§11.3)
-// Troca (mod/87): 1 troca a cada 30 s por treinador; o jogador tem 6 s para escolher; o novo entra pelo ponto de entrada.
-export const TROCA_CD = 30, TROCA_ESCOLHA = 6;
+// Troca (mod/87): 1 troca a cada 10 s por treinador (v148; antes 30); o jogador tem 6 s para escolher; o novo entra pelo ponto de entrada.
+export const TROCA_CD = 10, TROCA_ESCOLHA = 6;
 export const RITMO = 1.6, VEL_PROJ = 1.4, REC_ARENA = 1.2, INTERVALO_GOLPE = .9, DANO_OBSTACULO = 1.8;   // v119 (pedido dele): golpes menos seguidos (recarga +20%, 0,9 s entre um golpe e outro) e obstáculos quebram mais rápido // pedido 10/12: luta mais rápida e dinâmica
 export const VIDA_ARENA = 3;
 // Botão de mobilidade (igual à Arena do mod, A:83): a maioria PULA (passa pedra baixa, sobe no platô);
@@ -84,8 +84,8 @@ export function golpe(nome){
     feixe:fx?fx[2]*32*1.3:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
   if(g.forma==='feixe'){g.dur=fx[0];g.larg=fx[1]*2*K}
   // aviso da IA (telegrafia)
-  g.aviso=g.forma==='si'?.25*1.35:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0))*1.35;
-  if(d.prio)g.aviso=.12*1.35+.2;
+  g.aviso=g.forma==='si'?.25:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0));   // v148: sem o fator 1.35
+  if(d.prio)g.aviso=.12+.2;
   return g;
 }
 
@@ -187,8 +187,8 @@ export class Luta{
     const ca=Math.cos(ang),sa=Math.sin(ang);
     switch(g.forma){
       case 'si': f.trava=.2;this.pend.push({t:.25,fn:()=>this.aplicarEu(f,g)});break;
-      case 'proj': f.trava=.2;this.pend.push({t:.08,fn:()=>{const v=369.9*K*VEL_PROJ*(g.prio?1.8:1),r=2*(4+2*Math.max(1,g.pw/55))*K;
-        this.proj.push({id:this.idSeq++,dono:f,g,tipo:g.t,x:f.x+ca*(f.raio+6),y:f.y-f.raio*.6+sa*(f.raio+6),vx:ca*v,vy:sa*v,r,dist:0,max:g.alc,alt:f.alt});this.emit({tipo:'proj',p:this.proj[this.proj.length-1]})}});break;
+      case 'proj': f.trava=.2;this.pend.push({t:.08,fn:()=>{const v=369.9*K*VEL_PROJ*1.15*(g.prio?1.8:1),r=2*(4+2*Math.max(1,g.pw/55))*K*(g.cat==='S'?1:1.9);
+        this.proj.push({id:this.idSeq++,dono:f,g,tipo:g.t,x:f.x+ca*(f.raio+6),y:f.y-f.raio*.6+sa*(f.raio+6),vx:ca*v,vy:sa*v,r,hom:g.prio?.15:2,dist:0,max:g.alc,alt:f.alt});this.emit({tipo:'proj',p:this.proj[this.proj.length-1]})}});break;
       case 'raio': f.trava=.2;this.pend.push({t:.1,fn:()=>{const d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);
         const ok=d<=g.alc+alvo.raio&&Math.abs(angDif(a,ang))<.55&&!this.bloqueio(f.x,f.y,alvo.x,alvo.y);
         const fimx=ok?alvo.x:f.x+ca*g.alc,fimy=ok?alvo.y:f.y+sa*g.alc;this.emit({tipo:'raio',f,g,x0:f.x,y0:f.y-f.raio*.6,x1:fimx,y1:fimy-(ok?alvo.z:0)-alvo.raio*.5});this.chao(g,fimx,fimy,f,36);
@@ -218,7 +218,7 @@ export class Luta{
           if(d2<=g.alc+alvo.raio&&Math.abs(angDif(a2,ang))<=.6&&!alvo.alto&&!this.bloqueio(f.x,f.y,alvo.x,alvo.y))this.acertar(f,alvo,g,1)}})}break;
     }}
   // pilar de pedra que nasce do chão: acerta e joga para o alto quem está em cima; fica como pedra alta por 6 s e depois desmorona
-  pilar(f,g,x,y,cast){if(!f.vivo)return;const Lm=this.mapa.limite,alvo=this.outro(f),R=26*K;
+  pilar(f,g,x,y,cast){if(!f.vivo)return;const Lm=this.mapa.limite,alvo=this.outro(f),R=33*K;   // v148: pilar maior
     if(x<Lm.x0+R||x>Lm.x1-R||y<Lm.y0+R||y>Lm.y1-8)return;
     this.emit({tipo:'pilar',x,y,r:R,t:g.t});
     if(alvo.vivo&&alvo.ultPilar!==cast&&hyp(alvo.x-x,(alvo.y-y)*1.2)<R+alvo.raio*.55&&alvo.z<=24){alvo.ultPilar=cast;const h0=alvo.hp;this.acertar(f,alvo,g,1);
@@ -377,10 +377,10 @@ export class Luta{
       if(R.voa){kv=Math.max(kv,440*K);alvo.caido=Math.max(alvo.caido,.8);alvo.feixe=null;alvo.dash=null}else alvo.caido=Math.max(alvo.caido,.35)}
     alvo.kx=Math.cos(a)*kv;alvo.ky=Math.sin(a)*kv;
     alvo.trava=Math.max(alvo.trava,.12+.1*forca);
-    if(alvo.ia)alvo.iframes=g.forma==='feixe'?.05:.08;else if(g.forma==='feixe')alvo.iframes=.05;else{alvo.iframes=forte?.9:.18;if(forte)alvo.caido=.42}
+    if(alvo.ia)alvo.iframes=g.forma==='feixe'?.05:.08;else if(g.forma==='feixe')alvo.iframes=.05;else{alvo.iframes=forte?.5:.1;if(forte)alvo.caido=.42}
     if(alvo.ia&&forte&&alvo.preparo&&this.rnd()<.5){alvo.preparo=null;this.emit({tipo:'interrompe',f:alvo})}
     if(alvo.cond==='slp'){alvo.cond=null;alvo.acordadoImune=5}
-    this.hitstop=Math.max(this.hitstop,clamp(.02+.3*r,.02,.11));
+    this.hitstop=Math.max(this.hitstop,g&&g.forma==='feixe'?.04:crit||ef>1?.14:forte?.1:.06);   // v148: golpe pesa (comum .06, forte .1, crítico/super .14)
     alvo.poseT=0;alvo.poseFixa=0;   /* v134: quem apanha larga a pose do próprio golpe */
     // combo: acertos seguidos do mesmo lutador no mesmo alvo, cada um até 2 s após o anterior; levar golpe zera o combo de quem levou
     alvo.cmb=null;let cb=f.cmb;if(cb&&cb.alvo===alvo&&this.t-cb.t<=JANELA_COMBO)cb.n++;else cb=f.cmb={alvo,n:1,t:0};cb.t=this.t;
@@ -534,9 +534,9 @@ export class Luta{
   nativo(f,fl){return fl==='lava'?f.tipos.includes('FIRE'):f.tipos.includes('WATER')}
   esquivar(f,mx,my){if(f.preso||f.prendendo||f.salto||f.cava||f.esqCargas<1||f.esqGap>0||f.noAr||f.caido>0||!f.vivo||f.cond==='slp'||f.cond==='frz')return false;
     if(!mx&&!my){const o=this.outro(f),a=Math.atan2(f.y-o.y,f.x-o.x);mx=Math.cos(a);my=Math.sin(a)}
-    const n=hyp(mx,my)||1;const perfeita=this.proj.some(p=>p.dono!==f&&hyp(p.x-f.x,p.y-f.y)<=92*K);
-    if(!perfeita){f.esqCargas--;if(f.esqRec<=0)f.esqRec=2.5}f.esqGap=.22;f.esqAte=this.t+.3;
-    f.esqT=.2;const dist=76*K*1.3,v0=dist*2.4/.2;f.esqVx=mx/n*v0;f.esqVy=my/n*v0;f.iframes=Math.max(f.iframes,.3);
+    const n=hyp(mx,my)||1;const perfeita=this.proj.some(p=>p.dono!==f&&hyp(p.x-f.x,p.y-f.y)<=92*K);   // só visual; v148: a carga só volta se o projétil realmente passou (ver projeteis), no máx. 1x a cada 2 s
+    f.esqCargas--;if(f.esqRec<=0)f.esqRec=3.5;f.esqGap=.35;f.esqAte=this.t+.2;
+    f.esqT=.2;const dist=76*K*1.3,v0=dist*2.4/.2;f.esqVx=mx/n*v0;f.esqVy=my/n*v0;f.iframes=Math.max(f.iframes,.2);
     f.trava=0;f.preparo=null;f.furia=null;f.pose='Hop';f.poseT=0;f.poseFixa=.34;this.emit({tipo:'esquiva',f,perfeita});return true}
   pular(f){if(f.mergulho>0||f.toca>0||f.fase>0||f.preso||f.prendendo||f.salto||f.cava||f.puloCd>0||f.noAr||(f.afundo>.16&&!this.nativo(f,f.fluido||'lava'))||!f.vivo||f.caido>0||f.trava>0||f.feixe||f.dash||f.esqT>0||f.cond==='slp'||f.cond==='frz')return false;
     if(this.podeCavar(f)){f.toca=TOCA_DUR;f.sub=true;f.tocaR=0;f.iframes=Math.max(f.iframes,TOCA_DUR);f.puloCd=TOCA_DUR+TOCA_CD;f.puloTot=f.puloCd;f.vx*=.5;f.vy*=.5;this.emit({tipo:'entraToca',f,x:f.x,y:f.y});return true}   // v94: tipo Terra cava em arena de terra
@@ -586,7 +586,7 @@ export class Luta{
     {const R=this.regra(f),rc=R&&R.recarga?R.recarga(this,f):1;for(let i=0;i<4;i++)f.cd[i]=Math.max(0,f.cd[i]-dt*rc)}
     if(f.fase>0){f.fase-=dt;f.iframes=Math.max(f.iframes,.1);if(f.fase<=0||!f.vivo){f.fase=0;f.iframes=Math.min(f.iframes,.1);this.emit({tipo:'faseSai',f,x:f.x,y:f.y})}}
     if(f.choque>0)f.choque-=dt;f.intervalo-=dt;f.iframes-=dt;f.trava-=dt;f.caido-=dt;if(!f.noAr)f.puloCd-=dt;f.esqGap-=dt;f.acordadoImune-=dt;f.poseFixa-=dt;
-    if(f.esqCargas<2){f.esqRec-=dt;if(f.esqRec<=0){f.esqCargas++;f.esqRec=f.esqCargas<2?2.5:0}}
+    if(f.esqCargas<2){f.esqRec-=dt;if(f.esqRec<=0){f.esqCargas++;f.esqRec=f.esqCargas<2?3.5:0}}
     if(f.item&&f.vivo){if(f.item==='leftovers'&&f.hp<f.st.hp){f.restoT+=dt;if(f.restoT>=1){f.restoT-=1;f.hp=Math.min(f.st.hp,f.hp+Math.max(1,Math.round(f.st.hp*.004)))}}
       if(f.item==='sitrus'&&!f.itemGasto&&f.hp<f.st.hp/2){f.itemGasto=true;f.hp=Math.min(f.st.hp,f.hp+Math.round(f.st.hp*.25));this.emit({tipo:'item',f,nome:ITEM_NOME.sitrus})}}
     if(f.conf>0)f.conf-=dt;for(const b of f.buffs)b.t-=dt;f.buffs=f.buffs.filter(b=>b.t>0&&!gasto(b));
@@ -656,8 +656,9 @@ export class Luta{
     let morre=p.dist>=p.max;const pd=this.bloqueio(ox,oy+(p.lift||0),p.x,p.y+(p.lift||0));
     if(pd){this.danoPedra(pd,p.g.pw*.6);morre=true;this.emit({tipo:'estoura',x:p.x,y:p.y,g:p.g})}
     const o=this.outro(p.dono);
+    if(p.hom&&o.vivo&&p.dist<p.max*.5){const sp=hyp(p.vx,p.vy),ta=Math.atan2((o.y-o.z-o.raio*.6)-p.y,o.x-p.x),d=angDif(ta,Math.atan2(p.vy,p.vx)),m=Math.min(Math.abs(d),p.hom*dt)*Math.sign(d),a=Math.atan2(p.vy,p.vx)+m;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp}   // v148: correção leve de rumo na 1a metade do voo (determinística)
     {const alvoZ=o.alto?o.z:0,lf=p.lift||0;if(alvoZ||lf){const dh=hyp(o.x-p.x,(o.y-o.raio*.6)-(p.y+lf)),nv=lf+(alvoZ-lf)*Math.min(1,hyp(p.vx,p.vy)*dt/Math.max(dh,1));p.y-=nv-lf;p.lift=nv}}   // v92: tiro sobe até quem voa (chega lá na mesma hora em que alcança)
-    if(!morre&&o.vivo&&hyp(o.x-p.x,(o.y-o.z-o.raio*.6)-p.y)<(o.raio+p.r)*HB.raioTiro(this,p.dono,o)){if(o.iframes>0){if(this.t<(o.esqAte||0))this.emit({tipo:'desviou',f:o})}else{this._pid=p.id;this.acertar(p.dono,o,p.g,1);this._pid=null;morre=true}}
+    if(!morre&&o.vivo&&hyp(o.x-p.x,(o.y-o.z-o.raio*.6)-p.y)<(o.raio+p.r)*HB.raioTiro(this,p.dono,o)){if(o.iframes>0){if(this.t<(o.esqAte||0)){this.emit({tipo:'desviou',f:o});if(this.t>=(o.esqPerfT||0)){o.esqPerfT=this.t+2;if(o.esqCargas<2){o.esqCargas++;if(o.esqCargas>=2)o.esqRec=0}}}}else{this._pid=p.id;this.acertar(p.dono,o,p.g,1);this._pid=null;morre=true}}
     // choque entre projéteis: parelhos se anulam; o mais forte segue, enfraquecido
     for(let j=i-1;j>=0&&!morre;j--){const q=this.proj[j];if(q.morto||q.dono===p.dono||hyp(q.x-p.x,q.y-p.y)>=(q.r+p.r)*1.25)continue;
       const a=this.forca(p.g,p.dono,q.g)*(p.fr||1),b=this.forca(q.g,q.dono,p.g)*(q.fr||1),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;

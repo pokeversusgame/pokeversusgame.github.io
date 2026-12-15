@@ -2,13 +2,14 @@
 import {ESPECIES,COR_TIPO,MEGAS,efetividade} from './dados.js';
 import {PEDREIRA,ARENAS,altura,emLava,emAgua} from './mapa.js';
 import {Terreno} from './terreno.js';
-import {Luta,PASSO,TEMPO_LUTA,TEMPO_FORMATO,TROCA_ESCOLHA} from './motor.js';
+import {Luta,PASSO,TEMPO_LUTA,TEMPO_FORMATO,TROCA_ESCOLHA,golpe as golpeDe} from './motor.js';
 import * as SPRm from './sprites.js';
 import {carregarSprite,anim,desenhar,duracao} from './sprites.js';
 import * as FX from './fx.js';
 import {carregarAnims,AnimGolpes} from './animgolpes.js';
 import {Efeitos} from './efeitos.js';
 import {Anime} from './anime.js';
+import * as PX from './pxreg.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
 const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
@@ -86,7 +87,7 @@ function opL(f,o,extra){return{u:pontoL(f),t:pontoL(o),...extra,
   deslocar:(lado,ox,oy)=>{const q=lado==='u'?f:o;q._ax=ox;q._ay=oy}}}
 function feixeDe(f){let ult=null;return()=>{const b=f.feixe;if(!b||!f.vivo)return ult?{...ult,ativo:false}:{x0:f.x,y0:f.y,x1:f.x,y1:f.y,ativo:false};
   const ca=Math.cos(b.ang),sa=Math.sin(b.ang);ult={x0:f.x+ca*f.raio*.6,y0:f.y-f.raio*.7-f.z+sa*f.raio*.6,x1:f.x+ca*b.len,y1:f.y-f.raio*.5-f.z+sa*b.len,ativo:true};return ult}}
-function animGolpe(e){const f=e.f,g=e.g,o=L.outro(f);let r=null;if(!autoral(g.nome)){AG.soSom(g.nome);return null}
+function animGolpe(e){const f=e.f,g=e.g,o=L.outro(f);let r=null;if(PX.cobre(g)){AG.soSom(g.nome);return null}if(!autoral(g.nome)){AG.soSom(g.nome);return null}
   try{if(g.forma==='feixe'){AG.soSom(g.nome);r=null}   // v91: feixe é desenhado só pelo jatos.js (via AN)
 
     else if(g.forma==='si'){r=AG.tocar(g.nome,opL(f,f));if(r)f._animSi=L.t}
@@ -198,7 +199,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
     on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   tcNovo();montarHud();tela('luta');if(!on)introTreinadores();setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150);   // v119: o grito sai quando cada um acende
-  AG.limpar();EF.limpar();AN.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
+  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
 }
 // v132: apresentação dos treinadores na entrada (o seu com o seu Pokémon, o rival quando o dele entra), sem tapar o meio da arena
@@ -239,6 +240,7 @@ function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransfo
   for(let l=0;l<2;l++){const T0=L.trn[l],st=TC[l];if(!T0||!st)continue;st.t+=dt;
     if(L.fim&&!st.fim){st.fim=1;const v=L.fim.venc;if(v===l){st.a='vence';st.t=0;st.b={txt:l===0?'WE WON!':'TOO EASY!',t:0}}else if(v===1-l){st.a='perde';st.t=0;st.b={txt:'NO WAY...',t:0}}}
     if(st.d&&st.t>st.d&&st.a!=='vence'&&st.a!=='perde'){st.a='parado';st.t=0;st.d=0}
+    {const quer=st.a==='joga'||!!L.fim||L.t<2.4;st.vis=Math.max(0,Math.min(1,(st.vis??1)+(quer?dt/.2:-dt/.45)));if(st.vis<=0){st.b=null;continue}}   // v148 (pedido dele): durante a luta o treinador some; aparece no arremesso da bola (entrada e troca) e no fim
     const S=trSlot(l),u=st.t,costas=l===0&&temCostas(T0.id);let gira=false,q=0,dx=0,dy=Math.round(Math.sin(L.t*2.1+l*1.7)*1.5),al=1;
     if(st.a==='joga'){q=u<.1?0:u<.2?1:u<.32?2:u<.55?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*8)}}
     else if(st.a==='aponta'){q=u<.08?2:3;if(!costas)dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*6)}
@@ -255,7 +257,7 @@ function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransfo
     const x=Math.round(S.x-w/2+dx),y=Math.round(S.y-h+dy);
     // fica transparente quando um Pokémon passa por trás dele
     const z=CAM.zE||1;for(const f of L.f){if(!f||f.fora)continue;const fx=f.x*z+CAM.tx,fy=(f.y-(f.z||0))*z+CAM.ty;if(fx>x-30&&fx<x+w+30&&fy>y-20&&fy<S.y+60){al=Math.min(al,.3);break}}
-    c.globalAlpha=.35*al;c.fillStyle='#000';c.beginPath();c.ellipse(S.x,S.y,w*.36,7*S.s,0,0,7);c.fill();
+    al*=st.vis??1;c.globalAlpha=.35*al;c.fillStyle='#000';c.beginPath();c.ellipse(S.x,S.y,w*.36,7*S.s,0,0,7);c.fill();
     c.globalAlpha=al;if(gira){c.save();c.translate(x+w/2,0);c.scale(-1,1);c.translate(-(x+w/2),0)}if(costas)c.drawImage(img,q*TR_CW,0,TR_CW,TR_CH,x,y,w,h);else c.drawImage(img,x,y,w,h);if(gira)c.restore();
     // nome embaixo dos pés (só o rival: o seu fica colado no painel)
     if(l===1){c.globalAlpha=.85*al;c.font=`800 italic ${Math.round(15*S.s+3)}px ${FONTE}`;c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#0B0E14';
@@ -286,8 +288,10 @@ function entradas(){let mx=0,my=0;const t=teclas;
   if(!mx&&!my){mx=joy.x;my=joy.y}   // direcional de toque (celular)
   const e={mx,my,golpe:toques.golpe,esquiva:toques.esquiva,pulo:toques.pulo,troca:toques.troca,escolha:toques.escolha,cursor:toques.cursor,cancela:toques.cancela,para:toques.para,especial:toques.especial};toques={golpe:null,esquiva:false,pulo:false};return e}
 
-function quadro(agora){if(!rodando)return;requestAnimationFrame(quadro);ajustar();
-  let dt=Math.min(.1,(agora-tAnt)/1000);tAnt=agora;if(pausado&&!L.rede){desenharTudo(0);return}
+function quadro(agora){if(!rodando)return;requestAnimationFrame(quadro);quadroCorpo(agora)}
+function quadroCorpo(agora){ajustar();
+  let dt=Math.min(.1,(agora-tAnt)/1000)*(window.__lento??1);tAnt=agora;   /* v148: window.__lento (teste) — 0 congela tudo, .25 câmera lenta */
+  if(pausado&&!L.rede){desenharTudo(0);return}
   if(L.rede&&L.rede.vigiar())return;
   if(L.rede&&L.rede.espera){const a=$('aviso');a.style.opacity=1;a.style.color='#fff';a.textContent='WAITING FOR OPPONENT';camera(dt);desenharTudo(dt);return}
   if(vis.inicio>0){vis.inicio-=dt;contagem();camera(dt);desenharTudo(dt);return}
@@ -307,31 +311,31 @@ function fightTexto(dt){const b=vis.fight;if(!b||b===-1)return;const ag=performa
   if(t<.2){c.globalCompositeOperation='lighter';c.globalAlpha=(1-t/.2)*.75;c.fillStyle='#fff';c.fillText('FIGHT!',0,0)}c.restore()}
 
 // ---------- eventos do motor -> efeitos ----------
-function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console.warn('TC',err)}try{EF.evento(e,L)}catch(err){console.warn('EF',err)}try{AN.evento(e,L)}catch(err){console.warn('AN',err)}switch(e.tipo){
-  case 'acerto':{const forte=e.forte||e.dano>=e.alvo.st.hp*.12;
-    if(!e.g||!autoral(e.g.nome)){}
+function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console.warn('TC',err)}try{const gx=e.g||(e.p&&e.p.g);if(!(gx&&PX.cobre(gx)))EF.evento(e,L)}catch(err){console.warn('EF',err)}PX.evento(e,L);try{AN.evento(e,L)}catch(err){console.warn('AN',err)}switch(e.tipo){
+  case 'acerto':{const forte=e.forte||e.dano>=e.alvo.st.hp*.12,niv=(e.crit||e.pesado||e.alvo.hp<=0)?2:e.ef>1?(e.dano>=e.alvo.st.hp*.06?2:1):forte?1:0;   // v148: nível do impacto (o mesmo do anime.js)
+    if(!e.g||!autoral(e.g.nome)||PX.cobre(e.g)){}
     else if(e.pid!=null&&e.f&&!semAnim.has(e.pid))AG.impacto(e.g.nome,opL(e.f,e.alvo,{id:e.pid}));
     // 13/12: golpe de contato não toca mais o desenho inteiro em cima do alvo (estrela grande); o golpe aparece no próprio sprite e no empurrão
     {const pes=!!e.pesado||(e.pesado==null&&e.dano>=e.alvo.st.hp*.15),cr=!!e.crit,se=e.ef>1;   // tamanho do número: normal < golpe forte < super eficaz < pesado < crítico
-     const tam=cr?66:pes?58:se?46:forte?40:34,cor=cr?'#FFB02E':e.alvo.lado===0?'#FF6A8A':'#C8FF2E';
+     const tam=cr?80:niv===2?72:niv===1?52:34,cor=cr?'#FFB02E':e.alvo.lado===0?'#FF6A8A':'#C8FF2E';
      for(const o of vis.nums)if(!o.peq&&typeof o.txt==='number'&&Math.abs(o.x-e.x)<110&&Math.abs(o.y-(e.y-30))<90&&o.t<(o.d||.8)*.7)o.t=(o.d||.8)*.7;   // número anterior no mesmo ponto já some: nunca um por cima do outro
      vis.nums.push({x:e.x+(Math.random()-.5)*30,y:e.y-30,t:0,txt:e.dano,cor,tam,d:cr||pes?.8:.6,brilho:cr||pes,treme:cr,
        tag:e.ef>0&&e.ef!==1?{txt:'x'+(+e.ef.toFixed(2)),cor:e.ef>1?'#FFC83D':'#8A94A6'}:null});
-     if(pes||cr)camPunch(cr&&pes?.14:.1,.09);else if(forte)camPunch(.05,.06);
+     if(niv===2)camPunch(cr&&pes?.2:.15,.12);else if(niv===1)camPunch(.08,.08);
      }
     const chEf=e.g?e.g.nome:'',repete=!e.evento&&e.alvo._efG===chEf&&L.t-e.alvo._efT<.7;if(!e.evento){e.alvo._efT=L.t;e.alvo._efG=chEf}   // feixe acerta várias vezes: o aviso de efetividade sai uma vez só
     if(repete){}else if(e.ef>1)vis.nums.push({x:e.x,y:e.y-70,t:0,txt:'SUPER EFFECTIVE',cor:'#FFC83D',peq:1});else if(e.ef<1&&e.ef>0)vis.nums.push({x:e.x,y:e.y-70,t:0,txt:'NOT VERY EFFECTIVE',cor:'#8A94A6',peq:1});
     if(e.crit)vis.nums.push({x:e.x,y:e.y-96,t:0,txt:'CRITICAL',cor:'#FF8A6E',peq:1});
-    if(!e.evento&&e.alvo){const k=e.crit||e.pesado?3:forte?2:1,fa=e.f||null,a=fa?Math.atan2(e.alvo.y-fa.y,e.alvo.x-fa.x):(e.alvo.lado===0?Math.PI:0);   /* v134 */
+    if(!e.evento&&e.alvo){const k=niv+1,fa=e.f||null,a=fa?Math.atan2(e.alvo.y-fa.y,e.alvo.x-fa.x):(e.alvo.lado===0?Math.PI:0);   /* v134 */
       if(!repete||!e.alvo._imp)e.alvo._imp={t:0,d:.14+.06*k,a,k};
       if(fa&&e.g&&(e.g.forma==='melee'||e.g.forma==='furia')){const gap=Math.hypot(e.alvo.x-fa.x,e.alvo.y-fa.y)-fa.raio-e.alvo.raio-6;if(gap>4)fa._lunge={dx:Math.cos(a)*gap,dy:Math.sin(a)*gap,t:0,d:.2}}}
-    vis.tremor=Math.max(vis.tremor,forte?.25:.1);
+    vis.tremor=Math.max(vis.tremor,[.1,.3,.55][niv]);
     if(e.f&&!e.evento){let n=e.combo;if(n==null){const cb=e.f._combo||(e.f._combo={n:0,t:-9,a:null});cb.n=(cb.a===e.alvo&&L.t-cb.t<2)?cb.n+1:1;cb.t=L.t;cb.a=e.alvo;n=cb.n}   // combo do motor; sem ele, calcula aqui
       vis.combo[e.f.lado]=n>=2?{n,t:0,f:e.f,alvo:e.alvo}:null;vis.combo[e.alvo.lado]=null}   // levar golpe quebra o combo de quem levou
     if(e.g&&e.g.pw>=60)marcaChao(e.alvo.x,e.alvo.y,e.g);break}
   case 'comboChk':break;
   case 'imune':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:'NO EFFECT',cor:'#8A94A6',peq:1});break;
-  case 'esquiva':if(e.perfeita)vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:'PERFECT DODGE',cor:'#19D3FF',peq:1});break;
+  case 'esquiva':break;   /* v148: o PERFECT DODGE sai no 'desviou' (a esquiva só conta se evitou um golpe de verdade) */
   case 'pesado':if(!e.f._pz||L.t-e.f._pz>1){e.f._pz=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:'TOO HEAVY TO JUMP',cor:'#D0D0D0',peq:1})}break;
   case 'mega':{const f=e.f;f._mega={t:0,d:1.05,trocou:false};vis.fx.push({k:'mega',f,t:0,d:1.05});vis.nums.push({x:f.x,y:f.y-f.raio*2.4,t:0,txt:'MEGA EVOLUTION',cor:'#FFD23F'});vis.tremor=Math.max(vis.tremor,.22);som('anim/se/PRSFX- Cosmic Power.wav',.45);break}
   case 'energiaCheia':{if(e.lado!==0)break;const d=L.times[0].find(f=>f.espOk);if(d)vis.nums.push({x:L.f[0].x,y:L.f[0].y-L.f[0].raio*2.4,t:0,txt:'MEGA READY',cor:'#FFD23F',peq:1});break}
@@ -367,12 +371,12 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'rastro':{const U=vis.ultRastro||(vis.ultRastro={}),q=U[e.f.lado];if(q)TR.sulco(q.x,q.y,e.x,e.y,e.f.raio*.42);U[e.f.lado]={x:e.x,y:e.y};if(Math.random()<.5)TR.lascas(e.x,e.y,1,.45);if(Math.random()<.35)TR.poeira(e.x,e.y,26,1,.9);break}
   case 'entraToca':TR.buraco(e.x,e.y+2,e.f.raio*.9);TR.lascas(e.x,e.y,6,1,8);TR.poeira(e.x,e.y,50,8,1.3);som('anim/se/PRSFX- Dig2.wav',.4);break;   // v94: tipo Terra entra no chão
   case 'cavaSai':if(e.agua){vis.tremor=.5;e.f._saiT=L.t;respingo(e.x,e.y,e.f.raio,2.2);som('anim/se/PRSFX- Dive3.wav',.55);break}vis.tremor=e.toca?.3:.7;e.f._saiT=L.t;{const U=vis.ultRastro;if(U&&U[e.f.lado])TR.sulco(U[e.f.lado].x,U[e.f.lado].y,e.x,e.y,e.f.raio*.42);if(U)delete U[e.f.lado]}TR.buraco(e.x,e.y+2,e.f.raio*1.05);TR.racha(e.x,e.y+2,e.f.raio*2.8);TR.placas(e.x,e.y+2,e.f.raio*2.1,8,1.35);TR.lascas(e.x,e.y,12,1.3,10);TR.poeira(e.x,e.y,90,12,1.8);som('anim/se/PRSFX- Earthquake1.wav',.45);break;
-  case 'proj':{const p=e.p;if(EF.estiloStatus(p.g.nome)){semAnim.add(p.id);AG.soSom(p.g.nome)}else if(!autoral(p.g.nome))semAnim.add(p.id);else if(!AG.tocar(p.g.nome,{...opL(p.dono,L.outro(p.dono)),id:p.id,proj:()=>({x:p.x,y:p.y,vivo:!p.morto&&L.proj.includes(p)})}))semAnim.add(p.id);else if(!(AG.info(p.g.nome)||{}).viagem)projSimples.add(p.id);break}
+  case 'proj':{const p=e.p;if(PX.cobre(p.g)){AG.soSom(p.g.nome);break}if(EF.estiloStatus(p.g.nome)){semAnim.add(p.id);AG.soSom(p.g.nome)}else if(!autoral(p.g.nome))semAnim.add(p.id);else if(!AG.tocar(p.g.nome,{...opL(p.dono,L.outro(p.dono)),id:p.id,proj:()=>({x:p.x,y:p.y,vivo:!p.morto&&L.proj.includes(p)})}))semAnim.add(p.id);else if(!(AG.info(p.g.nome)||{}).viagem)projSimples.add(p.id);break}
   case 'onda':vis.tremor=.35;break;
   case 'cone':break;
-  case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
+  case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome)&&!PX.cobre(e.g))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
   case 'buff':if(e.b.nome!=='CC')vis.quadro={f:e.f,b:e.b,t:0,g:e.g};break;
-  case 'golpe':{const a=animGolpe(e);if(e.g.forma==='feixe')e.f._feixeSimples=!a;
+  case 'golpe':{const a=animGolpe(e);if(e.g&&e.g.pw>=120&&!koAtivo())vis.golpeBig={txt:e.g.nome.toUpperCase(),cor:(COR_TIPO[e.g.t]||'#C8FF2E'),lado:e.f.lado,t:0,d:.9};   /* v148: golpe muito forte anuncia o nome grande */if(e.g.forma==='feixe')e.f._feixeSimples=!a;
     if(a)for(const x of L.ev)if(x!==e&&x.f===e.f&&x.g===e.g&&(x.tipo==='onda'||x.tipo==='cone'||x.tipo==='buff'))x.anim=1}
     if(e.g.forma!=='si'){const forteG=e.g.cat!=='S'&&(e.g.pw||0)>=80;
       if(forteG&&L.t-vis.golpeT[e.f.lado]>.5){vis.golpeT[e.f.lado]=L.t;camPunch(e.g.pw>=120?.1:.06,.12)}
@@ -540,9 +544,9 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   avisos();rastroRola(L.hitstop>0?0:dt);
   AN.desenharChao(c,L,f=>EF.geoFeixe(f));
   // lutadores por profundidade
-  const dtv=L.hitstop>0?0:dt;for(const f of L.f){f._ax=0;f._ay=0}AG.update(dtv);EF.update(dtv,L);
-  EF.desenhar(c,'chao');   // v91: feixes (inclusive na luta de feixes) saem só do AN/jatos.js
-  AG.desenhar(c,'atras');EF.desenhar(c,'atras');TR.update(dtv);AN.update(dt,L,dtv);   // AN anda no hitstop: o impacto estoura no quadro congelado
+  const dtv=L.hitstop>0?0:dt;for(const f of L.f){f._ax=0;f._ay=0}AG.update(dtv);EF.update(dtv,L);PX.update(dtv,L);
+  EF.desenhar(c,'chao');PX.desenhar(c,'chao');   // v91: feixes (inclusive na luta de feixes) saem só do AN/jatos.js
+  AG.desenhar(c,'atras');EF.desenhar(c,'atras');PX.desenhar(c,'atras');TR.update(dtv);AN.update(dt,L,dtv);   // AN anda no hitstop: o impacto estoura no quadro congelado
   // Wrap: quem prende vai para cima do alvo e o cobre com o próprio corpo (sprite real, nada desenhado à parte)
   const ky=f=>f.prendendo&&f.prendendo.preso?f.prendendo.y+1:f.y;
   const fs=L.f.filter(f=>!f.fora&&(f.hp>0||L.t-(f.koT??L.t)<1.25));
@@ -554,7 +558,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   recolhidos(dt);
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
   if(MAPA.desenharFrente)MAPA.desenharFrente(c,L,dt);
-  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');AN.desenhar(c);
+  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);
   for(const f of L.f)if(false){const b=f.feixe,y0=f.y-f.raio*.7-f.z;FX.raio(c,f.x+Math.cos(b.ang)*f.raio*.6,y0+Math.sin(b.ang)*f.raio*.6,f.x+Math.cos(b.ang)*b.len,f.y-f.raio*.5+Math.sin(b.ang)*b.len,b.g.larg*1.6,1,b.g.t,L.t)}
   for(let i=vis.fx.length-1;i>=0;i--){const e=vis.fx[i];e.t+=dt;const p=Math.min(1,e.t/e.d);efeito(e,p);if(e.t>=e.d)vis.fx.splice(i,1)}
   for(const m of L.marcas)if(m.t>1.05)pedraCaindo(m);
@@ -647,7 +651,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}
   let jx=0,jy=0;if(f._sacode>0){f._sacode-=dt;jx=Math.sin(L.t*55)*4}
   {const im=f._imp;if(im){im.t+=dt;const u=im.t/im.d;if(u>=1)f._imp=null;else{   /* v134: impacto sofrido (só desenho) */
      const s=Math.sin(im.t*95)*[0,2.5,4.5,7][im.k]*(1-u),pop=Math.sin(Math.min(1,u*2.2)*Math.PI)*[0,2,4,7][im.k];jx+=Math.cos(im.a)*(s+pop);jy+=Math.sin(im.a)*(s+pop)*.5;
-     if(!tinta||tinta.startsWith('rgba(255,255,255'))tinta=u<.3?'rgba(255,255,255,.9)':`rgba(255,60,60,${(.5*(1-(u-.3)/.7)).toFixed(3)})`}}
+     if(!tinta||tinta.startsWith('rgba(255,255,255'))tinta=u<[.25,.35,.5][im.k-1]?'rgba(255,255,255,.95)':`rgba(255,60,60,${(.5*(1-(u-.3)/.7)).toFixed(3)})`}}
    const lg=f._lunge;if(lg){if(L.hitstop<=0)lg.t+=dt;const u=Math.min(1,lg.t/lg.d),w=1-u*u*(3-2*u);jx+=lg.dx*w;jy+=lg.dy*w;if(u>=1)f._lunge=null}}   /* v134: corpo a corpo encosta no alvo no instante do acerto */if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=.4&&!m.trocou){m.trocou=true;trocaForma(f)}   // 13/12 v113 Mega: fica branco, troca a forma no clarão e a cor volta
@@ -806,7 +810,7 @@ function objDesenho(p){const F=figura(p.s);if(!F)return;const {im,d}=F,w=(p.w||d
   if(p.estado===1){c.save();c.strokeStyle='rgba(30,16,8,.8)';c.lineWidth=3;c.beginPath();let x=p.x-w*.18,y=p.y-h*ay*.7;c.moveTo(x,y);for(let i=0;i<4;i++){x+=w*.1;y+=((i%2)?-1:1)*h*.06+h*.05;c.lineTo(x,y)}c.stroke();c.restore()}}
 function pedras(){for(const p of L.pedras){
   if(p.parte!=null)continue;if(p.s){if(p.estado===2&&p.q){const F=figura(p.q);if(F){const {im,d}=F,w=d.w,h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,p.x-w*(d.ax??.5),p.y-h*(d.ay??.75),w,h)}}continue}
-  if(p.pilar){if(p.estado<2)pilarDesenho(p);continue}
+  if(p.pilar){if(p.estado<2&&!PX.cobre({forma:'pilares'}))pilarDesenho(p);continue}
   if(p.nova&&p.estado<2){c.fillStyle='rgba(40,16,8,.35)';c.beginPath();c.ellipse(p.x+5,p.y+p.r*.35,p.r*1.15,p.r*.45,0,0,7);c.fill();pedraForma(c,p.x,p.y-p.r*.25,p.r*1.1,p.id*131+7)}
   if(p.estado===1){c.save();c.strokeStyle='rgba(40,18,10,.85)';c.lineWidth=2.5;c.beginPath();let x=p.x-p.r*.5,y=p.y-p.r*.6;c.moveTo(x,y);
     for(let i=0;i<4;i++){x+=p.r*.28;y+=((i%2)?-1:1)*p.r*.25+p.r*.12;c.lineTo(x,y)}c.moveTo(p.x,p.y-p.r*.3);c.lineTo(p.x-p.r*.3,p.y+p.r*.3);c.stroke();c.restore()}
@@ -1024,14 +1028,15 @@ function koTexto(dt){const k=vis.ko;if(!k)return;k.t+=dt;if(k.t>=k.d+.1){vis.ko=
 
 // ---------- HUD ----------
 const itHud=f=>f.item&&P.SEGURA[f.item]?`<img class="itHud" src="itens/${P.SEGURA[f.item].img}.png" title="${P.SEGURA[f.item].nome}">`:'';
+function corTexto(hex){const n=parseInt(hex.slice(1),16),c=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=.2126*c(n>>16&255)+.7152*c(n>>8&255)+.0722*c(n&255);return L>.3?'#0E1530':'#fff'}   // v149: texto escuro nos cartões de golpe de cor clara (elétrico, normal...)
 function montarHud(){for(const f of L.f){const e=ESPECIES[f.dex];
-  $(f.lado===0?'hudEu':'hudRival').innerHTML=`<div class="face" style="background:linear-gradient(160deg,${COR_TIPO[f.tipos[0]]},#1b2230)"><img src="home_m/${f.home||f.dex}.webp"></div>
-   <div style="flex:1;min-width:0;${f.lado?'text-align:right':''}"><div style="display:flex;align-items:center;gap:8px;${f.lado?'justify-content:flex-end':''}">${f.lado?itHud(f)+chips(f.tipos)+`${f._bd&&f._bd.lv>50?`<span class="h" style="font-size:16px;opacity:.75">LV ${f._bd.lv}</span>`:''}<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`:`<span class="h" style="font-size:${f.nome.length>12?19:28}px;white-space:nowrap">${f.nome}</span>`+chips(f.tipos)+itHud(f)}</div>
+  $(f.lado===0?'hudEu':'hudRival').innerHTML=`<div class="face" style="background:linear-gradient(160deg,${COR_TIPO[f.tipos[0]]},#2a3a66)"><img src="home_m/${f.home||f.dex}.webp"></div>
+   <div style="flex:1;min-width:0;${f.lado?'text-align:right':''}"><div style="display:flex;align-items:center;gap:8px;${f.lado?'justify-content:flex-end':''}">${f.lado?itHud(f)+chips(f.tipos)+`${f._bd&&f._bd.lv>50?`<span class="h" style="font-size:20px;opacity:.8">LV ${f._bd.lv}</span>`:''}<span class="h" style="font-size:${f.nome.length>12?24:32}px;white-space:nowrap">${f.nome}</span>`:`<span class="h" style="font-size:${f.nome.length>12?24:32}px;white-space:nowrap">${f.nome}</span>`+chips(f.tipos)+itHud(f)}</div>
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
-   <div style="display:flex;gap:12px;font-size:12px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#FF8A6E"></span>
+   <div class="hrow" style="display:flex;flex-wrap:wrap;gap:0 12px;font-size:16px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#B93815"></span>
    ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●●</span><span style="color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
-  _hud.clear();const eu=L.f[0];$('golpesEu').innerHTML=eu.golpes.map((g,i)=>`<div class="gbt" id="g${i}" style="--c:${COR_TIPO[g.t]}"><span class="k">${i+1}·${'HJKL'[i]}</span>${g.nome}<small id="gc${i}"></small><div class="cd" id="gcd${i}"></div></div>`).join('');ligarGolpes(apertaToque);$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden';$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden'}
+  _hud.clear();const eu=L.f[0];$('golpesEu').innerHTML=eu.golpes.map((g,i)=>{const cor=COR_TIPO[g.t]||'#888';return `<div class="gbt" id="g${i}" style="--c:${cor};--t:${corTexto(cor)}"><span class="k">${i+1}</span><span class="gn"><b>${g.nome}</b><em>${g.t} · ${g.cat==='P'?'PHYSICAL':g.cat==='E'?'SPECIAL':'STATUS'}</em></span><small id="gc${i}"></small><div class="cd" id="gcd${i}"></div></div>`}).join('');ligarGolpes(apertaToque);$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden';$('tqTroca').style.visibility=L.formato>=2?'visible':'hidden'}
 // HUD (12/12): só escreve no DOM o que mudou. Reescrever texto/estilo a cada quadro custava recálculo de layout no iPhone.
 const _hud=new Map();function hudTx(id,v){const k='t'+id;if(_hud.get(k)===v)return;_hud.set(k,v);const el=$(id);if(el)el.textContent=v}
 function hudSt(id,prop,v){const k=id+'.'+prop;if(_hud.get(k)===v)return;_hud.set(k,v);const el=$(id);if(el)el.style[prop]=v}
@@ -1255,7 +1260,14 @@ if(globalThis.DC&&DC.conferido)DC.conferido.then(()=>setTimeout(()=>{try{present
 T.ligar({comecar});
 T.abertura();
 // para testes automáticos
-window.__arena={get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,camadas:{AG,EF,AN},P,T,RD,presenteConta};
+// v148: atalho de teste dos efeitos — __arena.demo('Flamethrower',{a:6,b:9,d:320}) abre um treino, põe os dois parados e dispara o golpe
+async function demoGolpe(nome,o={}){await iniciar([o.a||6],[o.b||9],{treino:true});vis.inicio=0;for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';const A=L.f[0],B=L.f[1];B.ia=false;for(const f of L.f)f._ent=null;
+  const g=golpeDe(nome);A.golpes=[g,g,g,g];A.cd=[0,0,0,0];try{montarHud()}catch(e){}const Lm=L.mapa.limite,cx=(Lm.x0+Lm.x1)/2,cy=(Lm.y0+Lm.y1)/2,d=o.d||(g.forma==='melee'||g.forma==='dash'?150:g.forma==='feixe'?380:330);
+  for(const p of L.pedras)p.estado=2;A.x=cx-d/2;A.y=cy;B.x=cx+d/2;B.y=cy;A.vx=A.vy=B.vx=B.vy=0;A.mira=0;A.dir=2;B.dir=6;A.trava=0;A.intervalo=0;
+  await new Promise(r=>setTimeout(r,o.espera??400));A.cd=[0,0,0,0];A.trava=0;A.intervalo=0;L.ev.length=0;const ok=L.pedirGolpe(A,0);tratarEventos();return ok}   // fora do passo: trata os eventos aqui senão o próximo passo os apaga
+// v148: __arena.avancar(0.3) anda 0,3 s de luta quadro a quadro (60/s) e deixa congelado (window.__lento=0): serve em aba de fundo
+function avancarTeste(seg){if(!L)return;window.__lento=1;const t0=tAnt,n=Math.max(1,Math.round(seg*60));for(let i=0;i<n;i++)quadroCorpo(tAnt+1000/60);tAnt=t0;window.__lento=0;return L.t}
+window.__arena={demo:demoGolpe,avancar:avancarTeste,get luta(){return L},iniciar,voltar,irArena,tela,lutaOnline,camadas:{AG,EF,AN},P,T,RD,presenteConta};
 T.ligar({lutaOnline});
 // teste local do online: duas abas com ?teste=host / ?teste=guest e a mesma ?sala= (sem fila nem pontos)
 {const q=new URLSearchParams(location.search),pp=q.get('teste');if(pp==='host'||pp==='guest'){const time=T.timeOnline();
