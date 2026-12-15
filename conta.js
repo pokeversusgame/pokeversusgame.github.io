@@ -1,11 +1,31 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=157';
+import CFG from './firebase-config.js?v=158';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
 export const HANDLE_OK = /^[a-z0-9_]{3,14}$/;
+// v158 (pedido dele 15/12: celular e PC fora de sincronia): base = salvoEm da nuvem que este aparelho viu por último. Antes só se comparava
+// ao abrir e quem salvava por último vencia, então um aparelho parado em segundo plano apagava o progresso feito no outro.
+const kBase = c => 'dawnclash.base.' + c;
+const lerSave = s => { try { return (typeof s === 'string' ? JSON.parse(s) : s) || {}; } catch (e) { return {}; } };
+const lutasDe = o => (o.vitorias | 0) + (o.derrotas | 0), pokesDe = o => Object.keys(o.poke || {}).length;
+// 'nuvem' | 'local' | 'igual': só um lado mudou desde a base → esse vence; os dois mudaram (ou aparelho sem base) → o save com mais lutas,
+// depois mais Pokémon, depois o mais recente
+function decidir(uid, nuvem) {
+  const local = lerSave(localStorage.getItem(kSave(uid))), ls = local.salvoEm || 0;
+  if (!nuvem) return 'local';
+  const ns = nuvem.salvoEm || 0; if (Math.abs(ns - ls) <= 1000) return 'igual';
+  const base = +localStorage.getItem(kBase(uid)) || 0, mN = ns > base + 1000, mL = ls > base + 1000;
+  if (!mN && !mL) return 'igual'; if (mN && !mL) return 'nuvem'; if (mL && !mN) return 'local';
+  const n = lerSave(nuvem.prog), dl = lutasDe(n) - lutasDe(local), dp = pokesDe(n) - pokesDe(local);
+  return dl > 0 || (dl === 0 && (dp > 0 || (dp === 0 && ns > ls))) ? 'nuvem' : 'local';
+}
+// troca o save deste aparelho pelo da nuvem; o anterior fica guardado em dawnclash.backup.<uid> (nada se perde de vez)
+function puxar(uid, nuvem) { const atual = localStorage.getItem(kSave(uid)); if (atual) localStorage.setItem('dawnclash.backup.' + uid, atual);
+  localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); localStorage.setItem(kBase(uid), String(nuvem.salvoEm || 0)); }
+const emLuta = () => { const L = globalThis.__arena && globalThis.__arena.luta; return !!(L && !L.fim); };
 // teste local de troca (só 127.0.0.1 com ?livre): ?conta=X separa o save de cada aba sem mexer na nuvem
 const contaTeste = location.hostname === '127.0.0.1' && /[?&]livre/.test(location.search) && (new URLSearchParams(location.search).get('conta') || '').replace(/[^a-z0-9]/gi, '');
 globalThis.DC_CONTA = contaTeste ? 'teste_' + contaTeste : ativo;
@@ -19,7 +39,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=157');
+await import('./jogo.js?v=158');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -37,10 +57,19 @@ async function ligarNuvem() {
       time: JSON.parse(localStorage.getItem(kTime(ativo)) || '[]').slice(0, 6), ...(P.prog.ocultoOnline ? {est: 'off', visto: null} : {atualizado: Date.now(), est: estadoAgora(), visto: F.serverTimestamp()})}; };   // v147: escondido = sem nenhum horário no perfil
   let timer = 0, sujo = false;
   const enviar = async () => { clearTimeout(timer); if (!sujo || !auth.currentUser) return; sujo = false; const uid = auth.currentUser.uid;
-    try { await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)) || '{}', time: localStorage.getItem(kTime(uid)) || '[]', salvoEm: P.prog.salvoEm || Date.now(), v: 1});
+    try { const sn = await F.getDoc(docSave(uid)), nv = sn.exists() ? sn.data() : null;   // v158: outro aparelho salvou depois? não grava por cima
+      if (decidir(uid, nv) === 'nuvem') { if (emLuta()) { sujo = true; return; } puxar(uid, nv); return recarregar(); }
+      const se = P.prog.salvoEm || Date.now();
+      await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)) || '{}', time: localStorage.getItem(kTime(uid)) || '[]', salvoEm: se, v: 1}); localStorage.setItem(kBase(uid), String(se));
       await F.setDoc(docPerfil(uid), perfil()); } catch (e) { sujo = true; console.warn('[conta] envio falhou', e.message); } };
   const agendar = () => { sujo = true; clearTimeout(timer); timer = setTimeout(enviar, 4000); };
-  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') enviar(); });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') enviar(); else conferirNuvem(); });
+  // v158: ao voltar para o jogo (celular que ficou em segundo plano), pega o progresso feito no outro aparelho antes de jogar
+  let conferindo = false;
+  async function conferirNuvem() { const u = auth.currentUser; if (!u || !DC.logado || conferindo || emLuta()) return; conferindo = true;
+    try { const sn = await F.getDoc(docSave(u.uid)), nv = sn.exists() ? sn.data() : null;
+      if (decidir(u.uid, nv) === 'nuvem' && !emLuta()) { puxar(u.uid, nv); return recarregar(); } }
+    catch (e) {} finally { conferindo = false; } }
   // v144 presença (pedido dele 14/12): os amigos veem quem está com o jogo aberto. No perfil público: est = 'on' | 'luta' | 'off' e visto (hora do
   // servidor). Grava ao mudar de estado e, parado, uma vez por minuto; quem lê considera fora quem não aparece há mais de 2,5 min.
   function estadoAgora() { if (document.visibilityState === 'hidden' || P.prog.ocultoOnline) return 'off';   // v146: quem escondeu aparece sempre fora
@@ -96,18 +125,19 @@ async function ligarNuvem() {
     const uid = u.uid, snap = await F.getDoc(docSave(uid)), nuvem = snap.exists() ? snap.data() : null;
     if (ativo !== uid) {
       // acabou de entrar: a conta já tem save na nuvem → usa o da nuvem; conta nova → leva o progresso de convidado deste aparelho
-      if (nuvem) { localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); }
+      if (nuvem) { localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); localStorage.setItem(kBase(uid), String(nuvem.salvoEm || 0)); }
       else { localStorage.setItem(kSave(uid), localStorage.getItem(kSave(ativo)) || '{}'); localStorage.setItem(kTime(uid), localStorage.getItem(kTime(ativo)) || '[]'); }
       const pf = await F.getDoc(docPerfil(uid)).catch(() => null), pd = pf && pf.exists() ? pf.data() : {};
       if (pd.handle) { localStorage.setItem(kHandle(uid), pd.handle); localStorage.setItem(kNick(uid), pd.handle); }
       else if (!localStorage.getItem(kNick(uid))) localStorage.setItem(kNick(uid), pd.nick || 'Trainer' + String(Math.floor(1000 + Math.random() * 9000)));
       sessionStorage.setItem('pv.direto', '1');   // depois de entrar, a abertura segue sozinha
-      if (!nuvem) { await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)), time: localStorage.getItem(kTime(uid)), salvoEm: Date.now(), v: 1}); }
+      if (!nuvem) { const se = Date.now(); await F.setDoc(docSave(uid), {prog: localStorage.getItem(kSave(uid)), time: localStorage.getItem(kTime(uid)), salvoEm: se, v: 1}); localStorage.setItem(kBase(uid), String(se)); }
       localStorage.setItem(K_CONTA, uid); return recarregar();
     }
     // mesma conta: se outro aparelho salvou depois, a nuvem vence
-    const local = JSON.parse(localStorage.getItem(kSave(uid)) || '{}');
-    if (nuvem && (nuvem.salvoEm || 0) > (local.salvoEm || 0) + 1000) { localStorage.setItem(kSave(uid), nuvem.prog); localStorage.setItem(kTime(uid), nuvem.time || '[]'); return recarregar(); }
+    const lado = decidir(uid, nuvem);   // v158: decide pela base (ver decidir)
+    if (lado === 'nuvem') { puxar(uid, nuvem); return recarregar(); }
+    if (lado === 'igual' && nuvem) localStorage.setItem(kBase(uid), String(nuvem.salvoEm || 0));
     // nome de treinador: o do perfil vale; conta sem nome tenta o que foi digitado ao criar a conta
     const pf = await F.getDoc(docPerfil(uid)).catch(() => null), h = pf && pf.exists() && pf.data().handle;
     if (h) { DC.handle = DC.nick = h; localStorage.setItem(kHandle(uid), h); localStorage.setItem(kNick(uid), h); }
@@ -115,6 +145,6 @@ async function ligarNuvem() {
       if (novo) { sessionStorage.removeItem('dawnclash.handleNovo'); await DC.escolherHandle(novo); } }
     // v128: impressão (SHA-256 com sal) do e-mail da conta, para presentes ligados à conta; o e-mail em si não fica guardado
     try { DC.contaHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pv1:' + String(u.email || '').trim().toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { DC.contaHash = ''; }
-    DC.logado = true; redesenhar(); conferir(); P.aoSalvar(agendar); if (!nuvem || (local.salvoEm || 0) > (nuvem.salvoEm || 0)) { sujo = true; enviar(); }
+    DC.logado = true; redesenhar(); conferir(); P.aoSalvar(agendar); if (lado === 'local') { sujo = true; enviar(); }
   }
 }
