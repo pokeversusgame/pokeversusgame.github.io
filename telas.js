@@ -1,6 +1,8 @@
 // Alvorada Arena — telas fora da luta (11/12): topo com abas, coleção, ficha (treino por TP no estilo Champions),
 // Centro Pokémon, loja, missões + captura + faixas, sala de treino, evolução e prêmio de faixa.
-import {ESPECIES, GOLPES, COR_TIPO, efetividade} from './dados.js';
+import {ESPECIES, GOLPES, COR_TIPO, MEGAS, efetividade} from './dados.js';
+import {HABS} from './habilidades.js';
+import {HAB_MEGA, HABS_NOVAS} from './habil_dados.js';
 import {statsL50, NATUREZAS, golpe as golpeM} from './motor.js';
 import * as P from './progresso.js';
 import * as RD from './rede.js';
@@ -525,6 +527,16 @@ function descGolpe(n) {
   if (G.rec) p.push(`Reload ${Math.round(G.rec * 10) / 10} s`);
   return p.filter(Boolean).join(' · ');
 }
+// v151 (pedido dele): o que cada Mega muda — atributos (antes → depois), tipo e habilidade
+const NST6 = ['HP', 'Atk', 'Def', 'Sp. Atk', 'Sp. Def', 'Speed'], capT = t => t.charAt(0) + t.slice(1).toLowerCase();
+function megaInfo(k) {
+  const m = MEGAS[k], e = m && ESPECIES[m.dex]; if (!e) return '';
+  const d = m.st.map((v, i) => v - e.st[i]), tot = d.reduce((a, x) => a + x, 0);
+  const sts = m.st.map((v, i) => d[i] ? `<span class="${d[i] > 0 ? 'up' : 'dn'}">${NST6[i]} ${e.st[i]}→${v}</span>` : '').filter(Boolean).join('');
+  const tp = m.tipos.join() !== e.tipos.join() ? `<div>Type: ${e.tipos.map(capT).join('/')} → <b>${m.tipos.map(capT).join('/')}</b></div>` : '';
+  const hk = HAB_MEGA[m.nome], h = hk && (HABS_NOVAS[hk] || HABS[hk]);
+  return `<div class="mgInfo"><div class="mgSt">${sts}<span class="tot">${tot >= 0 ? '+' : ''}${tot} total</span></div>${tp}${h ? `<div>Ability: <b>${h[0]}</b> · ${h[1]}</div>` : ''}</div>`;
+}
 function contra(tipos) {
   const forte = new Set(), fraco = [], imune = [];
   for (const t of tipos) for (const u of TIPOS) if (efetividade(t, [u]) > 1) forte.add(u);
@@ -629,12 +641,12 @@ function escolherGolpe(d, i, known) {
 const imgIt = k => `<img class="itIco" src="itens/${P.SEGURA[k].img}.png" alt="">`;
 function itemFicha(d) {
   const k = P.itemDe(d);
-  return `<div class="itF" id="bItem">${k ? `${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small></div>` : `<div><b>None</b><small>${Object.keys(prog.segura).length ? 'Tap to give an item' : 'Buy held items in the Shop'}</small></div>`}<span class="trc">CHANGE</span></div>`;
+  return `<div class="itF" id="bItem">${k ? `${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small>${megaInfo(k)}</div>` : `<div><b>None</b><small>${Object.keys(prog.segura).length ? 'Tap to give an item' : 'Buy held items in the Shop'}</small></div>`}<span class="trc">CHANGE</span></div>`;
 }
 function escolherItem(d) {
   const meus = Object.keys(P.SEGURA).filter(k => P.temSegura(k) && (!P.SEGURA[k].mega || P.SEGURA[k].mega === +d)), at = P.itemDe(d);
   const f = modal(`<div class="h tit">Held item · ${ESPECIES[d].nome}</div><div class="mut" style="margin-bottom:12px">Items you own can be held by any Pokémon (a Mega Stone only by its own Pokémon). Get more in the Shop.</div>
-   <div class="listaIt"><div class="itL ${!at ? 'on' : ''}" data-k=""><b>No item</b></div>${meus.map(k => `<div class="itL ${k === at ? 'on' : ''}" data-k="${k}">${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small></div></div>`).join('')}</div>`,
+   <div class="listaIt"><div class="itL ${!at ? 'on' : ''}" data-k=""><b>No item</b></div>${meus.map(k => `<div class="itL ${k === at ? 'on' : ''}" data-k="${k}">${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small>${megaInfo(k)}</div></div>`).join('')}</div>`,
    m => { for (const g of m.querySelectorAll('[data-k]')) g.onclick = () => { P.equipar(d, g.dataset.k); f(); aviso(g.dataset.k ? `${P.SEGURA[g.dataset.k].nome.toUpperCase()} EQUIPPED` : 'ITEM REMOVED', 1); abrir('ficha', d); }; });
 }
 function escolherHab(d, A) {
@@ -722,7 +734,7 @@ function loja() {
    <div class="sub" style="margin:22px 0 10px">HELD ITEMS <span class="mut">· BUY ONCE, ANY POKÉMON CAN HOLD IT</span></div>
    <div class="segura">${Object.entries(P.SEGURA).filter(([, it]) => !it.mega).map(([k, it]) => { const t = P.temSegura(k); return `<div class="glass sg ${t ? 'tem' : ''}" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn ${t ? 'vid desl' : 'volt'} mini">${t ? 'Owned' : `<span class="mo"></span>${it.m.toLocaleString('en')}`}</div></div>`; }).join('')}</div>
    <div class="sub" style="margin:22px 0 10px">MEGA STONES <span class="mut">· ONLY FOR POKÉMON YOU OWN · ${pedrasFora} MORE UNLOCK WITH NEW POKÉMON</span></div>
-   <div class="segura">${pedras.map(([k, it]) => { const t = P.temSegura(k); return `<div class="glass sg ${t ? 'tem' : ''}" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn ${t ? 'vid desl' : 'volt'} mini">${t ? 'Owned' : `<span class="mo"></span>${it.m.toLocaleString('en')}`}</div></div>`; }).join('') || '<div class="mut">Catch or buy a Pokémon that can Mega Evolve to see its stone here.</div>'}</div>
+   <div class="segura">${pedras.map(([k, it]) => { const t = P.temSegura(k); return `<div class="glass sg ${t ? 'tem' : ''}" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small>${megaInfo(k)}</div><div class="btn ${t ? 'vid desl' : 'volt'} mini">${t ? 'Owned' : `<span class="mo"></span>${it.m.toLocaleString('en')}`}</div></div>`; }).join('') || '<div class="mut">Catch or buy a Pokémon that can Mega Evolve to see its stone here.</div>'}</div>
    <div class="sub" style="margin:22px 0 10px">SUPPLIES</div>
    <div class="itens">${Object.entries(P.ITENS).map(([k, it]) => `<div class="glass it"><div class="h">${it.nome}</div><div class="mut">${it.txt}</div><div class="btn vid mini" data-i="${k}"><span class="mo"></span>${it.m}</div></div>`).join('')}</div>`;
   $('bRenova').onclick = () => confirmar(`New offers for ${P.MOEDAS_RENOVA} coins?`, () => { const r = P.renovarLoja(); if (r) aviso(r); abrir('loja'); });

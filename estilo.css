@@ -1061,3 +1061,8 @@ body.toque .gl.gd{height:auto;min-height:46px}
 .listaG .gl.gl3 b{white-space:nowrap}.listaG .gl.gl3 small{margin-left:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .listaG .gl.gl3 em{grid-column:1 / -1;font-style:normal;font-size:13px;font-weight:600;color:var(--mut);line-height:1.25}
 .listaG{grid-template-columns:repeat(2,minmax(0,1fr))}body.empe .listaG{grid-template-columns:1fr}
+
+/* v151: o que a Mega muda */
+.mgInfo{margin-top:6px;font-size:12px;line-height:1.35;color:var(--mut)}.mgInfo b{color:var(--txt,#1b2440);font-size:inherit;display:inline}
+.mgSt{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}.mgSt span{padding:1px 7px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
+.mgSt .up{background:rgba(46,201,115,.16);color:#14894a}.mgSt .dn{background:rgba(255,90,90,.15);color:#c23a3a}.mgSt .tot{background:rgba(40,60,120,.1);color:var(--txt,#1b2440)}
