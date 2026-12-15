@@ -13,6 +13,7 @@ const EV_FORMATO = {1:[28,34,2], 3:[40,50,3], 6:[50,60,3]};   // [primeiro, inte
 const ERUPCAO_FORMATO = {1:[35,35,2], 3:[45,45,3], 6:[50,55,3]}; // Caldeira (§11.3)
 // Troca (mod/87): 1 troca a cada 10 s por treinador (v148; antes 30); o jogador tem 6 s para escolher; o novo entra pelo ponto de entrada.
 export const TROCA_CD = 10, TROCA_ESCOLHA = 6;
+const SO_DANO=new Set(["King’s Shield","King's Shield",'Silk Trap','Obstruct']);   // v154: escudos que deixam passar golpes de status (como na série)
 export const RITMO = 1.6, VEL_PROJ = 1.4, REC_ARENA = 1.2, INTERVALO_GOLPE = .9, DANO_OBSTACULO = 1.8;   // v119 (pedido dele): golpes menos seguidos (recarga +20%, 0,9 s entre um golpe e outro) e obstáculos quebram mais rápido // pedido 10/12: luta mais rápida e dinâmica
 export const VIDA_ARENA = 3;
 // Botão de mobilidade (igual à Arena do mod, A:83): a maioria PULA (passa pedra baixa, sobe no platô);
@@ -378,7 +379,8 @@ export class Luta{
       um(0);if(alvo.hp<h0&&alvo.vivo)for(let k=1;k<n;k++)this.pend.push({t:.14*k,fn:()=>{if(!alvo.vivo||!f.vivo||alvo.hp<=0||this.t<(alvo.esqAte||0))return;const fr=alvo.iframes;alvo.iframes=0;um(k);alvo.iframes=Math.max(alvo.iframes,fr)}});
       return}
     if(g&&g.cat!=='S')this.chao(g,alvo.x,alvo.y,f,30);if(alvo.iframes>0){if(this.t<(alvo.esqAte||0))this.emit({tipo:'desviou',f:alvo});return}
-    if(alvo.protegido>this.t){const fe=HB.furaEscudo(f,g);if(!fe){this.emit({tipo:'desviou',f:alvo,bloq:1});this.escudoPune(alvo,f,g);this.escudoDevolve(alvo);return}escala*=fe}
+    if(alvo.protegido>this.t&&g&&g.nome==='Hyperspace Hole')alvo.protegido=0;   // v154: como na série, Hyperspace Hole atravessa e desfaz o escudo
+    if(alvo.protegido>this.t&&!(g&&g.cat==='S'&&SO_DANO.has(alvo._protNome))){const fe=HB.furaEscudo(f,g);if(!fe){this.emit({tipo:'desviou',f:alvo,bloq:1});this.escudoPune(alvo,f,g);this.escudoDevolve(alvo);return}escala*=fe}
     const TG=HB.tipoGolpe(this,f,g),tg=TG.t;if(HB.imune(this,f,alvo,g,tg))return;   // 13/12 habilidades: Levitate, Water Absorb, Flash Fire…   // v103: Protect/Detect e afins (escudo curto)
     if(g.cat==='S'){const e=g.ef,c=Object.keys(e).find(k=>['slp','par','brn','psn','frz'].includes(k));if(c){const tinha=alvo.cond;this.condicao(alvo,c,f);if(g.nome==='Toxic'&&!tinha&&alvo.cond==='psn'){alvo.tox=1;alvo.condT=14}}
       if(e.cnf&&alvo.hp>0&&!(alvo.conf>0)&&!HB.semConf(this,alvo,f)){alvo.conf=5;this.emit({tipo:'confuso',f:alvo})}   // v103: golpes de status que confundem ou baixam atributo
