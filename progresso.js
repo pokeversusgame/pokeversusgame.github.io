@@ -19,10 +19,10 @@ export const salvar = () => { prog.salvoEm = Date.now(); localStorage.setItem(SA
 // ---------- regras (números provisórios) ----------
 export const SP_MAX = 32, SP_TOTAL = 66;                       // pontos de atributo: até 32 num atributo, 66 no total (1 ponto = 8 EVs)
 export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25, hab: 40};      // em TP
-export const TP_LUTA = {v: 30, e: 15, d: 10}, TP_INICIAL = 300;
+export const TP_LUTA = {v: 50, e: 25, d: 15}, TP_INICIAL = 300;   // v157: antes 30/15/10
 export const MOEDAS_CURA = 30, DESCANSO_MS = 15 * 60e3, CHEFE_HP = 2.2, RAID_HP = 3, RAID_TENTATIVAS = 3, FRAG_META = 10;
 export const NOMES_ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPEED'];
-export const N_INICIAIS = 20;
+export const N_INICIAIS = 6;   // v157 (pedido dele 15/12): 6 iniciais, com sorteio
 // lendários e míticos (PokeAPI is_legendary/is_mythical) + Ultra Beasts + Paradoxo: fora da escolha inicial
 export const LENDARIOS = new Set([144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,772,785,786,787,788,789,792,800,801,802,807,808,888,889,890,891,894,895,896,897,898,905,1004,1007,1015,1016,1017,1024,1025,1001,1002,1003,1008,1014,791,
   793,794,795,796,797,798,799,803,804,805,806, 984,985,986,987,988,989,990,991,992,993,994,995,1005,1006,1009,1010,1020,1021,1022,1023]);
@@ -56,9 +56,9 @@ const sorteio = n => Math.floor(Math.random() * n);
 const NAT = Object.keys(NATUREZAS);
 export function novoPoke() { return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), sp: [0, 0, 0, 0, 0, 0], spComprados: 0, nat: NAT[sorteio(NAT.length)], golpes: null, xp: 0, v: 0, ko: 0, lutas: 0}; }
 export function ganhar(d) { d = +d; if (!ESPECIES[d]) return; if (!prog.poke[d]) prog.poke[d] = novoPoke(); prog.reg[d] = 1; if (prog.batalhas[d] == null) prog.batalhas[d] = 0; }
-if (!prog.poke) { prog.poke = {}; prog.reg = {}; prog.escolher = true; prog.faixaPaga = faixaDe(prog.pontos).i; }   // conta nova: escolhe os 20
+if (!prog.poke) { prog.poke = {}; prog.reg = {}; prog.escolher = true; prog.faixaPaga = faixaDe(prog.pontos).i; }   // conta nova: escolhe os 6
 
-// ---------- escolha inicial: 20 Pokémon, só primeiras formas, nenhum lendário ----------
+// ---------- escolha inicial: 6 Pokémon, só primeiras formas, nenhum lendário ----------
 // formas evoluídas por caminho alternativo (Espeon, Slowking…) que os dados do jogo não marcam como evolução (PokeAPI evolves_from_species)
 const EVOLUIDOS = new Set([107,134,135,136,182,186,196,197,199,237,268,292,368,414,470,471,475,478,521,593,617,733,792,842,863,867,879,900,902,903,904,930,937,980,1000,1011]);
 export const poolInicial = () => Object.keys(ESPECIES).map(Number).filter(d => !alvoEvo.has(d) && !EVOLUIDOS.has(d) && !LENDARIOS.has(d)).sort((a, b) => a - b);
@@ -120,18 +120,18 @@ export function trocarGolpe(d, i, nome) {
 // rivais: IV e natureza sorteados como os seus; a cada faixa ganham 10 pontos de atributo espalhados
 // v121 (pedido dele: "com somente 1 pokémon forte estou conseguindo derrotar 6"): rival da Arena mais forte — nível 54 a 64 pela faixa,
 // 66 pontos de atributo como um time treinado (ataque principal, velocidade e vida), IVs altos e quase sempre com objeto
-export const NIVEL_RIVAL = [54, 56, 58, 60, 62, 64];
+export const NIVEL_RIVAL = [52, 54, 56, 58, 60, 62];   // v157 (pedido dele: levemente mais fáceis): antes 54 a 64
 export function buildRival(d, chefe) {
   const i = faixaDe(prog.pontos).i, e = d && ESPECIES[d], sp = [0, 0, 0, 0, 0, 0];
   if (chefe || !e) { for (let k = 0; k < i * 10; k++) { const j = sorteio(6); if (sp[j] < SP_MAX) sp[j]++; } }   // chefe/raide/captura: como antes
   else { const at = e.st[1] >= e.st[3] ? 1 : 3, def = e.st[2] >= e.st[4] ? 2 : 4; sp[at] = SP_MAX; sp[5] = 18; sp[0] = 10; sp[def] = 6; }
-  let item = null; const chance = (chefe ? [0, .5, .75, .75, 1, 1] : [.7, .8, .9, 1, 1, 1])[i];
+  let item = null; const chance = (chefe ? [0, .5, .75, .75, 1, 1] : [.6, .7, .8, .9, .9, .9])[i];   // v157: Arena antes .7/.8/.9/1/1/1
   if (d && Math.random() < chance) { const tp = Object.keys(SEGURA).find(k => SEGURA[k].t === e.tipos[0]);
     const cl = Object.keys(SEGURA).filter(k => !SEGURA[k].t && !SEGURA[k].mega && (k !== 'eviolite' || e.evo));
     item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
   { const ps = d ? Object.keys(SEGURA).filter(k => SEGURA[k].mega === d) : [], pedra = ps.length ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */ if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
   if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
-  return {iv: Array.from({length: 6}, () => 22 + sorteio(10)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i]};
+  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i]};
 }
 // v121: rivais da Arena do mesmo porte do seu Pokémon mais forte (antes vinha qualquer espécie, até Caterpie e Magikarp)
 export function poolRival(meu, fora) {
@@ -144,7 +144,7 @@ export function poolRival(meu, fora) {
 export function nivel(xp) { let lv = 1, r = xp || 0, prec = 120; while (r >= prec && lv < 100) { r -= prec; lv++; prec = 120 + lv * 20; } return {lv, r, prec}; }
 
 // ---------- Centro Pokémon ----------
-export const descansa = d => prog.poke[d] && prog.poke[d].resta > Date.now() ? prog.poke[d].resta - Date.now() : 0;
+export const descansa = () => 0;   // v157 (pedido dele 15/12): sem descanso no Centro Pokémon; quem desmaia luta de novo na hora (saves antigos com 'resta' ficam livres)
 export function curar(d) { if (!descansa(d)) return null; if (prog.moedas < MOEDAS_CURA) return 'NOT ENOUGH COINS'; prog.moedas -= MOEDAS_CURA; prog.poke[d].resta = 0; salvar(); return null; }
 
 // ---------- evolução ----------
@@ -295,7 +295,6 @@ export const preco = d => { const p = Math.max(100, Math.round((bstFinal(d) - 25
 export function comprar(d) { const l = lojaHoje(); if (!l.of.includes(d) || l.vendido.includes(d) || tem(d)) return 'SOLD OUT'; const p = preco(d); if (prog.moedas < p) return 'NOT ENOUGH COINS'; prog.moedas -= p; l.vendido.push(d); ganhar(d); salvar(); return null; }
 export const ITENS = {
   doce: {nome: 'Rare Candy', txt: '+1 battle toward evolution', m: 20},
-  cura: {nome: 'Full Restore', txt: 'Every resting Pokémon is ready now', m: 30},
   tp1: {nome: 'Training Pack', txt: '+60 Training Points', m: 30},
   tp2: {nome: 'Training Crate', txt: '+250 Training Points', m: 100}};
 // ---------- itens equipados (12/12, pedido dele): comprar libera o item para o time todo; um item por Pokémon ----------
@@ -370,7 +369,6 @@ export function registrarLuta(r) {
     if (!f.entrou) { contaBanco(f.dex, r.venceu, r.arena); continue; }   // v119: no banco não ganha XP nem cansa, mas a evolução anda
     xp[f.dex] = (r.venceu ? 100 : r.empate ? 60 : 40) + f.kos * 30; p.xp += xp[f.dex]; p.lutas++; if (r.venceu) p.v++; p.ko += f.kos;
     p.ult = {t: Math.round(f.t), dano: f.dano, golpes: f.golpes, xp: xp[f.dex], por: f.koPor || null, venceu: r.venceu};
-    if (f.hp <= 0) p.resta = Date.now() + DESCANSO_MS;
     { const ev = evDe(f.dex); if (r.venceu && f.hp > 0) ev.a++; if (r.venceu && r.arena) ev.ar[r.arena] = (ev.ar[r.arena] || 0) + 1; if (p.segEvo) ev.it[p.segEvo] = (ev.it[p.segEvo] || 0) + 1; if (r.online && r.venceu) ev.on = 1; }   // v99: contadores da árvore
     { const a = autoEvo(f.dex); if (a && !p.semEvo && !prog.fila.some(x => x.t === 'evo' && x.d === f.dex)) prog.fila.push({t: 'evo', d: f.dex, alvo: a}); }
   }

@@ -30,7 +30,7 @@ export function aviso(txt, bom) {
 }
 
 // ---------- topo com abas (igual em todas as telas) ----------
-const ABAS = [['casa', 'Home'], ['online', 'Online'], ['arena', 'Arena'], ['col', 'Collection'], ['treino', 'Training'], ['centro', 'Poké Center'], ['loja', 'Shop'], ['missoes', 'Missions']];
+const ABAS = [['casa', 'Home'], ['online', 'Online'], ['arena', 'Arena'], ['col', 'Collection'], ['treino', 'Training'], ['loja', 'Shop'], ['missoes', 'Missions']];
 export function topo(aba) {
   const fx = P.faixaDe(prog.pontos), desc = P.donos().filter(P.descansa).length, ms = P.missoesHoje().filter(m => m.n >= m.alvo && !m.pego).length;
   return `<div class="logo">POKE<b>VERSUS</b></div><div class="abas">${ABAS.map(([k, n]) => `<div class="aba ${k === aba ? 'on' : ''}" data-aba="${k}">${n}${
@@ -191,7 +191,7 @@ function casa() {
   const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego, desc = donos.filter(P.descansa).length;
   const nItens = Object.keys(prog.segura || {}).length, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer';
   const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length;
-  const tiles = [['liga', 'Trainer League', lgN >= TRN.LIGA.length ? 'Champion · rematch anyone' : `Next: ${(lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase())}`], ['col', 'Collection', `${donos.length} / ${total} caught`], ['treino', 'Training', ''], ['centro', 'Poké Center', desc ? `${desc} resting` : ''],
+  const tiles = [['liga', 'Trainer League', lgN >= TRN.LIGA.length ? 'Champion · rematch anyone' : `Next: ${(lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase())}`], ['col', 'Collection', `${donos.length} / ${total} caught`], ['treino', 'Training', ''], ['online', 'Online', 'Battle other trainers'],
     ['loja', 'Shop', ''], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">
@@ -689,7 +689,7 @@ function centro() {
   relogio = setInterval(() => { let fim = false; for (const t of document.querySelectorAll('[data-t]')) { const ms = P.descansa(+t.dataset.t); if (!ms) fim = true; t.textContent = mmss(ms); } if (fim) abrir('centro'); }, 1000);
 }
 
-// ---------- ESCOLHA INICIAL (conta nova): 20 Pokémon, primeiras formas, sem lendários ----------
+// ---------- ESCOLHA INICIAL (conta nova): 6 Pokémon, primeiras formas, sem lendários ----------
 let iniSel = [], iniTipo = '', iniBusca = '';
 function topoInicio() { return `<div class="logo">POKE<b>VERSUS</b></div><div style="flex:1"></div>${chipConta()}`; }
 function inicio() {
@@ -700,7 +700,7 @@ function inicio() {
     <input class="busca" id="iBusca" placeholder="Search Pokémon" value="${esc(iniBusca)}" autocomplete="off"></div></div>
    <div class="gradeCol ini" id="gIni"></div>
    <div class="barraIni glass"><div class="cntIni"><b id="iCnt">0</b> / ${N}</div><div class="slIni" id="iSl"></div>
-    <div class="btn vid mini" id="iAleat">Random</div><div class="btn volt" id="iOk">Start</div></div>`;
+    <div class="btn vid mini" id="iAleat">Random team</div><div class="btn volt" id="iOk">Start</div></div>`;
   const marcar = () => {
     $('iCnt').textContent = iniSel.length;
     $('iSl').innerHTML = iniSel.map(d => `<img src="home_m/${d}.webp" data-x="${d}" title="${ESPECIES[d].nome}">`).join('');
@@ -719,7 +719,8 @@ function inicio() {
   };
   $('iTipo').onchange = () => { iniTipo = $('iTipo').value; montar(); };
   $('iBusca').oninput = () => { iniBusca = $('iBusca').value; montar(); };
-  $('iAleat').onclick = () => { const resto = pool.filter(d => !iniSel.includes(d)); while (iniSel.length < N && resto.length) iniSel.push(resto.splice(Math.floor(Math.random() * resto.length), 1)[0]); marcar(); };
+  $('iAleat').onclick = () => { if (iniSel.length >= N) iniSel = [];   // v157: com o time cheio, sorteia os 6 de novo
+    const resto = pool.filter(d => !iniSel.includes(d)); while (iniSel.length < N && resto.length) iniSel.push(resto.splice(Math.floor(Math.random() * resto.length), 1)[0]); marcar(); };
   $('iOk').onclick = () => { if (iniSel.length !== N) return aviso(`PICK ${N - iniSel.length} MORE`);
     confirmar(`Start with these ${N} Pokémon?`, () => { const r = P.escolherIniciais(iniSel); if (r) return aviso(r); iniSel = []; aviso('YOUR TEAM IS READY', 1); J.irArena(); }); };
   montar();
@@ -728,14 +729,16 @@ function inicio() {
 // ---------- LOJA ----------
 function loja() {
   const l = P.lojaHoje();
-  const todas = Object.entries(P.SEGURA).filter(([, it]) => it.mega), pedras = todas.filter(([k, it]) => P.tem(it.mega) || P.temSegura(k)), pedrasFora = todas.length - pedras.length;
-  $('metaCorpo').innerHTML = `<div class="cab"><h1>Shop</h1><span class="mut cnt">${l.of.length} POKÉMON TODAY</span><div class="btn vid mini" id="bRenova" style="margin-left:auto"><span class="mo"></span>${P.MOEDAS_RENOVA} · New offers</div></div>
-   <div class="ofertas">${l.of.map(d => { const v = l.vendido.includes(d) || P.tem(d), e = ESPECIES[d]; return `<div class="of" style="--g:${grad(e.tipos[0])}"><img src="home_m/${d}.webp"><div class="nm h">${e.nome}</div><div class="tp">${chips(e.tipos)}</div>
-     <div class="btn ${v ? 'vid desl' : 'volt'}" data-b="${d}">${v ? 'Owned' : `<span class="mo"></span>${P.preco(d).toLocaleString('en')}`}</div></div>`; }).join('')}</div>
+  // v157 (pedido dele 15/12): o que já foi comprado some da loja; Pokémon que ele já teve (evoluiu e saiu da coleção) pode voltar, com a marca de capturado
+  const todas = Object.entries(P.SEGURA).filter(([, it]) => it.mega), pedras = todas.filter(([k, it]) => P.tem(it.mega) && !P.temSegura(k)), pedrasFora = todas.filter(([k, it]) => !P.tem(it.mega) && !P.temSegura(k)).length;
+  const ofs = l.of.filter(d => !l.vendido.includes(d) && !P.tem(d)), itens = Object.entries(P.SEGURA).filter(([k, it]) => !it.mega && !P.temSegura(k));
+  $('metaCorpo').innerHTML = `<div class="cab"><h1>Shop</h1><span class="mut cnt">${ofs.length} POKÉMON TODAY</span><div class="btn vid mini" id="bRenova" style="margin-left:auto"><span class="mo"></span>${P.MOEDAS_RENOVA} · New offers</div></div>
+   <div class="ofertas">${ofs.map(d => { const e = ESPECIES[d], cap = prog.reg && prog.reg[d]; return `<div class="of" style="--g:${grad(e.tipos[0])}">${cap ? '<i class="jaCap" title="Caught before"></i>' : ''}<img src="home_m/${d}.webp"><div class="nm h">${e.nome}</div><div class="tp">${chips(e.tipos)}</div>
+     <div class="btn volt" data-b="${d}"><span class="mo"></span>${P.preco(d).toLocaleString('en')}</div></div>`; }).join('') || '<div class="mut vazio">You bought every offer today. Tap New offers for more.</div>'}</div>
    <div class="sub" style="margin:22px 0 10px">HELD ITEMS <span class="mut">· BUY ONCE, ANY POKÉMON CAN HOLD IT</span></div>
-   <div class="segura">${Object.entries(P.SEGURA).filter(([, it]) => !it.mega).map(([k, it]) => { const t = P.temSegura(k); return `<div class="glass sg ${t ? 'tem' : ''}" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn ${t ? 'vid desl' : 'volt'} mini">${t ? 'Owned' : `<span class="mo"></span>${it.m.toLocaleString('en')}`}</div></div>`; }).join('')}</div>
+   <div class="segura">${itens.map(([k, it]) => `<div class="glass sg" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn volt mini"><span class="mo"></span>${it.m.toLocaleString('en')}</div></div>`).join('') || '<div class="mut">You own every held item.</div>'}</div>
    <div class="sub" style="margin:22px 0 10px">MEGA STONES <span class="mut">· ONLY FOR POKÉMON YOU OWN · ${pedrasFora} MORE UNLOCK WITH NEW POKÉMON</span></div>
-   <div class="segura">${pedras.map(([k, it]) => { const t = P.temSegura(k); return `<div class="glass sg ${t ? 'tem' : ''}" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small>${megaInfo(k)}</div><div class="btn ${t ? 'vid desl' : 'volt'} mini">${t ? 'Owned' : `<span class="mo"></span>${it.m.toLocaleString('en')}`}</div></div>`; }).join('') || '<div class="mut">Catch or buy a Pokémon that can Mega Evolve to see its stone here.</div>'}</div>
+   <div class="segura">${pedras.map(([k, it]) => `<div class="glass sg" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small>${megaInfo(k)}</div><div class="btn volt mini"><span class="mo"></span>${it.m.toLocaleString('en')}</div></div>`).join('') || `<div class="mut">${pedrasFora ? 'Catch or buy a Pokémon that can Mega Evolve to see its stone here.' : 'You own every Mega Stone.'}</div>`}</div>
    <div class="sub" style="margin:22px 0 10px">SUPPLIES</div>
    <div class="itens">${Object.entries(P.ITENS).map(([k, it]) => `<div class="glass it"><div class="h">${it.nome}</div><div class="mut">${it.txt}</div><div class="btn vid mini" data-i="${k}"><span class="mo"></span>${it.m}</div></div>`).join('')}</div>`;
   $('bRenova').onclick = () => confirmar(`New offers for ${P.MOEDAS_RENOVA} coins?`, () => { const r = P.renovarLoja(); if (r) aviso(r); abrir('loja'); });
@@ -745,7 +748,6 @@ function loja() {
   for (const b of $('metaCorpo').querySelectorAll('[data-i]')) b.onclick = () => {
     const k = b.dataset.i;
     if (k === 'tp1' || k === 'tp2') { const it = P.ITENS[k]; return confirmar(`Buy ${it.nome} for ${it.m} coins?`, () => { const r = P.usarItem(k); if (r) aviso(r); else aviso(it.txt.toUpperCase(), 1); abrir('loja'); }); }
-    if (k === 'cura') { const r = P.usarItem('cura'); if (r) aviso(r); else aviso('EVERYONE IS READY', 1); return abrir('loja'); }
     const l2 = P.donos().filter(d => P.caminhos(d).some(c => c.r.b || c.r.ou));
     const f = modal(`<div class="h tit">Give a Rare Candy to…</div><div class="gradeMini">${l2.map(x => `<div class="mn" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="home_m/${x}.webp"><b>${ESPECIES[x].nome}</b></div>`).join('') || '<div class="mut">No Pokémon that can evolve.</div>'}</div>`,
       m => { for (const c of m.querySelectorAll('[data-d]')) c.onclick = () => { const r = P.usarItem('doce', +c.dataset.d); f(); if (r) aviso(r); else aviso('+1 BATTLE', 1); if (prog.fila.length) seguirFila(); else abrir('loja'); }; });

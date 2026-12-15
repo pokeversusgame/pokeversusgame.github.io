@@ -11,7 +11,7 @@ export const ROUPAS = [
 ];
 // v137 LIGA (pedido dele 14/12: "lutar contra treinadores"): 8 líderes de ginásio, a Elite dos Quatro e o campeão, em ordem.
 // Cada um com time fixo de 3, a arena do tipo dele e nível que sobe a cada degrau. Vencer pela 1ª vez paga as moedas e libera a roupa dele.
-export const LIGA_REVANCHE = 60;
+export const LIGA_REVANCHE = 100;   // v157: antes 60
 export const LIGA = [
   {id: 'brock', nome: 'BROCK', classe: 'GYM LEADER', roupa: 'l_brock', tipo: 'ROCK', time: [74, 95, 111], arena: 'ruins', lv: 46, moedas: 250, ins: 'Boulder Badge'},
   {id: 'misty', nome: 'MISTY', classe: 'GYM LEADER', roupa: 'l_misty', tipo: 'WATER', time: [54, 120, 121], arena: 'tidepool', lv: 48, moedas: 300, ins: 'Cascade Badge'},

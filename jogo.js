@@ -1174,9 +1174,10 @@ $('faixaTroca').addEventListener('pointerdown',ev=>{if(!L||!escolhaAberta())retu
 
 // ---------- RESULTADO ----------
 const PTS_FMT={1:[18,-14],3:[24,-18],6:[32,-24]};
+const MOEDAS_LUTA={v:200,e:70,d:50};   // v157 (pedido dele 15/12: progressão difícil): antes 120/40/30
 function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede)return resultadoOnline();   // treino nunca registra nada
   const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,pf=PTS_FMT[L.formato]||PTS_FMT[1];
-  const LG=L.liga,pts=L.chefe||LG?0:venceu?pf[0]:empate?0:pf[1],moedas=LG?(venceu?0:30):venceu?120:empate?40:30;prog.pontos+=pts;prog.moedas+=moedas;
+  const LG=L.liga,pts=L.chefe||LG?0:venceu?pf[0]:empate?0:pf[1],moedas=LG?(venceu?0:50):venceu?MOEDAS_LUTA.v:empate?MOEDAS_LUTA.e:MOEDAS_LUTA.d;prog.pontos+=pts;prog.moedas+=moedas;
   const RL=LG&&venceu?P.venceuLiga(LG.id):null;   // v137: prêmio da liga (1ª vitória: moedas do líder e a roupa dele; revanche: pouco)if(venceu)prog.vitorias++;else if(!empate)prog.derrotas++;
   for(const f of L.times[0])prog.batalhas[f.dex]=(prog.batalhas[f.dex]||0)+1;
   if(!L.chefe&&!LG)P.registrarArena({fx:P.faixaDe(prog.pontos-pts).i,lv:(L.times[1][0]._bd&&L.times[1][0]._bd.lv)||50,fmt:L.formato,ar:arenaSel,eu:L.times[0].map(f=>f.dex),rv:L.times[1].map(f=>f.dex),r:venceu?1:empate?0:-1,vivos:L.times[0].filter(f=>f.hp>0).length,kos:L.times[0].reduce((a,f)=>a+(f.kos||0),0),t:Math.round(L.fim.t)});   // v124: histórico da Arena
@@ -1205,7 +1206,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
    <div class="linha-xp"><img src="home_m/${eu.dex}.webp" ${eu.hp<=0?'style="filter:grayscale(.8) drop-shadow(0 10px 12px rgba(0,0,0,.5))"':''}><div style="flex:1">
     <div style="display:flex;align-items:center;gap:10px"><span class="h" style="font-size:28px">${e.nome}</span>${venceu?'<span class="chip" style="background:var(--volt);color:#141a05">MVP</span>':''}<span style="margin-left:auto;color:var(--volt);font-weight:800">${prog.batalhas[eu.dex]} BATTLES</span></div>
     ${evo?`${rz.pct!=null?`<div class="bar" style="margin:10px 0 8px"><i style="width:${Math.min(100,rz.pct*100)}%"></i></div>`:''}<div style="font-size:13px;font-weight:700;margin-top:8px;color:${rz.pronto?'var(--volt)':'var(--mut)'}">${rz.txt}</div>`:'<div class="mut" style="font-size:13px;font-weight:700;margin-top:8px">FINAL FORM</div>'}
-    ${eu.hp<=0?'<div style="font-size:13px;font-weight:700;color:#FF7A9A;margin-top:4px">FAINTED · RESTS 15:00 AT THE POKÉ CENTER</div>':''}</div></div>
+</div></div>
    <div class="linha-xp" style="opacity:.8"><img src="home_m/${rv.dex}.webp" ${rv.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><div class="mut" style="font-size:13px;font-weight:700">RIVAL</div><span class="h" style="font-size:28px">${rv.nome}</span>
     <div class="mut" style="font-size:13px;font-weight:700;margin-top:6px">${rv.golpesDados} MOVES · ${rv.danoFeito} DAMAGE</div></div></div>`;
   const meus=L.times[0].map(f=>f.dex),ch=L.chefe&&!R.pego?L.chefe:null;if(meus.some(P.descansa))$('bRev').classList.add('desl');
