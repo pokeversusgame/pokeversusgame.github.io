@@ -21,7 +21,7 @@ const VENTO = re('Gust|Hurricane|Air Cutter|Twister|Petal Blizzard|Blizzard|Heat
 const temSec = g => !!(g.ef && (g.ef.brn || g.ef.par || g.ef.psn || g.ef.frz || g.ef.slp || g.ef.tri || g.ef.fl || g.ef.cnf || (g.ef.ele && g.ef.elep) || (g.ef.eud && g.ef.eudp && Object.values(g.ef.eud).some(v => v > 0))));
 
 // ---------- clima ----------
-export const CLIMA_DUR = 20, CLIMA_NAT_DUR = 18;
+export const CLIMA_DUR = 60, CLIMA_NAT_DUR = 60;   // v153 (pedido dele): clima dura 60 s (antes 18 a 20)
 const CLIMA_HAB = {DRIZZLE: 'chuva', DROUGHT: 'sol', SANDSTREAM: 'areia', SNOWWARNING: 'granizo', PRIMORDIALSEA: 'chuva', DESOLATELAND: 'sol', ORICHALCUMPULSE: 'sol', SANDSPIT: 'areia'};
 const CLIMA_ARENA = {'Tide Pool': 'chuva', 'Swamp': 'chuva', 'The Caldera': 'sol', 'Desert': 'areia', 'Glacier': 'granizo'};   // clima natural da arena, de tempos em tempos
 const CLIMA_BOLA = {chuva: 'WATER', sol: 'FIRE', areia: 'ROCK', granizo: 'ICE'};
@@ -44,7 +44,7 @@ function fere(L, f, frac, por) { if (!f.vivo || f.hab === 'MAGICGUARD') return; 
 // ---------- entrada e saída de campo ----------
 export function entra(L, f) {
   if (!f || !f.vivo) return; f._habT = 0; const o = L.outro(f), k = f.hab;
-  if (CLIMA_HAB[k] && k !== 'SANDSPIT') { aviso(L, f); setClima(L, CLIMA_HAB[k], k === 'PRIMORDIALSEA' || k === 'DESOLATELAND' ? 40 : CLIMA_DUR, f); }
+  if (CLIMA_HAB[k] && k !== 'SANDSPIT') { aviso(L, f); setClima(L, CLIMA_HAB[k], k === 'PRIMORDIALSEA' || k === 'DESOLATELAND' ? 120 : CLIMA_DUR, f); }
   if (k === 'TRACE' && o && o.hab && !['TRACE', 'MULTITYPE', 'STANCECHANGE', 'SCHOOLING', 'COMATOSE', 'DISGUISE', 'RKSSYSTEM', 'BATTLEBOND', 'POWERCONSTRUCT', 'ZEROTOHERO', 'COMMANDER', 'IMPOSTER'].includes(o.hab)) { f._habOrig = f._habOrig || f.hab; f.hab = o.hab; aviso(L, f); entra(L, f); return; }
   if (k === 'INTIMIDATE' && o && o.vivo) { aviso(L, f);
     if (h(o, 'INNERFOCUS', 'OBLIVIOUS', 'OWNTEMPO', 'SCRAPPY')) aviso(L, o);
@@ -70,7 +70,7 @@ export function sai(L, f) {
 export function passo(L, dt) {
   // clima natural da arena e duração do clima
   const nat = CLIMA_ARENA[L.mapa.nome];
-  if (nat && !L.fim) { if (L.climaProx == null) L.climaProx = 25 + L.rnd() * 20; L.climaProx -= dt; if (L.climaProx <= 0) { L.climaProx = 45 + L.rnd() * 25; if (!L.clima) setClima(L, nat, CLIMA_NAT_DUR, null); } }
+  if (nat && !L.fim) { if (L.climaProx == null) L.climaProx = 25 + L.rnd() * 20; L.climaProx -= dt; if (L.climaProx <= 0) { L.climaProx = CLIMA_NAT_DUR + 30 + L.rnd() * 25; if (!L.clima) setClima(L, nat, CLIMA_NAT_DUR, null); } }
   if (L.clima) { L.clima.t -= dt; if (L.clima.t <= 0) { L.clima = null; L.emit({tipo: 'clima', c: null}); } }
   const c = clima(L);
   for (const f of L.f) { if (!f || !f.vivo) continue; f._habT = (f._habT || 0) + dt; f._habS = (f._habS || 0) + dt; if (f._habS < 1) continue; f._habS -= 1; porSegundo(L, f, c); }
@@ -197,6 +197,7 @@ export function multAtq(L, f, alvo, g, t, ef, fis, crit, stab) {
   aura('FAIRY', 'FAIRYAURA'); aura('DARK', 'DARKAURA');
   if (c === 'chuva') { if (t === 'WATER') m *= 1.5; else if (t === 'FIRE') m *= .5; }
   if (c === 'sol') { if (t === 'FIRE') m *= 1.5; else if (t === 'WATER') m *= .5; }
+  if ((g.nome === 'Solar Beam' || g.nome === 'Solar Blade') && (c === 'chuva' || c === 'areia' || c === 'granizo')) m *= .5;   // v153: série: metade do poder fora do sol e do tempo limpo
   return m;
 }
 export function multDef(L, f, alvo, g, t, ef, fis) {

@@ -511,7 +511,7 @@ function descGolpe(n) {
   if (FORMA_TXT[G.forma] && !(G.forma === 'si' && G.cat === 'S')) p.push(FORMA_TXT[G.forma]);
   if (G.prio) p.push('Strikes first');
   if (G.crit) p.push('High critical-hit chance');
-  if (ef.prot) p.push('Blocks attacks for 1 s');
+  if (ef.prot) p.push('Blocks attacks for 1 s; a block halves the recharge');
   if (ef.eu && euTxt(ef.eu)) p.push(euTxt(ef.eu));
   if (ef.eud) { const up = Object.values(ef.eud).some(v => v > 0); p.push((ef.eudp ?? 1) >= 1 ? euTxt(ef.eud) : `${chance(ef.eudp)} to ${up ? 'raise' : 'lower'} your ${stTxt(ef.eud)}`); }
   if (ef.euc) p.push(`${chance(ef.euc.p)} to raise your ${stTxt(ef.euc)}`);

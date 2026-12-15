@@ -1081,7 +1081,7 @@ export const GOLPES = {
   'Coil': {t:'POISON',cat:'S',ef:{eu:{ATK:1,DEF:1}}},
   'Confusion': {t:'PSYCHIC',cat:'E',pw:50},
   'Cosmic Power': {t:'PSYCHIC',cat:'S',ef:{eu:{DEF:1,SPD:1}}},
-  'Cotton Guard': {t:'GRASS',cat:'S',ef:{eu:{DEF:2}}},
+  'Cotton Guard': {t:'GRASS',cat:'S',ef:{eu:{DEF:3}}},
   'Covet': {t:'NORMAL',cat:'P',pw:60,forma:'contato'},
   'Crabhammer': {t:'WATER',cat:'P',pw:100,crit:1,forma:'contato'},
   'Cross Chop': {t:'FIGHTING',cat:'P',pw:100,crit:1,forma:'contato'},
@@ -1187,7 +1187,7 @@ export const GOLPES = {
   'Liquidation': {t:'WATER',cat:'P',pw:85,forma:'contato'},
   'Low Kick': {t:'FIGHTING',cat:'P',pw:60,forma:'contato'},
   'Lunge': {t:'BUG',cat:'P',pw:80,forma:'contato'},
-  'Luster Purge': {t:'PSYCHIC',cat:'E',pw:70},
+  'Luster Purge': {t:'PSYCHIC',cat:'E',pw:95},
   'Magical Leaf': {t:'GRASS',cat:'E',pw:60,forma:'cone'},
   'Magnitude': {t:'GROUND',cat:'P',pw:70,forma:'onda'},
   'Mega Drain': {t:'GRASS',cat:'E',pw:40},
@@ -1195,7 +1195,7 @@ export const GOLPES = {
   'Mega Punch': {t:'NORMAL',cat:'P',pw:80,forma:'contato'},
   'Metal Claw': {t:'STEEL',cat:'P',pw:50,forma:'contato'},
   'Mirror Shot': {t:'STEEL',cat:'E',pw:65},
-  'Mist Ball': {t:'PSYCHIC',cat:'E',pw:70},
+  'Mist Ball': {t:'PSYCHIC',cat:'E',pw:95},
   'Moonblast': {t:'FAIRY',cat:'E',pw:95},
   'Mud Bomb': {t:'GROUND',cat:'E',pw:65},
   'Mud Shot': {t:'GROUND',cat:'E',pw:55},
@@ -1264,7 +1264,7 @@ export const GOLPES = {
   'Shadow Claw': {t:'GHOST',cat:'P',pw:70,crit:1,forma:'contato'},
   'Shadow Force': {t:'GHOST',cat:'P',pw:120,forma:'contato'},
   'Shadow Sneak': {t:'GHOST',cat:'P',pw:40,prio:1,forma:'contato'},
-  'Shell Smash': {t:'NORMAL',cat:'S',ef:{eu:{ATK:2,SPA:2,SPE:2}}},
+  'Shell Smash': {t:'NORMAL',cat:'S',ef:{eu:{ATK:2,SPA:2,SPE:2,DEF:-1,SPD:-1}}},
   'Shell Trap': {t:'FIRE',cat:'E',pw:150},
   'Shift Gear': {t:'STEEL',cat:'S',ef:{eu:{ATK:1,SPE:2}}},
   'Shock Wave': {t:'ELECTRIC',cat:'E',pw:60,forma:'raio'},
@@ -1337,6 +1337,8 @@ export const GOLPES = {
 };
 // v103: golpes que faltavam (Dragon Darts e outros 271), gerados dos dados oficiais; nunca sobrescrevem os antigos
 for (const [n, g] of Object.entries(GOLPES_NOVOS)) if (!GOLPES[n]) GOLPES[n] = g;
+// v153: golpes de vários acertos com o pw total certo (soma dos acertos; o motor divide entre eles)
+for (const [n, pw] of [['Population Bomb', 100], ['Beat Up', 75], ['Triple Dive', 90], ['Triple Axel', 120], ['Triple Kick', 60]]) if (GOLPES[n]) GOLPES[n] = {...GOLPES[n], pw};
 
 // 13/12 v112 (pedido dele: efeitos secundários de todos os golpes): conferidos contra os jogos oficiais. Corrige quem aplicava no alvo o que é do usuário
 // (Draco Meteor, V-create...), soma os que faltavam e liga troca (U-turn, Volt Switch, Flip Turn, Parting Shot) e arrasto (Dragon Tail, Circle Throw).

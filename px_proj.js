@@ -618,7 +618,7 @@ export const camada = registrar({
   cobre(g) { return !!g && (g.forma === 'proj' || g.forma === 'raio'); },
   evento(e, L) {
     LL = L || LL; const g = e.g || (e.p && e.p.g);
-    if (!g || !(g.forma === 'proj' || g.forma === 'raio')) return;
+    if (!g || !(g.forma === 'proj' || g.forma === 'raio') || g.tornado) return;   // v153: o tornado é desenhado pelo px_area
     switch (e.tipo) {
       case 'golpe': carga(e.f, e.g); break;
       case 'proj': if (e.p) novo(e.p); break;

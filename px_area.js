@@ -129,7 +129,8 @@ const easeBack = u => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 
 
 // ================================================================== ONDA ==================================================================
 const EST_ONDA = { Earthquake: 'terra', Bulldoze: 'terra', Magnitude: 'terra', "Land's Wrath": 'terra', 'Precipice Blades': 'espinhos', Discharge: 'raios', 'Parabolic Charge': 'raios',
-  Surf: 'mar', 'Muddy Water': 'mar', 'Origin Pulse': 'mar', 'Sludge Wave': 'mar', 'Dazzling Gleam': 'fada', 'Petal Blizzard': 'petalas', 'Lava Plume': 'lava' };
+  Surf: 'mar', 'Muddy Water': 'mar', 'Origin Pulse': 'mar', 'Sludge Wave': 'mar', 'Dazzling Gleam': 'fada', 'Petal Blizzard': 'petalas', 'Lava Plume': 'lava',
+  'Hyper Voice': 'som', Boomburst: 'som', 'Disarming Voice': 'som', Round: 'som', Overdrive: 'som', 'Bug Buzz': 'som' };   // v153: som em volta
 const EST_TIPO = { GROUND: 'terra', ROCK: 'terra', ELECTRIC: 'raios', WATER: 'mar', POISON: 'mar', FAIRY: 'fada', GRASS: 'petalas', FIRE: 'lava' };
 function mkOnda(ev) {
   const f = ev.f, g = ev.g, R = ev.R || g.alc || 140, cx = ev.x, cy = ev.y, nome = g.nome, est = EST_ONDA[nome] || EST_TIPO[g.t] || 'pulso';
@@ -137,7 +138,7 @@ function mkOnda(ev) {
   const e = { f, g, R, cx, cy, P, est, nome, dur: 3.4, cams: ['chao', 'atras', 'frente'], rg: (t) => R * easeOut(clamp(t / .42, 0, 1)), acc: 0 };
   const alvo = LREF && LREF.outro ? LREF.outro(f) : null; e.aim = alvo ? Math.atan2(alvo.y - f.y, alvo.x - f.x) : (f.mira || 0);
   e.hf = f.raio * 2.6;
-  ({ terra: iniTerra, espinhos: iniTerra, raios: iniRaios, mar: iniMar, fada: iniFada, petalas: iniPetalas, lava: iniLava, pulso: iniPulso }[est])(e);
+  ({ terra: iniTerra, espinhos: iniTerra, raios: iniRaios, mar: iniMar, fada: iniFada, petalas: iniPetalas, lava: iniLava, pulso: iniPulso, som: iniSom }[est])(e);
   return add(e);
 }
 // ---- terra: o chão racha e pula em placas
@@ -472,7 +473,7 @@ const EST_SI = { 'Swords Dance': 'espadas', 'Iron Defense': 'metal', Harden: 'me
   'Cotton Guard': 'algodao', 'Shell Smash': 'casca', 'Quiver Dance': 'borboleta', 'Shift Gear': 'engrenagem', 'Hone Claws': 'garras', Geomancy: 'geo' };
 function mkSi(f, g) {
   const nome = g.nome; let est = EST_SI[nome];
-  if (!est) est = g.ef && g.ef.prot ? 'metal' : g.ef && g.ef.cur ? 'cura' : 'aneis';
+  if (!est) est = g.ef && g.ef.prot ? 'escudo' : g.ef && g.ef.cur ? 'cura' : 'aneis';
   const P = nome === 'Swords Dance' || est === 'metal' && g.t === 'NORMAL' ? PL.STEEL : est === 'forca' && g.t === 'NORMAL' ? PL.FIGHTING : est === 'crescer' ? PL.CRESCE : est === 'algodao' ? PL.ALGODAO : est === 'borboleta' ? PL.BUG : pl(g.t);
   const e = { f, g, P, est, nome, dur: 1.3, si: 1, cams: ['chao', 'atras', 'frente'], hf: f.raio * 2.6, acc: 0 };
   (SI[est] || SI.aneis)(e); return add(e);
@@ -499,6 +500,30 @@ SI.metal = (e) => { const { f, P } = e, hard = e.nome === 'Harden'; e.dur = hard
     for (let i = 4; i <= 8; i++) if (e.nome === 'Barrier') { Q(k, pts[i][0] - 4, pts[i][1] - 4, 8, 8, P[4], q); }
     const gl = clamp((t - .15) / .5, 0, 1); if (gl > 0 && gl < 1) { const gx = c.x - rx + gl * rx * 2; for (let j = 0; j < 2; j++) Ln(k, gx - e.hf * .3 + j * 14, c.y + ry * .7, gx + e.hf * .3 + j * 14, c.y - ry * .7, j ? 4 : 8, P[4], q); }
     const tw = [[-1, -.5], [1, -.7], [.6, .6], [-.7, .7]]; tw.forEach((p, i) => { const ph = t - .2 - i * .12; if (ph > 0 && ph < .35) star4(k, c.x + p[0] * rx, c.y + p[1] * ry, 20 * sin(ph / .35 * Math.PI) + 4, P[4], q); }); }; };
+// v153 escudos (Protect, Detect, Spiky Shield...): bolha que dura enquanto o escudo vale, cor e enfeite de cada golpe, pisca ao bloquear
+const ESC_P = { Protect: ['#0f4740', '#0f8070', '#2fd0a0', '#9fffd8', '#ffffff'], Detect: PL.FIGHTING, 'Spiky Shield': PL.GRASS, 'Baneful Bunker': PL.POISON,
+  'King’s Shield': PL.STEEL, "King's Shield": PL.STEEL, 'Silk Trap': PL.BUG, Obstruct: PL.DARK };
+SI.escudo = (e) => { const { f } = e, nm = e.nome, P = e.P = ESC_P[nm] || pl(e.g.t); e.dur = 1; e.fim = null; e.hitT = -9; e.esc = 1;
+  e.up = () => { if (e.fim != null || !LREF) return; const on = f.protegido > LREF.t; if (on) e.viu = 1; if (on) e.dur = e.t + 1; else if (e.viu || e.t > .6) { e.fim = e.t; e.dur = e.t + .25; } };   // o escudo só vale depois do aviso do golpe
+  e.dr = (k, cam) => { const t = e.t, c = bodyC(e), gr = easeOut(clamp(t / .15, 0, 1)), q = e.fim == null ? 0 : stg(t - e.fim, 0, .25), rx = (f.raio * 1.35 + 10) * gr, ry = e.hf * .62 * gr, x = c.x, y = c.y,
+      h = t - e.hitT, fl = h >= 0 && h < .22, Pr = fl ? [P[0], P[3], P[4], '#ffffff', '#ffffff'] : P, pt = a => [x + cos(a) * rx, y + sin(a) * ry];
+    if (rx <= 4) return;
+    if (cam === 'chao') { E(k, x, c.fy, rx * .9, rx * .32, P[1], Math.max(q, 3)); return; }
+    if (cam === 'atras') { E(k, x, y, rx, ry, fl ? P[4] : P[2], Math.max(q, fl ? 2 : 3)); return; }
+    if (cam !== 'frente') return;
+    Rg3(k, x, y, rx, ry, fl ? 12 : 8, Pr, q);
+    if (nm === 'Spiky Shield' || nm === 'Baneful Bunker') for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * .6, [bx, by] = pt(a), tx = x + cos(a) * (rx + 16), ty = y + sin(a) * (ry + 16); Ln(k, bx, by, tx, ty, 8, P[0], q); Ln(k, bx, by, tx, ty, N, P[3], q); }
+    if (nm === 'Baneful Bunker') for (let i = 0; i < 3; i++) { const u = (t * 1.4 + i / 3) % 1, dx = x + (i - 1) * rx * .55; E(k, dx, y + ry * .55 + u * 26, 6, 8, P[0], Math.max(q, stg(u, .6, 1))); E(k, dx, y + ry * .55 + u * 26, 4, 6, P[3], Math.max(q, stg(u, .6, 1))); }
+    if (nm === 'King’s Shield' || nm === "King's Shield") { const sx = x + fac(f) * rx * .8, sy = y; Q(k, sx - 14, sy - 16, 28, 20, P[0], q); Q(k, sx - 10, sy - 12, 20, 16, P[2], q);
+      for (let j = 0; j < 4; j++) { Q(k, sx - 14 + j * 4, sy + 4 + j * 4, 28 - j * 8, N, P[0], q); Q(k, sx - 10 + j * 3, sy + 4 + j * 3, Math.max(N, 20 - j * 6), N, P[2], q); }
+      Q(k, sx - 2, sy - 12, 4, 22, '#f0c030', q); Q(k, sx - 10, sy - 6, 20, 4, '#f0c030', q); }
+    if (nm === 'Silk Trap') { const qq = Math.max(q, 2); for (let i = 0; i < 6; i++) { const [bx, by] = pt(i / 6 * TAU + .3); Ln(k, x, y, bx, by, N, P[4], qq); } Rg(k, x, y, rx * .45, ry * .45, N, P[4], qq); Rg(k, x, y, rx * .75, ry * .75, N, P[4], qq); }
+    if (nm === 'Obstruct') { const qq = Math.max(q, 1), d = .55; Ln(k, x - rx * d, y - ry * d, x + rx * d, y + ry * d, 12, P[0], qq); Ln(k, x + rx * d, y - ry * d, x - rx * d, y + ry * d, 12, P[0], qq);
+      Ln(k, x - rx * d, y - ry * d, x + rx * d, y + ry * d, 6, P[3], qq); Ln(k, x + rx * d, y - ry * d, x - rx * d, y + ry * d, 6, P[3], qq); }
+    if (nm === 'Detect' && t < .45) star4(k, x, y - ry - 6, 26 * sin(t / .45 * Math.PI) + 6, P[4], q, '#ffffff');
+    if (nm === 'Protect') [[-.55, -.6], [.6, -.45], [.35, .7]].forEach((p, i) => { const ph = (t * 1.6 + i * .33) % 1; if (ph < .4) star4(k, x + p[0] * rx, y + p[1] * ry, 14 * sin(ph / .4 * Math.PI) + 4, P[4], q); });
+    if (fl) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + e.hitT * 3, [bx, by] = pt(a), s = 22 * (1 - h / .22) + 6; star4(k, bx, by, s, '#ffffff', 0, P[3]); }
+  }; };
 // Dragon Dance: duas hélices de chamas de dragão subindo em espiral
 SI.dragao = (e) => { const { f, P } = e; e.dur = 1.5;
   e.dr = (k, cam) => { const t = e.t, c = bodyC(e), M = 15, vis = Math.ceil(M * clamp(t / .55, 0, 1)), qa = stg(t, 1.1, 1.5);
@@ -610,9 +635,70 @@ SI.cura = (e) => { const { f, P } = e; e.dur = 1.2; const G = PL.GRASS;
   e.up = (dt) => { e.acc += dt; if (e.t < .8 && e.acc > .08) { e.acc = 0; const c = bodyC(e); esp(c.x + rr(-f.raio, f.raio) * 1.3, c.fy - rr(0, e.hf * .6), 'cr', G[3], rr(.7, 1), N * 3, -rr(40, 90)); } };
   e.dr = (k, cam) => { if (cam === 'chao') { const c = bodyC(e); Rg3(k, c.x, c.fy, f.raio * 1.6 * easeOut(clamp(e.t / .4, 0, 1)), f.raio * .6, 8, G, Math.max(1, stg(e.t, .7, 1.2))); } }; };
 
+
+// ---- v153 som: ondas sonoras grossas que se abrem em volta (Hyper Voice, Boomburst, Bug Buzz...)
+function iniSom(e) { const { R, cx, f, g } = e, big = g.nome === 'Boomburst', nb = big ? 6 : 4, P = g.nome === 'Bug Buzz' ? PL.BUG || pl('BUG') : e.P; e.dur = 1.3; e.by = e.cy - f.raio * .5;
+  e.dr = (k, cam) => { const t = e.t;
+    if (cam === 'chao') { const r = Math.min(R, t * R * 2.2); if (r > 4) E(k, cx, e.cy, r, r * YR, P[3], Math.max(3, stg(t, .5, 1.1))); return; }
+    if (cam !== 'frente') return;
+    for (let b = 0; b < nb; b++) { const r = (t - .09 * b) * R * 2.2; if (r < 8 || r > R * 1.05) continue; const th = Math.round((10 + r * (big ? .07 : .05)) / N) * N, q = stg(r / R, .75, 1.05);
+      Rg(k, cx, e.by, r, r * YR, th + 8, P[0], q); Rg(k, cx, e.by, r, r * YR, th, b % 2 ? P[2] : P[3], q); Rg(k, cx, e.by, r - th * .2, (r - th * .2) * YR, N, P[4], q); } }; }
+
+// ================================================================== ÁREA (v153) ==================================================================
+// Blizzard: nevasca grande que cai na região do alvo; Rock Slide: rochas que despencam ali
+function mkArea(ev) {
+  const f = ev.f, g = ev.g, R = ev.R || 120, alvo = LREF && LREF.outro ? LREF.outro(f) : null;
+  const e = { f, g, R, cx: ev.x, cy: ev.y, segue: ev.segue, alvo, cams: ['chao', 'atras', 'frente'], acc: 0, pt: [], cl: [] };
+  e.c = () => { if (e.segue && e.alvo && e.t < .6) { e.cx = e.alvo.x; e.cy = e.alvo.y; } return [e.cx, e.cy]; };
+  if (g.nome === 'Rock Slide' || g.t === 'ROCK') areaPedras(e); else areaNeve(e);
+  return add(e);
+}
+function areaNeve(e) {
+  const { R } = e, P = PL.ICE || pl('ICE'); e.dur = 2.3;
+  e.up = (dt) => { const [cx, cy] = e.c();
+    if (e.t < 1.5) { e.acc += dt * 240; while (e.acc >= 1) { e.acc--; if (e.pt.length < 170) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * R; e.pt.push({ dx: cos(a) * r, dy: sin(a) * r * YR, z: rr(160, 320), vz: rr(380, 560), w: rr(-1, 1), age: 0, l: rr(.6, 1), k: rnd() < .2 ? 2 : rnd() < .5 ? 1 : 0, sd: rnd() * 9 }); } } }
+    if (e.t < 1.2 && e.cl.length < 14 && rnd() < .5) { const a = rnd() * TAU, r = rr(0, R * .9); e.cl.push({ dx: cos(a) * r, dy: sin(a) * r * YR, r: rr(26, 46), age: 0, l: rr(.9, 1.3) }); }
+    for (const c of e.cl) c.age += dt; e.cl = e.cl.filter(c => c.age < c.l);
+    for (let i = e.pt.length - 1; i >= 0; i--) { const p = e.pt[i]; p.age += dt; p.z -= p.vz * dt; p.dx += p.w * 90 * dt; if (p.z <= 0 || p.age >= p.l) e.pt.splice(i, 1); } };
+  e.dr = (k, cam) => { const t = e.t, [cx, cy] = [e.cx, e.cy], a = easeOut(clamp(t / .5, 0, 1)), q = stg(t, 1.5, 2.3);
+    if (cam === 'chao') { Rg3(k, cx, cy, R * a, R * a * YR, 10, P, q); E(k, cx, cy, R * .92 * a, R * .92 * a * YR, P[4], Math.max(2, q)); return; }
+    if (cam === 'atras') { for (const c of e.cl) { const x = cx + c.dx, y = cy + c.dy - 230, qq = stg(c.age / c.l, .5, 1); E(k, x, y + 6, c.r, c.r * .7, P[1], Math.max(1, qq)); E(k, x, y, c.r * .9, c.r * .6, P[3], qq); E(k, x - c.r * .2, y - c.r * .2, c.r * .5, c.r * .32, P[4], qq); } return; }
+    for (const p of e.pt) { const x = cx + p.dx + sin(p.age * 8 + p.sd) * 5, y = cy + p.dy - p.z, qq = stg(p.age / p.l, .6, 1);
+      if (p.k === 2) { Q(k, x - 6, y - 10, 12, 20, P[0], qq); Q(k, x - 4, y - 8, N, 16, P[3], qq); Q(k, x - 8, y - 2, 16, N, P[3], qq); Q(k, x, y - 8, N, 8, P[4], qq); }
+      else if (p.k === 1) { Q(k, x - 6, y - 6, 12, 12, P[1], qq); Q(k, x - 4, y - 4, 8, 8, P[4], qq); }
+      else Q(k, x - 2, y - 2, N, N, p.sd > 4 ? P[3] : P[4], qq); }
+    if (t < 1.4) for (let i = 0; i < 5; i++) { const u = (t * 1.8 + i * .2) % 1, x = cx - R + u * R * 2, y = cy - 60 - i * 26; Ln(k, x, y, x + 46, y + 10, 4, P[4], stg(t, 1, 1.4)); } };
+}
+function areaPedras(e) {
+  const { R } = e, P = PL.ROCK || pl('ROCK'); e.dur = 2.6; e.rk = []; const n = 9;
+  for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = i === 0 ? 0 : Math.sqrt(rr(.1, 1)) * R, sz = ri(11, 18) * N;
+    e.rk.push({ dx: cos(a) * r, dy: sin(a) * r * YR, sz, tl: i === 0 ? .5 : rr(.25, .9), fall: rr(.38, .5), H: rr(380, 520), fm: [formaPedra(sz, i), formaPedra(sz, i + 31), formaPedra(sz, i + 77)], pop: 0, lv: rr(1.1, 1.6) }); }
+  e.up = (dt) => { const [cx, cy] = e.c(); for (const r of e.rk) if (!r.pop && e.t >= r.tl) { r.pop = 1; poeiraEm(cx + r.dx, cy + r.dy, 3, r.sz * 1.4); lascasEm(cx + r.dx, cy + r.dy, 3, [P[1], P[2], P[3]], 200); } };
+  e.dr = (k, cam) => { const t = e.t;
+    if (cam === 'chao') { const a = easeOut(clamp(t / .4, 0, 1)); if (t < .6) Rg(k, e.cx, e.cy, R * a, R * a * YR, N, '#2a1808', stg(t, .3, .6)); }
+    for (const r of e.rk) { const x = e.cx + r.dx, y = e.cy + r.dy, age = t - (r.tl - r.fall), q = stg(t - r.tl, r.lv, r.lv + .6);
+      if (cam === 'chao') { if (age > 0 && t < r.tl) { const u = clamp(age / r.fall, 0, 1); E(k, x, y, r.sz * (.2 + .55 * u), r.sz * (.1 + .27 * u), '#0e0804', 1); }
+        if (t >= r.tl) E(k, x, y + 4, r.sz * .75, r.sz * .35, '#1a0e06', Math.max(1, stg(t - r.tl, r.lv - .2, r.lv + .8))); continue; }
+      if (age < 0 || q >= 4) continue; const u = age / r.fall;
+      if (t < r.tl) { if (cam !== 'frente') continue; desPedra(k, x, y - r.H * (1 - u * u) - r.sz * .4, r.fm[Math.floor(t * 14 + r.dx) % 3], P); }
+      else { const v = clamp((t - r.tl) / .22, 0, 1), hop = sin(Math.PI * v) * 14; if (capa(x, y, r.sz * .4) !== cam) continue; desPedra(k, x, y - r.sz * .4 - hop, r.fm[0], P, q); } } };
+}
+// ---- v153 tornado que anda (Twister, Leaf Tornado): segue o projétil do motor
+function mkTornado(p) {
+  const g = p.g, lt = g.nome === 'Leaf Tornado', Pf = lt ? PL.GRASS : PL.DRAGON, f = p.dono, base = f ? f.raio * .6 : 20, hh = (f ? f.raio : 36) * 2.6 * 1.9;
+  const e = { p, g, cams: ['chao', 'frente'], dur: 99, fim: null, x: p.x, y: p.y + base };
+  e.up = (dt) => { if (e.fim == null && LREF && !LREF.proj.includes(p)) { e.fim = e.t; e.dur = e.t + .45; } if (e.fim == null) { e.x = p.x; e.y = p.y + base; }
+    if (e.fim == null && rnd() < .6) deb(e.x + rr(-24, 24), e.y, rr(10, 40), rr(-60, 60), 0, rr(120, 320), N, Pf[3], .6, 600); };
+  e.dr = (k, cam) => { const t = e.t, fade = e.fim == null ? 0 : stg(t - e.fim, 0, .45), gr = easeOut(clamp(t / .25, 0, 1));
+    if (cam === 'chao') { E(k, e.x, e.y + 4, 34 * gr, 13 * gr, '#0e0804', 2); return; }
+    const m = 18; for (let i = m - 1; i >= 0; i--) { const v = i / (m - 1), yy = e.y - v * hh * gr, rx = (10 + v * 42) * gr, off = sin(t * 12 + v * 5) * 9 * (.3 + v), c = i % 2 ? Pf[2] : Pf[3];
+      E(k, e.x + off, yy, rx + N, rx * .3 + N, Pf[0], fade); E(k, e.x + off, yy, rx, rx * .3, c, fade); Rg(k, e.x + off, yy, rx * .85, rx * .26, N, Pf[4], fade, sin(t * 9 + i) * 2, sin(t * 9 + i) * 2 + 2.4); } };
+  return add(e);
+}
+
 // ================================================================== API da camada ==================================================================
 export const camada = registrar({
-  cobre(g) { return !!g && (g.forma === 'cone' || g.forma === 'onda' || g.forma === 'pilares' || g.forma === 'si'); },
+  cobre(g) { return !!g && (g.forma === 'cone' || g.forma === 'onda' || g.forma === 'pilares' || g.forma === 'si' || g.forma === 'area' || !!g.tornado); },
   evento(e, L) {
     LREF = L;
     switch (e.tipo) {
@@ -620,6 +706,9 @@ export const camada = registrar({
       case 'onda': if (e.g && this.cobre(e.g)) mkOnda(e); break;
       case 'cone': if (e.g && this.cobre(e.g)) mkCone(e); break;
       case 'pilar': mkPilar(e); break;
+      case 'area': if (e.g) mkArea(e); break;
+      case 'proj': if (e.p && e.p.g && e.p.g.tornado) mkTornado(e.p); break;
+      case 'desviou': if (e.bloq) for (const x of FX) if (x.esc && x.f === e.f && x.fim == null) x.hitT = x.t; break;
     }
   },
   update(dt, L) {

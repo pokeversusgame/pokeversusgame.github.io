@@ -342,7 +342,7 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'hab':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.5,t:0,d:.9,txt:nomeHabL(e.k),cor:e.f.lado===0?'#8FE3FF':'#FF9DB5',peq:1});break;   // 13/12 habilidade agiu
   case 'clima':{const f0=L.f[0];vis.nums.push({x:f0?f0.x:0,y:f0?f0.y-f0.raio*3.2:0,t:0,d:1.4,txt:e.c?CLIMA_TXT[e.c]:'THE WEATHER CLEARED',cor:{chuva:'#7FB8FF',sol:'#FFC24A',areia:'#E0B878',granizo:'#D8F0FF'}[e.c]||'#D0D0D0'});break}
   case 'item':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:e.nome,cor:'#C8FF2E',peq:1});break;
-  case 'desviou':if(!e.f._dvAv||L.t-e.f._dvAv>.5){e.f._dvAv=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:'DODGED',cor:'#19D3FF',peq:1})}break;
+  case 'desviou':if(!e.f._dvAv||L.t-e.f._dvAv>.5){e.f._dvAv=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:e.bloq?'BLOCKED':'DODGED',cor:e.bloq?'#7CFFB2':'#19D3FF',peq:1})}break;
   case 'corte':break;
   case 'pilar':TR.racha(e.x,e.y+4,e.r*2.4);TR.placas(e.x,e.y+4,e.r*1.7,5,.8);TR.lascas(e.x,e.y,7,1);TR.poeira(e.x,e.y,e.r*1.5,6,1.3);vis.tremor=Math.max(vis.tremor,.3);som('anim/se/PRSFX- Rock Blast.wav',.35);break;
   case 'prende':vis.nums.push({x:e.alvo.x,y:e.alvo.y-e.alvo.raio*2.4,t:0,txt:'WRAPPED!',cor:'#FFC83D',peq:1});if(e.alvo.lado===0)vis.nums.push({x:e.alvo.x,y:e.alvo.y-e.alvo.raio*2.4-26,t:-.3,txt:'MASH 1-4 TO BREAK FREE!',cor:'#C8FF2E',peq:1});som('anim/se/PRSFX- Rock Climb.wav',.4);break;
@@ -373,6 +373,7 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'cavaSai':if(e.agua){vis.tremor=.5;e.f._saiT=L.t;respingo(e.x,e.y,e.f.raio,2.2);som('anim/se/PRSFX- Dive3.wav',.55);break}vis.tremor=e.toca?.3:.7;e.f._saiT=L.t;{const U=vis.ultRastro;if(U&&U[e.f.lado])TR.sulco(U[e.f.lado].x,U[e.f.lado].y,e.x,e.y,e.f.raio*.42);if(U)delete U[e.f.lado]}TR.buraco(e.x,e.y+2,e.f.raio*1.05);TR.racha(e.x,e.y+2,e.f.raio*2.8);TR.placas(e.x,e.y+2,e.f.raio*2.1,8,1.35);TR.lascas(e.x,e.y,12,1.3,10);TR.poeira(e.x,e.y,90,12,1.8);som('anim/se/PRSFX- Earthquake1.wav',.45);break;
   case 'proj':{const p=e.p;if(PX.cobre(p.g)){AG.soSom(p.g.nome);break}if(EF.estiloStatus(p.g.nome)){semAnim.add(p.id);AG.soSom(p.g.nome)}else if(!autoral(p.g.nome))semAnim.add(p.id);else if(!AG.tocar(p.g.nome,{...opL(p.dono,L.outro(p.dono)),id:p.id,proj:()=>({x:p.x,y:p.y,vivo:!p.morto&&L.proj.includes(p)})}))semAnim.add(p.id);else if(!(AG.info(p.g.nome)||{}).viagem)projSimples.add(p.id);break}
   case 'onda':vis.tremor=.35;break;
+  case 'area':vis.tremor=Math.max(vis.tremor,e.g&&e.g.t==='ROCK'?.4:.2);break;
   case 'cone':break;
   case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome)&&!PX.cobre(e.g))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
   case 'buff':if(e.b.nome!=='CC')vis.quadro={f:e.f,b:e.b,t:0,g:e.g};break;
@@ -880,6 +881,7 @@ function avisos(){for(const f of L.f){const p=f.preparo;if(!p)continue;const g=p
   c.save();c.globalAlpha=.25+.35*u;c.fillStyle=`rgba(${cor},.35)`;c.strokeStyle=`rgba(${cor},.9)`;c.lineWidth=2;const a=f.mira;
   if(g.forma==='onda'||g.forma==='si'){c.beginPath();c.ellipse(f.x,f.y,g.alc*u,g.alc*.5*u,0,0,7);c.fill();c.beginPath();c.ellipse(f.x,f.y,g.alc,g.alc*.5,0,0,7);c.stroke()}
   else if(g.forma==='cone'){c.beginPath();c.moveTo(f.x,f.y);c.arc(f.x,f.y,g.alc,a-.6,a+.6);c.closePath();c.fill();c.stroke()}
+  else if(g.forma==='area'){const o=L.outro(f),d=Math.min(Math.hypot(o.x-f.x,o.y-f.y),g.alc),x=f.x+Math.cos(a)*d,y=f.y+Math.sin(a)*d,R=g.raioA||120;c.beginPath();c.ellipse(x,y,R*u,R*.8*u,0,0,7);c.fill();c.beginPath();c.ellipse(x,y,R,R*.8,0,0,7);c.stroke()}
   else{const L2=g.forma==='melee'?g.alc*.9:g.forma==='dash'?g.alc:g.forma==='feixe'?g.alc:g.alc*.7,w=g.forma==='feixe'?g.larg*2:g.forma==='melee'?50:36;
     c.translate(f.x,f.y);c.rotate(a);c.beginPath();c.roundRect(0,-w/2,L2,w,w/2);c.stroke();c.beginPath();c.roundRect(0,-w/2,L2*u,w,w/2);c.fill()}
   c.restore()}}
@@ -1060,7 +1062,7 @@ hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||e
   const r=L.modo==='treino'?L.t:Math.max(0,(L.tempoMax||TEMPO_LUTA)-L.t);hudTx('relogio',`${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`);
   const q=vis.quadro;const Q=$('quadroStatus');
   if(q){q.t+=1/60;const b=q.b;if(q.t>3.2){vis.quadro=null;Q.style.display='none'}else{Q.style.display='block';Q.style.borderLeftColor=q.f.lado===0?'#19D3FF':'#FF3D6E';
-    const desc=[b.atk&&`ATTACK x${b.atk} · ${b.cargasAtk} HITS`,b.spa&&`SP. ATK x${b.spa} · ${b.cargasSpa} HITS`,b.recebeP&&`DAMAGE TAKEN x${b.recebeP}`,b.recebeE&&`SP. DAMAGE TAKEN x${b.recebeE}`,b.vel&&`SPEED x${b.vel}`].filter(Boolean).join('<br>');
+    const desc=[b.atkK&&`ATTACK x${b.atkK}`,b.spaK&&`SP. ATK x${b.spaK}`,b.recebeP&&`DAMAGE TAKEN x${b.recebeP}`,b.recebeE&&`SP. DAMAGE TAKEN x${b.recebeE}`,b.vel&&`SPEED x${b.vel}`,b.recK&&`RECHARGE x${b.recK}`].filter(Boolean).join('<br>');
     Q.innerHTML=`<div style="display:flex;justify-content:space-between"><span class="mut" style="font-size:13px;font-weight:700">${q.f.nome.toUpperCase()} USED</span><span style="color:var(--volt);font-weight:800">${Math.ceil(b.t)}s</span></div>
      <div class="h" style="font-size:34px">${b.nome}</div><div class="h" style="font-size:20px;color:#FF8A6E">${desc}</div>`}}}
 
