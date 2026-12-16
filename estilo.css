@@ -1071,3 +1071,45 @@ body.toque .gl.gd{height:auto;min-height:46px}
   background:linear-gradient(180deg,#ff4d5e 0 44%,#10131c 44% 56%,#f4f6fb 56%);box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .of>.jaCap:after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#f4f6fb;border:3px solid #10131c;box-sizing:content-box;transform:translate(-1.5px,-1.5px)}
 body.toque .of>.jaCap{width:26px;height:26px;top:10px;right:10px}body.toque .of>.jaCap:after{width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
+
+/* ===== v159 (pedidos dele 15/12) ===== */
+/* Liga (modo história) em destaque na tela inicial */
+.hLiga{position:relative;display:flex;align-items:center;gap:18px;padding:14px 20px 14px 12px;border-radius:22px;cursor:pointer;overflow:hidden;
+  box-shadow:0 0 0 3px var(--c) inset,0 10px 30px rgba(0,0,0,.25);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),var(--glass,rgba(255,255,255,.08))}
+.hLgTr{height:118px;image-rendering:pixelated;flex:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.hLgTx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.hLgTx .sub{color:var(--c)!important;letter-spacing:.08em}
+.hLgNm{font-size:32px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hLgPin{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.hLgPin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--t);opacity:.55}
+.hLgPin i.on{background:var(--t);opacity:1}.hLgPin span{font-weight:800;margin-left:6px;font-size:15px}
+.hLgBt{flex:none;font-size:28px!important;min-height:72px!important;padding:12px 30px!important}
+body.toque .hLgTr{height:96px}body.toque .hLgNm{font-size:26px}
+body.empe .hLiga{padding:12px 14px 12px 8px;gap:10px}body.empe .hLgTr{height:110px}body.empe .hLgNm{font-size:28px}body.empe .hLgBt{font-size:24px!important;min-height:76px!important;padding:10px 18px!important}
+
+/* celular: a página não escorrega para o lado (rolagem só na vertical, sem "puxar" a tela) */
+.grade,.gradeCol,.gradeMini,.listaCentro,.colM,.capt,.corpo,.oDir,.trDir,.trEsq,.amLista,.trcGrade,.oGrade,.listaIt,.modalMeta .cx{overflow-x:clip;overscroll-behavior:contain}
+#palco,.tela,#meta,#metaCorpo{overscroll-behavior:none}
+
+/* escolha da Arena: cartas menores, cabem mais Pokémon */
+.grade{grid-template-columns:repeat(12,1fr);gap:10px}
+.carta{height:188px}.carta img{width:104px;top:6px}.carta .nm{font-size:16px!important;bottom:28px;left:9px}.carta .tp{left:9px;bottom:9px}.carta .tp .chip{font-size:9px!important;padding:2px 6px!important}
+.carta .lv{font-size:11px;padding:2px 7px;right:6px;top:6px}.carta .ord{width:26px;height:26px;font-size:15px}
+body.toque .grade{grid-template-columns:repeat(8,1fr);gap:8px}body.toque .carta{height:164px}body.toque .carta img{width:92px}
+body.empe .grade{grid-template-columns:repeat(4,1fr);gap:6px}body.empe .carta{height:150px}body.empe .carta img{width:88px}body.empe .carta .nm{font-size:14px!important}
+
+/* alvos de toque (medido num iPhone: abas, botões mini, filtros, +/− e cores tinham 18 a 31 px reais) */
+body.toque .btn{min-height:70px}body.toque .btn.mini{min-height:64px;font-size:20px;padding:8px 22px}
+body.toque .formatos div,body.toque .filtros>b,body.toque .oFmt>div,body.toque .oAbas>div{min-height:64px;font-size:20px;padding:10px 22px;display:flex;align-items:center;justify-content:center}
+body.toque .spb{width:60px;height:60px;font-size:28px;border-radius:12px}
+body.toque .trCor{width:62px;height:62px}body.toque .trc{padding:12px 16px;font-size:16px}body.toque .ivB{padding:12px 14px;font-size:15px}
+body.toque .conta.sair{min-height:56px;padding:8px 18px;display:flex;align-items:center}
+body.toque .aba{min-height:60px}
+/* área de toque invisível um pouco maior que o desenho */
+body.toque :is(.aba,.btn.mini,.spb,.trCor,.trc,.ivB,.conta.sair,.fav.grande,.formatos div,.filtros>b,.oFmt>div,.oAbas>div){position:relative}
+body.toque :is(.aba,.btn.mini,.spb,.trCor,.trc,.ivB,.conta.sair,.fav.grande,.formatos div,.filtros>b,.oFmt>div,.oAbas>div)::after{content:'';position:absolute;inset:-8px}
+/* em pé: abas mais altas (eram 29 px reais) e o conteúdo desce o mesmo tanto */
+body.empe .top .aba{box-sizing:border-box;min-height:68px;padding-top:0;padding-bottom:0}
+body.empe .corpo,body.empe .corpo.casa,body.empe .corpo.treinador,body.empe .corpo.liga{top:calc(132px + var(--st,0px)/1.5)}
+body.empe #metaCorpo.corpo{top:calc(134px + var(--st,0px)/1.5)}
+body.empe #escolha>div[style*="top:84px"]{top:calc(134px + var(--st,0px)/1.5)!important}
+body.empe .grade{top:calc(194px + var(--st,0px)/1.5)}
+body.toque:not(.empe) .hLgNm{font-size:22px;white-space:normal;line-height:1.1}body.toque:not(.empe) .hLgTx .sub{font-size:13px}body.toque:not(.empe) .hLgPin i{width:12px;height:12px}

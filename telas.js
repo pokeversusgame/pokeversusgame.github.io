@@ -30,7 +30,7 @@ export function aviso(txt, bom) {
 }
 
 // ---------- topo com abas (igual em todas as telas) ----------
-const ABAS = [['casa', 'Home'], ['online', 'Online'], ['arena', 'Arena'], ['col', 'Collection'], ['treino', 'Training'], ['loja', 'Shop'], ['missoes', 'Missions']];
+const ABAS = [['casa', 'Home'], ['liga', 'League'], ['online', 'Online'], ['arena', 'Arena'], ['col', 'Collection'], ['loja', 'Shop'], ['missoes', 'Missions']];   // v159 (pedido dele): sem Training; a Liga (modo história) ganha aba própria
 export function topo(aba) {
   const fx = P.faixaDe(prog.pontos), desc = P.donos().filter(P.descansa).length, ms = P.missoesHoje().filter(m => m.n >= m.alvo && !m.pego).length;
   return `<div class="logo">POKE<b>VERSUS</b></div><div class="abas">${ABAS.map(([k, n]) => `<div class="aba ${k === aba ? 'on' : ''}" data-aba="${k}">${n}${
@@ -137,7 +137,7 @@ export function abrir(aba, arg) {
   if (aba === 'arena') return J.irArena();
   ouvirConvites();
   const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
-  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' || aba === 'liga' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
+  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
   $('metaCorpo').innerHTML = ''; $('metaCorpo').className = 'corpo ' + aba;
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'meta');
   T(arg);
@@ -191,7 +191,8 @@ function casa() {
   const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego, desc = donos.filter(P.descansa).length;
   const nItens = Object.keys(prog.segura || {}).length, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer';
   const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length;
-  const tiles = [['liga', 'Trainer League', lgN >= TRN.LIGA.length ? 'Champion · rematch anyone' : `Next: ${(lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase())}`], ['col', 'Collection', `${donos.length} / ${total} caught`], ['treino', 'Training', ''], ['online', 'Online', 'Battle other trainers'],
+  const lgFim = lgN >= TRN.LIGA.length, lgNome = lgFim ? 'League Champion' : (lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase());
+  const tiles = [['col', 'Collection', `${donos.length} / ${total} caught`], ['online', 'Online', 'Battle other trainers'],
     ['loja', 'Shop', ''], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">
@@ -209,6 +210,10 @@ function casa() {
     </div>
   </div>
   <div class="hMeio">
+    <div class="glass hLiga" data-ir="liga" style="--c:${COR_TIPO[lgX.tipo] || '#FFC83D'}"><img class="hLgTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false">
+      <div class="hLgTx"><div class="sub">STORY MODE · TRAINER LEAGUE</div><div class="h hLgNm">${lgFim ? 'You are the Champion' : 'Next: ' + lgNome}</div>
+        <div class="hLgPin">${TRN.LIGA.map(y => `<i class="${P.ligaVenceu(y.id) ? 'on' : ''}" style="--t:${COR_TIPO[y.tipo] || '#fff'}" title="${y.nome}"></i>`).join('')}<span>${lgN} / ${TRN.LIGA.length}</span></div></div>
+      <div class="btn volt hLgBt">${lgFim ? 'Rematch' : 'Challenge'}</div></div>
     <div class="glass hTime"><div class="sub">YOUR TEAM</div>
       <div class="hSp">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
       <div class="hBts"><div class="btn volt hLuta" id="hOn">Online ranked</div><div class="btn vid hLuta2" id="hLuta">Arena · practice</div></div></div>
@@ -577,7 +582,7 @@ async function ficha(d) {
     <div class="pn tpbox"><div class="sub">TRAINING POINTS</div><div class="tpg"><i></i>${prog.tp} TP</div>
      <div class="mut">Win battles (+${P.TP_LUTA.v}), finish missions and climb ranks to earn more. Spend them on stat points, IVs, nature and moves.</div></div>
     ${ds ? `<div class="btn vid" id="bCura">Resting ${mmss(ds)} · heal ${P.MOEDAS_CURA}</div>` : `<div class="btn volt" id="bUsar">Use in Arena</div>`}
-    ${P.temEvo(d) ? `<div class="btn ${rz.pronto ? 'volt' : 'vid'}" id="bEvo">Evolution${rz.pronto ? ' · ready' : ''}</div>` : ''}<div class="btn vid" id="bTreino">Try in Training</div>
+    ${P.temEvo(d) ? `<div class="btn ${rz.pronto ? 'volt' : 'vid'}" id="bEvo">Evolution${rz.pronto ? ' · ready' : ''}</div>` : ''}
   </div>`;
   const C = $('metaCorpo'), de = () => abrir('ficha', d);
   $('fFav').onclick = () => { const on = P.alternarFav(d); $('fFav').classList.toggle('on', on); aviso(on ? 'ADDED TO FAVORITES' : 'REMOVED FROM FAVORITES', on); };
@@ -593,7 +598,6 @@ async function ficha(d) {
   if ($('bUsar')) $('bUsar').onclick = () => J.irArena(d);
   if ($('bCura')) $('bCura').onclick = () => { const r = P.curar(d); if (r) aviso(r); else aviso('HEALED', 1); de(); };
   if ($('bEvo')) $('bEvo').onclick = () => arvoreEvo(d);
-  if ($('bTreino')) $('bTreino').onclick = () => abrir('treino', d);
 }
 function modal(html, ligacoes, fixo) {
   const m = $('modalMeta'); m.innerHTML = `<div class="glass cx">${html}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on'); m.classList.toggle('fixo', !!fixo);

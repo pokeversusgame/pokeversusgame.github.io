@@ -9,6 +9,15 @@ import * as FX from './fx.js';
 import {carregarAnims,AnimGolpes} from './animgolpes.js';
 import {Efeitos} from './efeitos.js';
 import {Anime} from './anime.js';
+// v159 (pedido dele: no PWA do celular a tela "solta" e escorrega para o lado ao arrastar sem querer): arraste mais horizontal que vertical
+// só passa onde há rolagem lateral de verdade (fileira de ofertas, etc.); pinça nunca. A luta usa ponteiro (touch-action:none) e não é afetada.
+{let x0=0,y0=0;addEventListener('touchstart',e=>{const t=e.touches[0];if(t){x0=t.clientX;y0=t.clientY}},{passive:true});
+ addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length>1){e.preventDefault();return}const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);
+   const alvo=e.target;if(alvo&&alvo.closest&&alvo.closest('input,textarea,select,#luta,[id^="tq"],#pausa,#resultado'))return;
+   for(let el=alvo;el&&el.nodeType===1&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
+     if(dx>dy&&el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(cs.overflowX))return;
+     if(dy>=dx&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(cs.overflowY))return}
+   e.preventDefault()},{passive:false})}
 import * as PX from './pxreg.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
@@ -414,8 +423,10 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'choque':{const y=e.y-(e.corpo?0:30);vis.fx.push({k:'choque',x:e.x,y,ta:e.ga.t,tb:e.gb.t,forte:e.forte||e.luta,t:0,d:e.explode?1.1:e.forte?.8:.55,seed:Math.random()*1e4,grande:!!(e.explode||e.venceu!=null)});
     vis.tremor=Math.max(vis.tremor,e.explode||e.venceu!=null?.7:e.forte?.45:.25);if(e.forte){vis.vel=Math.max(vis.vel||0,.3);vis.velX=e.x;vis.velY=y}vis.flash=Math.max(vis.flash||0,e.explode||e.venceu!=null?.3:e.forte?.16:.07);vis.flashP={x:e.x,y};
     som('anim/se/'+(e.corpo?'PRSFX- Double Hit.wav':e.forte?'PRSFX- Heat Crash.wav':'Blow6.ogg'),e.forte?.75:.5,e.luta?.8:1);
-    const txt=e.luta?'BEAM CLASH!':e.explode?'STALEMATE!':e.venceu!=null?'DEFENSE BROKEN!':'CLASH!';
-    vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:e.venceu===0?'#19D3FF':e.venceu===1?'#FF3D6E':'#FFC83D',grande:true});
+    // v159 (pedido dele: "quem leva vitória?"): o texto diz o resultado do choque
+    const NM=s=>String(s||'').toUpperCase();
+    const txt=e.luta?'BEAM CLASH!':e.explode?'STALEMATE! BOTH HIT':e.venceu!=null?NM(e.gv)+' WINS THE CLASH!':e.res==='anula'?'CANCELLED OUT!':e.res==='passa'?NM(e.gv)+' BREAKS THROUGH!':e.res==='engole'?NM(e.gv)+' ABSORBS IT!':e.res==='corta'?NM(e.gv)+' CUTS THE BEAM!':'CLASH!';
+    const ld=e.venceu!=null?e.venceu:e.lado;vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:ld===0?'#19D3FF':ld===1?'#FF3D6E':'#FFC83D',grande:true});
     if(e.luta&&(L.f[0].feixe||{}).luta)vis.nums.push({x:e.x,y:y-90,t:-.4,txt:TQ()?'TAP YOUR MOVES FAST TO PUSH!':'MASH 1-4 TO PUSH!',cor:'#C8FF2E',peq:1});break}
   case 'recolhe':if(spr[e.f.lado])(vis.recolhe||(vis.recolhe=[])).push({sp:spr[e.f.lado],dir:e.f.dir,x:e.f.x,y:e.f.y,lado:e.f.lado,raio:e.f.raio,t:0,d:.45});vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:e.f.nome.toUpperCase()+', COME BACK!',cor:'#fff',peq:1,caixa:e.f.lado});break;
   case 'entra':{const f=e.f;f.entrou=true;f._ent={t:0,d:.95};spr[f.lado]=sprTimes[f.lado][f.idx];montarHud();grito(f.dex);
