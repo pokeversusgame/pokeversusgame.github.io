@@ -105,6 +105,22 @@ function animGolpe(e){const f=e.f,g=e.g,o=L.outro(f);let r=null;if(PX.cobre(g)){
       r=AG.tocar(g.nome,{u:pontoL(f),t:()=>({x:px,y:py,h})})}}catch(err){console.warn(err)}
   return r}
 const grito=dex=>som(`cries/${pad(dex)}Cry.mp3`,.5);
+// música de batalha (v161): uma faixa sorteada por luta (musica/b01..b47.mp3, temas de batalha do Fire Ash), repetida até o fim;
+// some no fim da luta, abaixa na pausa. Liga/desliga no menu de pausa (localStorage pvMusica). Só uma faixa decodificada por vez (memória do iPhone).
+const MUS_N=47,MUS_VOL=.3;let musOn=localStorage.getItem('pvMusica')!=='0',musL=null,musFonte=null,musGanho=null,musUlt=0;
+function musParar(rapido){if(!musFonte)return;const s=musFonte,g=musGanho,t=actx.currentTime,d=rapido?.15:1.2;musFonte=null;musGanho=null;
+  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+d);s.stop(t+d+.05)}catch(e){}}
+function musTocar(meu){const a=ctxSom();if(!a)return;let i;do i=1+Math.floor(Math.random()*MUS_N);while(i===musUlt);musUlt=i;
+  fetch(`musica/b${String(i).padStart(2,'0')}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>a.decodeAudioData(b,ok,er))).then(buf=>{
+    if(musL!==meu||!musOn||musFonte)return;const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.loop=true;
+    g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(pausado?MUS_VOL*.35:MUS_VOL,a.currentTime+.8);s.connect(g);g.connect(a._g);s.start();musFonte=s;musGanho=g}).catch(()=>{})}
+setInterval(()=>{const quer=musOn&&!!L&&!L.fim&&!!AC&&$('luta').classList.contains('on');
+  if(!quer){if(musFonte)musParar(false);musL=null;return}
+  if(musL!==L){musParar(true);musL=L;musTocar(L);return}
+  if(musGanho){const t=actx.currentTime;musGanho.gain.setTargetAtTime(pausado?MUS_VOL*.35:MUS_VOL,t,.15)}},250);
+globalThis.__musica=()=>({on:musOn,toca:!!musFonte,faixa:musUlt});
+function rotuloMusica(){const b=document.querySelector('#pausa .op[data-p="1"]');if(b)b.textContent='Music: '+(musOn?'On':'Off')}
+function alternarMusica(){musOn=!musOn;localStorage.setItem('pvMusica',musOn?'1':'0');if(!musOn){musParar(true);musL=null}rotuloMusica()}
 
 // ---------- ESCOLHA ----------
 let escolha=null;
@@ -171,7 +187,7 @@ addEventListener('keydown',e=>{if(!L)return;const k=tecla(e);if([' ','tab','shif
   if(escolhaAberta()&&!pausado){if(e.repeat)return;if(/^[1-6]$/.test(k))toques.escolha=+k-1;else if(k==='arrowleft'||k==='a')toques.cursor=-1;else if(k==='arrowright'||k==='d')toques.cursor=1;
     else if(k==='enter'||k===' ')toques.troca=true;else if(k==='escape'||k==='tab'||k==='backspace')toques.cancela=true;return}
   if(k==='escape'&&!e.repeat){if(L.fim&&!L.rede)voltar();else if(!L.fim)pausar(!pausado);return}
-  if(pausado){if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){pausaSel=1-pausaSel;marcarPausa()}else if(k==='enter'||k===' ')escolherPausa(pausaSel);return}
+  if(pausado){if(k==='arrowup'||k==='w'||k==='arrowdown'||k==='s'){pausaSel=(pausaSel+(k==='arrowup'||k==='w'?2:1))%3;marcarPausa()}else if(k==='enter'||k===' ')escolherPausa(pausaSel);return}
   if(teclas.has(k))return;teclas.add(k);
   // troca (mod/87: botão de troca no Tab; com a faixa aberta 1-6 escolhem a vaga, setas andam, Tab/Enter confirmam)
   if(L.escolhendo)return;
@@ -288,8 +304,8 @@ let pausado=false,pausaSel=0;
 function marcarPausa(){document.querySelectorAll('#pausa .op').forEach((b,i)=>b.classList.toggle('sel',i===pausaSel))}
 function pausar(on){pausado=!!on&&!!L;$('pausa').classList.toggle('on',pausado);teclas.clear();toques={golpe:null,esquiva:false,pulo:false};pausaSel=0;marcarPausa();tAnt=performance.now()}
 // sair no meio: volta ao saguão sem resultado (não grava vitória, derrota nem pontos)
-function escolherPausa(i){if(i===0)pausar(false);else if(L&&L.rede){pausar(false);sairOnline()}else{AG.limpar();EF.limpar();voltar()}}
-document.querySelectorAll('#pausa .op').forEach(b=>{b.onclick=()=>escolherPausa(+b.dataset.p);b.onmouseenter=()=>{pausaSel=+b.dataset.p;marcarPausa()}});
+function escolherPausa(i){if(i===0)pausar(false);else if(i===1)alternarMusica();else if(L&&L.rede){pausar(false);sairOnline()}else{AG.limpar();EF.limpar();voltar()}}
+document.querySelectorAll('#pausa .op').forEach(b=>{b.onclick=()=>escolherPausa(+b.dataset.p);b.onmouseenter=()=>{pausaSel=+b.dataset.p;marcarPausa()}});rotuloMusica();
 addEventListener('blur',()=>{if(L&&!L.rede&&!L.fim&&vis&&vis.inicio<=0&&!pausado)pausar(true)});
 
 function entradas(){let mx=0,my=0;const t=teclas;
