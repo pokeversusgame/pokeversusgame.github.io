@@ -34,13 +34,15 @@ const pad=n=>String(n).padStart(3,'0');
 // ---------- palco escalado ----------
 // 13/12 celular em pé durante a luta: body.retrato troca o palco para 900x1600 (arena em cima, controles embaixo). Menus seguem deitados.
 // 13/12 v110: menus em pé também (body.empe): palco 900 de largura e altura da tela; menus numa caixa 600 x (altura/1.5) com zoom 1.5.
-let _ep=null,_mp=null,_iw=0,_ih=0;function ajustar(){const B=document.body,pe=B.classList.contains('toque')&&innerHeight>innerWidth,naLuta=!!document.querySelector('#luta.on'),ep=pe&&naLuta,mp=pe&&!naLuta;
-  if(ep===_ep&&mp===_mp&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_ep=ep;_mp=mp;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);B.classList.toggle('empe',mp);
-  const vt=ep||mp,W=vt?900:1600,H=vt?Math.max(ep?1600:1300,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
-  const pl=$('palco');pl.style.height=vt?H+'px':'';pl.style.setProperty('--mh',Math.floor(H/1.5)+'px');pl.style.visibility='visible';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
+let _ep=null,_mp=null,_iw=0,_ih=0,_tq=null;function ajustar(){const B=document.body,tq=B.classList.contains('toque'),pe=B.classList.contains('toque')&&innerHeight>innerWidth,naLuta=!!document.querySelector('#luta.on'),ep=pe&&naLuta,mp=pe&&!naLuta;
+  if(tq===_tq&&ep===_ep&&mp===_mp&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_tq=tq;_ep=ep;_mp=mp;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);B.classList.toggle('empe',mp);
+  const vt=ep||mp,lg=!vt&&B.classList.contains('toque'),W=vt?900:lg?Math.max(1600,Math.min(2000,Math.round(900*innerWidth/innerHeight))):1600,H=vt?Math.max(ep?1600:1300,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
+  const pl=$('palco');pl.style.width=lg?W+'px':'';PALCO_W=W;pl.style.height=vt?H+'px':'';pl.style.setProperty('--mh',Math.floor(H/1.5)+'px');pl.style.visibility='visible';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
   // iPhone com viewport-fit=cover: ilha dinâmica em cima e barra de início embaixo ficam fora dos placares e dos botões
-  let si=document.getElementById('safeProbe');if(!si){si=document.createElement('div');si.id='safeProbe';si.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';B.appendChild(si)}
-  const cs=getComputedStyle(si);PALCO_T=vt?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=vt?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px')}let PALCO_H=900,PALCO_T=0,PALCO_B=0,_dy=0,_dyF=0;
+  let si=document.getElementById('safeProbe');if(!si){si=document.createElement('div');si.id='safeProbe';si.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';B.appendChild(si)}
+  const cs=getComputedStyle(si);PALCO_T=vt?Math.round((parseFloat(cs.paddingTop)||0)/k):0;PALCO_B=vt?Math.round((parseFloat(cs.paddingBottom)||0)/k):0;pl.style.setProperty('--st',PALCO_T+'px');pl.style.setProperty('--sb',PALCO_B+'px');
+  // v163: celular deitado usa a tela toda (sem barras pretas); --sl/--sr = recorte da câmera, --dx = quanto os controles da direita andam
+  const fo=W>1600?1:0,sl=fo?Math.round((parseFloat(cs.paddingLeft)||0)/k):0,sr=fo?Math.round((parseFloat(cs.paddingRight)||0)/k):0;PALCO_L=sl;PALCO_R=sr;for(const [n,v] of [['--pw',W],['--mw',Math.floor(W/1.5)],['--sl',sl],['--sr',sr],['--dx',lg?W-1600-sr:0]])pl.style.setProperty(n,v+'px')}let PALCO_W=1600,PALCO_L=0,PALCO_R=0,PALCO_H=900,PALCO_T=0,PALCO_B=0,_dy=0,_dyF=0;
 // v108 (relato dele: o teclado do iPhone cobre a tela quase toda e esconde o campo): com um campo focado, o palco sobe
 // até o campo ficar na faixa que o teclado deixa à mostra; ao sair do campo, volta ao centro.
 function ergue(){const el=document.activeElement,vv=window.visualViewport;
@@ -146,8 +148,8 @@ const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
 function montarFormatos(){if(desafio){const x=desafio;$('formatos').innerHTML=`<div class="on">VS ${x.classe} ${x.nome}</div><div data-volta="1">BACK TO LEAGUE</div>`;$('formatos').querySelector('[data-volta]').onclick=()=>{sairDesafio();T.abrir('liga')};
     $('escSub').textContent=`${ARENAS[x.arena].nome.toUpperCase()} · ${x.time.length} POKÉMON · LV ${x.lv}`;$('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none';return}
   $('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
-  $('formatos').innerHTML+='<span style="width:14px"></span>'+`<div class="${arenaPref==='random'?'on':''}" data-a="random">RANDOM</div>`+Object.entries(ARENAS).map(([k,a])=>`<div class="${k===arenaPref?'on':''}" data-a="${k}">${a.nome.replace('The ','').toUpperCase()}</div>`).join('');
-  for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);montarFormatos()};
+  const ks=Object.keys(ARENAS);$('formatos').innerHTML+='<div class="arG">'+`<div class="arM ale ${arenaPref==='random'?'on':''}" data-a="random" style="--f:${['gym','caldera','glacier','forest'].map(k=>`url(fundos/mini/${k}.webp)`).join()}"><b>Random</b></div>`+ks.map(k=>`<div class="arM ${k===arenaPref?'on':''}" data-a="${k}" style="--f:url(fundos/mini/${k}.webp)"><b>${ARENAS[k].nome.replace('The ','')}</b></div>`).join('')+'</div>';
+  for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);const y=$('formatos').scrollLeft;montarFormatos();$('formatos').scrollLeft=y};
   $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · RIVALS LV '+P.NIVEL_RIVAL[P.faixaDe(P.prog.pontos).i];
   for(const d of $('formatos').querySelectorAll('[data-n]'))d.onclick=()=>{formato=+d.dataset.n;localStorage.setItem('alvArenaFormato',formato);timeSel=timeSel.slice(0,formato);montarFormatos();marcarTime()};
   $('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none'}
@@ -247,7 +249,7 @@ let TC=[null,null];
 function tcNovo(){TC=[0,1].map(()=>({a:'parado',t:0,d:0,b:null,ap:-9,bt:-9,fim:0}))}
 function trSlot(l){const ep=document.body.classList.contains('retrato'),tq=document.body.classList.contains('toque');
   if(ep)return l===0?{x:64,y:CAM_FAIXA.y1-8,s:.62}:{x:VW-60,y:CAM_FAIXA.y0+250,s:.68};   // em pé: o rival fica abaixo do botão de pausa
-  if(tq)return l===0?{x:92,y:600,s:.82}:{x:VW-92,y:282,s:.76};   // v139: deitado, o rival sobe para o vão entre o placar e o botão de troca (antes ficava atrás dos golpes)
+  if(tq)return l===0?{x:92+PALCO_L*.6,y:600,s:.82}:{x:VW-92-PALCO_R*.6,y:282,s:.76};   // v139: deitado, o rival sobe para o vão entre o placar e o botão de troca (antes ficava atrás dos golpes)
   return l===0?{x:96,y:742,s:.95}:{x:VW-92,y:318,s:.92}}
 function tcAcao(l,a,txt){const s=TC[l];if(!s||!L||!L.trn||!L.trn[l]||s.a==='vence'||s.a==='perde')return;
   if(a==='aponta'){if(s.a!=='parado'||L.t-s.ap<2.2)return;s.ap=L.t}
@@ -478,8 +480,8 @@ const cv=$('cv'),c=cv.getContext('2d');
 // Câmera de luta: enquadra os dois bem de perto (até 2x), soquinho de zoom nos golpes pesados/críticos/grandes e close no nocaute.
 const CAM_NIVEIS=[.75,1,4/3,5/3,2],FAIXA_DEITADO={x0:170,x1:1430,y0:95,y1:760},FAIXA_EMPE={x0:24,x1:876,y0:30,y1:870};let CAM_FAIXA=FAIXA_DEITADO;
 // 13/12 celular em pé: o canvas vira 900x900 (área de cima) e os controles ficam embaixo; VW/VH = tamanho do canvas em uso
-let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.contains('retrato'),w=ep?900:1600,h=ep?PALCO_H:900;   // 13/12 v90: em pé o canvas cobre o palco inteiro (placar e controles por cima); fora da arena, arquibancada
-  CAM_FAIXA=ep?{x0:24,x1:876,y0:PALCO_T+226,y1:h-PALCO_B-420}:FAIXA_DEITADO;OY=ep?196+PALCO_T:0;   // faixa livre entre o placar e os controles: é nela que a câmera enquadra a luta
+let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.contains('retrato'),w=ep?900:PALCO_W,h=ep?PALCO_H:900;   // 13/12 v90: em pé o canvas cobre o palco inteiro (placar e controles por cima); fora da arena, arquibancada
+  CAM_FAIXA=ep?{x0:24,x1:876,y0:PALCO_T+226,y1:h-PALCO_B-420}:(FAIXA_DEITADO.x0=170+Math.round(PALCO_L*.6),FAIXA_DEITADO.x1=w-170-Math.round(PALCO_R*.6),FAIXA_DEITADO);OY=ep?196+PALCO_T:0;   // faixa livre entre o placar e os controles: é nela que a câmera enquadra a luta
   if(w!==VW||h!==VH){VW=w;VH=h;const cv=$('cv');cv.width=w;cv.height=h;cv.style.height=ep?h+'px':'';c.imageSmoothingEnabled=false}}
 const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLigado',camToque);if(document.body.classList.contains('toque'))camToque();   // celular: HUD vai para o topo, controles nos cantos de baixo
 const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0};
@@ -525,7 +527,7 @@ function camFinal(dt){const ko=koAtivo(),zA=CAM.zA;
   // o soquinho nunca esconde ninguém: passa do degrau só até o que ainda enquadra os dois (no nocaute, sem esse limite)
   let zE=CAM.z*(1+CAM.punch);if(!ko)zE=Math.min(zE,Math.min(2.3,Math.max(CAM.z*1.04,CAM.zFit)));CAM.zE=Math.max(CAM.z,zE);
   const z=CAM.zE,sx=(CAM_FAIXA.x0+CAM_FAIXA.x1)/2,sy=(CAM_FAIXA.y0+CAM_FAIXA.y1)/2;
-  CAM.tx=Math.max(VW-MW()*z,Math.min(0,sx-z*CAM.cx));if(VW<1000){const y0=CAM_FAIXA.y0,y1=CAM_FAIXA.y1,Hw=MH()*z;CAM.ty=Hw<=y1-y0?(y0+y1-Hw)/2:Math.max(y1-Hw,Math.min(y0,sy-z*CAM.cy))}else CAM.ty=Math.max(VH-MH()*z,Math.min(0,sy-z*CAM.cy))}
+  CAM.tx=MW()*z<VW?(VW-MW()*z)/2:Math.max(VW-MW()*z,Math.min(0,sx-z*CAM.cx));if(VW<1000){const y0=CAM_FAIXA.y0,y1=CAM_FAIXA.y1,Hw=MH()*z;CAM.ty=Hw<=y1-y0?(y0+y1-Hw)/2:Math.max(y1-Hw,Math.min(y0,sy-z*CAM.cy))}else CAM.ty=Math.max(VH-MH()*z,Math.min(0,sy-z*CAM.cy))}
 // 13/12 fluidez (pedido dele): a luta anda em passos fixos de 1/60 s e o quadro do monitor quase nunca cai junto (0, 1 ou 2 passos por quadro,
 // e 2 quadros por passo nas telas de 120 Hz). Desenha os lutadores e projéteis no ponto certo ENTRE os dois últimos passos: movimento liso, sem tranco.
 function guardaAnt(){if(!L)return;for(const t of L.times)for(const f of t){f._ix=f.x;f._iy=f.y;f._iz=f.z||0}for(const p of L.proj){p._ix=p.x;p._iy=p.y}}   // _ix/_iy: posição do passo anterior (_ax/_ay é o deslocamento das animações de golpe)
@@ -553,7 +555,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   camFinal(dt);
   {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
    hudSt('lutaBg','transformOrigin','0 0');hudSt('lutaBg','transform',z>1.0005||tx||ty?`translate(${tx}px,${ty}px) scale(${z})`:'')}
-  if(VW<1000)arquibancada();
+  if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
   for(const m of vis.marcasChao)marca(m);
   if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);
   TR.desenharChao(c);
@@ -807,6 +809,9 @@ let _arq=null;function arqCanvas(){const Q=4,W=2400/Q,H=900/Q,cv=document.create
   for(let x=30;x<W;x+=75){k.fillStyle='#FFE08A';k.fillRect(x,base+4,6,4);k.fillStyle='rgba(255,224,138,.35)';k.fillRect(x-2,base+2,10,8)}
   for(let x=68;x<W;x+=150){k.fillStyle='#B81E2A';k.fillRect(x,base-26,16,24);k.fillStyle='#E23A44';k.fillRect(x+1,base-25,14,3);k.fillStyle='#fff';k.fillRect(x+5,base-17,6,6);k.fillStyle='#B81E2A';k.fillRect(x+5,base-14,6,1);k.fillStyle='#2A2F3A';k.fillRect(x+7,base-15,2,2)}
   return cv}
+// v163: tela larga do celular deitado mostra mais que a arena: arquibancada também nas laterais
+function arqLados(){if(!_arq)_arq=arqCanvas();const s=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
+  for(const l of [0,1]){c.save();if(l)c.translate(MW(),0);else{c.translate(0,MH());c.rotate(Math.PI)}c.rotate(Math.PI/2);c.drawImage(_arq,-400,-900,MH()+800,900);c.restore()}c.imageSmoothingEnabled=s}
 function arquibancada(){if(!_arq)_arq=arqCanvas();const s=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
   c.drawImage(_arq,-400,-900,MW()+800,900);   // em cima: a mureta encosta na borda de cima da arena
   c.save();c.translate(0,MH());c.scale(1,-1);c.drawImage(_arq,-400,-900,MW()+800,900);c.restore();   // embaixo: espelhada (mureta na borda de baixo)
@@ -1063,7 +1068,7 @@ function golpeBig(dt){const b=vis.golpeBig;if(!b)return;b.t+=dt;if(b.t>=b.d){vis
 // contador de combo do lado de quem bate (some 1,6 s depois do último acerto)
 function combos(dt){for(let l=0;l<2;l++){const b=vis.combo[l];if(!b)continue;b.t+=dt;if(b.t>1.6||b.f.hp<=0||!b.f.vivo&&b.f.fora){vis.combo[l]=null;continue}if(koAtivo())continue;
   const f=b.f,al=b.t>1.25?(1.6-b.t)/.35:1,pop=b.t<.16?1+(1-b.t/.16)*.7:1,lado=f.x<b.alvo.x?-1:1;
-  const X=VW<1000?(l===0?120:VW-120):(l===0?215:1385),Y=VW<1000?620+OY:430;   // posição fixa na lateral do lado de quem bate: nunca cobre o lutador no meio da luta
+  const X=VW<1000?(l===0?120:VW-120):(l===0?215+PALCO_L:VW-215-PALCO_R),Y=VW<1000?620+OY:430;   // posição fixa na lateral do lado de quem bate: nunca cobre o lutador no meio da luta
   const cor=b.n>=6?'#FF3D6E':b.n>=4?'#C8FF2E':'#FFFFFF',lc=l===0?'#19D3FF':'#FF3D6E',tam=Math.min(150,96+b.n*7);
   c.save();c.globalAlpha=al;c.translate(X,Y);c.scale(pop,pop);c.textAlign='center';c.lineJoin='round';c.rotate(-.05);
   c.fillStyle='rgba(11,14,20,.78)';c.beginPath();c.moveTo(-96,-tam*.78);c.lineTo(104,-tam*.78);c.lineTo(88,tam*.52);c.lineTo(-112,tam*.52);c.closePath();c.fill();c.fillStyle=lc;c.fillRect(-100,-tam*.78,6,tam*1.3);
@@ -1211,29 +1216,29 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
   const tempo=`${Math.floor(L.fim.t/60)}:${String(Math.floor(L.fim.t%60)).padStart(2,'0')}`;
   const selo=venceu&&eu.hp/eu.st.hp<.15?'EPIC COMEBACK':venceu&&eu.hp===eu.st.hp?'FLAWLESS':venceu&&L.fim.t<25?'SPEEDRUN':null;
   $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">${NOME_FMT[L.formato]||'1V1 DUEL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':''}</div>
-   <h1 style="font-size:150px;line-height:.95;color:${venceu?'var(--volt)':empate?'#fff':'var(--coral)'};text-shadow:0 10px 50px rgba(0,0,0,.4)">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
+   <h1 class="rT ${venceu?'v':empate?'e':'d'}">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
    ${LG?`<div class="ligaRes"><img src="${TRN.src(LG.roupa)}" alt=""><div><div class="sub">${LG.classe} ${LG.nome}</div><b>${RL?(RL.prim?LG.ins.toUpperCase()+' EARNED':'REMATCH WON'):venceu?'':'TRY AGAIN'}</b><small>${RL?`+${RL.moedas.toLocaleString('en')} COINS${RL.roupa?' · NEW OUTFIT UNLOCKED':''}`:''}</small></div></div>`:''}
-   ${selo?`<div style="display:inline-block;margin-top:10px;padding:10px 26px;border-radius:12px;background:linear-gradient(90deg,#FF3D6E,#FF7A45);font-family:var(--h);font-weight:800;font-style:italic;font-size:30px">${selo}</div>`:''}
-   <div style="display:flex;gap:46px;margin-top:30px">
-    <div><div class="h" style="font-size:44px">${tempo}</div><div class="mut" style="font-size:12px;font-weight:700">TIME</div></div>
-    <div><div class="h" style="font-size:44px">${eu.golpesDados}</div><div class="mut" style="font-size:12px;font-weight:700">MOVES USED</div></div>
-    <div><div class="h" style="font-size:44px">${eu.danoFeito}</div><div class="mut" style="font-size:12px;font-weight:700">DAMAGE</div></div>
-    <div><div class="h" style="font-size:44px">${Math.round(eu.hp/eu.st.hp*100)}%</div><div class="mut" style="font-size:12px;font-weight:700">HP LEFT</div></div></div>
-   ${LG?'':`<div style="display:flex;align-items:baseline;gap:16px;margin-top:28px"><span class="h" style="font-size:34px;color:${pts>=0?'var(--volt)':'var(--coral)'}">${pts>=0?'+':''}${pts} PTS</span><span class="mut" style="font-weight:700">${prog.pontos.toLocaleString('en')} PTS · ${prog.vitorias}W ${prog.derrotas}L</span></div>`}
+   ${selo?`<div class="rSelo">${selo}</div>`:''}
+   <div class="rSt">
+    <div><div class="h">${tempo}</div><div class="mut">TIME</div></div>
+    <div><div class="h">${eu.golpesDados}</div><div class="mut">MOVES USED</div></div>
+    <div><div class="h">${eu.danoFeito}</div><div class="mut">DAMAGE</div></div>
+    <div><div class="h">${Math.round(eu.hp/eu.st.hp*100)}%</div><div class="mut">HP LEFT</div></div></div>
+   ${LG?'':`<div style="display:flex;align-items:baseline;gap:16px;margin-top:28px"><span class="h rPt ${pts>=0?'v':'d'}">${pts>=0?'+':''}${pts} PTS</span><span class="mut" style="font-weight:700">${prog.pontos.toLocaleString('en')} PTS · ${prog.vitorias}W ${prog.derrotas}L</span></div>`}
    <div style="display:flex;gap:26px;margin-top:14px;align-items:center"><span class="moeda" style="margin:0"><i></i>+${moedas+(RL?RL.moedas:0)}</span><span class="tpv" style="margin:0"><i></i>+${R.tp} TP</span></div>
-   ${R.pego?`<div style="margin-top:14px;font-family:var(--h);font-weight:800;font-style:italic;font-size:30px;color:var(--volt)">${ESPECIES[R.pego].nome.toUpperCase()} WAS CAUGHT!</div>`:''}${R.item?`<div class="itGanho"><img src="itens/${P.SEGURA[R.item].img}.png">NEW HELD ITEM · ${P.SEGURA[R.item].nome.toUpperCase()}</div>`:''}
+   ${R.pego?`<div style="margin-top:14px;font-family:var(--h);font-weight:800;font-style:italic;font-size:30px;color:var(--voltT)">${ESPECIES[R.pego].nome.toUpperCase()} WAS CAUGHT!</div>`:''}${R.item?`<div class="itGanho"><img src="itens/${P.SEGURA[R.item].img}.png">NEW HELD ITEM · ${P.SEGURA[R.item].nome.toUpperCase()}</div>`:''}
    ${R.feitas.map(t=>`<div style="margin-top:8px;font-weight:800;color:var(--cyan)">MISSION COMPLETE · ${t.toUpperCase()}</div>`).join('')}
    <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Rematch</div><div class="btn volt" style="flex:1" id="bCont">Continue</div></div>`;
-  $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your Pokémon</div>
-   <div class="linha-xp"><img src="home_m/${eu.dex}.webp" ${eu.hp<=0?'style="filter:grayscale(.8) drop-shadow(0 10px 12px rgba(0,0,0,.5))"':''}><div style="flex:1">
-    <div style="display:flex;align-items:center;gap:10px"><span class="h" style="font-size:28px">${e.nome}</span>${venceu?'<span class="chip" style="background:var(--volt);color:#141a05">MVP</span>':''}<span style="margin-left:auto;color:var(--volt);font-weight:800">${prog.batalhas[eu.dex]} BATTLES</span></div>
-    ${evo?`${rz.pct!=null?`<div class="bar" style="margin:10px 0 8px"><i style="width:${Math.min(100,rz.pct*100)}%"></i></div>`:''}<div style="font-size:13px;font-weight:700;margin-top:8px;color:${rz.pronto?'var(--volt)':'var(--mut)'}">${rz.txt}</div>`:'<div class="mut" style="font-size:13px;font-weight:700;margin-top:8px">FINAL FORM</div>'}
-</div></div>
-   <div class="linha-xp" style="opacity:.8"><img src="home_m/${rv.dex}.webp" ${rv.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><div class="mut" style="font-size:13px;font-weight:700">RIVAL</div><span class="h" style="font-size:28px">${rv.nome}</span>
-    <div class="mut" style="font-size:13px;font-weight:700;margin-top:6px">${rv.golpesDados} MOVES · ${rv.danoFeito} DAMAGE</div></div></div>`;
+  cenaRes(evo?`<div class="rEvo"><b>${e.nome}</b>${rz.pct!=null?`<div class="bar"><i style="width:${Math.min(100,rz.pct*100)}%"></i></div>`:''}<small class="${rz.pronto?'ok':''}">${rz.txt}</small></div>`:'');
   const meus=L.times[0].map(f=>f.dex),ch=L.chefe&&!R.pego?L.chefe:null;if(meus.some(P.descansa))$('bRev').classList.add('desl');
   const rd=L.raid;if(rd&&ch){const x=P.raidSemana();if(!P.raidAberto()||x.tent>=P.RAID_TENTATIVAS)$('bRev').classList.add('desl')}
   $('bRev').onclick=()=>{if(rd&&ch&&!P.usarTentativaRaid())return;if(L&&L.liga){const lg=L.liga;desafio=lg;return iniciar(meus,lg.time,{liga:lg.id})}iniciar(meus,ch||undefined,ch?{chefe:ch,raid:rd}:{})};$('bCont').onclick=voltar;tela('resultado');rodando=false}
+
+// v163: o lado direito do resultado mostra a arena da luta, os dois destaques e os times (dano de cada um)
+function cenaRes(extra){const mel=l=>[...l].sort((a,b)=>(b.kos||0)-(a.kos||0)||(b.danoFeito||0)-(a.danoFeito||0))[0],[A,B]=L.times,a=mel(A),b=mel(B),v=L.fim.venc,im=f=>`home_m/${f.home||f.dex}.webp`,
+  lin=(l,c)=>`<div class="rTm ${c}">${l.map(f=>`<div class="rPk ${f.hp<=0?'ko':''}" title="${f.nome}"><img src="${im(f)}" alt=""><b>${(f.danoFeito||0).toLocaleString('en')}</b></div>`).join('')}</div>`;
+  $('resultado').style.setProperty('--ar',`url(${MAPA.fundo})`);
+  $('resDir').innerHTML=`<div class="rHer v${v}"><img class="a" src="${im(a)}" alt=""><img class="b" src="${im(b)}" alt=""></div><div class="glass rPl"><div class="rCab"><span>YOUR DAMAGE</span><span>RIVAL</span></div><div class="rTs">${lin(A,'eu')}${lin(B,'rv')}</div>${extra||''}</div>`}
 
 // ---------- ONLINE AO VIVO (13/12) ----------
 // o apelido vem do outro jogador: só letras, números, espaço, _ . - e no máximo 14 (nunca vira HTML)
@@ -1302,20 +1307,20 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   const ami=!!R.con.amistosa,[eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,ab=L.fim.porque==='abandono';
   const tempo=`${Math.floor(L.fim.t/60)}:${String(Math.floor(L.fim.t%60)).padStart(2,'0')}`;
   $('resEsq').innerHTML=`<div class="mut" style="font-weight:700;letter-spacing:.08em;font-size:15px">${ami?'FRIENDLY':'ONLINE RANKED'} · VS ${nickSeguro(R.rival.nick).toUpperCase()||'RIVAL'} · ${MAPA.nome.toUpperCase()}${L.fim.porque==='tempo'?' · TIME UP':ab?' · OPPONENT LEFT':''}</div>
-   <h1 style="font-size:150px;line-height:.95;color:${venceu?'var(--volt)':empate?'#fff':'var(--coral)'};text-shadow:0 10px 50px rgba(0,0,0,.4)">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
-   <div style="display:flex;gap:46px;margin-top:30px">
-    <div><div class="h" style="font-size:44px">${tempo}</div><div class="mut" style="font-size:12px;font-weight:700">TIME</div></div>
-    <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.kos||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">KOS</div></div>
-    <div><div class="h" style="font-size:44px">${L.times[0].reduce((a,f)=>a+(f.danoFeito||0),0)}</div><div class="mut" style="font-size:12px;font-weight:700">DAMAGE</div></div></div>
-   <div id="resPts" class="h" style="font-size:34px;margin-top:28px;color:var(--mut)">${ami?'FRIENDLY · NO RATING':R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
+   <h1 class="rT ${venceu?'v':empate?'e':'d'}">${venceu?'Victory':empate?'Draw':'Defeat'}</h1>
+   <div class="rSt">
+    <div><div class="h">${tempo}</div><div class="mut">TIME</div></div>
+    <div><div class="h">${L.times[0].reduce((a,f)=>a+(f.kos||0),0)}</div><div class="mut">KOS</div></div>
+    <div><div class="h">${L.times[0].reduce((a,f)=>a+(f.danoFeito||0),0)}</div><div class="mut">DAMAGE</div></div></div>
+   <div id="resPts" class="h rPt">${ami?'FRIENDLY · NO RATING':R.net?'UPDATING RATING…':'TEST MATCH · NO RATING'}</div>
    <div style="display:flex;gap:12px;margin-top:34px"><div class="btn vid" id="bRev">Home</div><div class="btn vid desl" id="bRevanche">Rematch</div><div class="btn volt" style="flex:1" id="bCont">${ami?'Friends':'Find another match'}</div></div>
    <div class="mut" id="resRev" style="margin-top:12px;font-weight:700;font-size:13px;letter-spacing:.06em;min-height:18px"></div>`;
-  $('resDir').innerHTML=`<div class="h mut" style="font-size:18px;margin-bottom:12px">Your team</div>${L.times[0].map(f=>`<div class="linha-xp"><img src="home_m/${f.home||f.dex}.webp" ${f.hp<=0?'style="filter:grayscale(.8)"':''}><div style="flex:1"><span class="h" style="font-size:26px">${f.nome}</span><div class="mut" style="font-size:13px;font-weight:700;margin-top:4px">${f.kos||0} KOS · ${f.danoFeito||0} DAMAGE · ${Math.round(Math.max(0,f.hp)/f.st.hp*100)}% HP</div></div></div>`).join('')}`;
+  cenaRes('');
   // v126: revanche pela mesma conexão (2 min para os dois pedirem). Só depois que os pontos desta luta fecharam (o servidor exige) e nunca após abandono.
   const nomeR=nickSeguro(R.rival.nick).toUpperCase()||'YOUR OPPONENT',RV={eu:false,ele:false,lib:!R.net||ami,fim:ab||R.canal.fechado,saiu:ab,morto:false,indo:false};
   const pintaRev=()=>{const b=$('bRevanche'),m=$('resRev');if(!b||!m||RV.morto)return;const ok=!RV.fim&&RV.lib&&!RV.eu;b.className='btn '+(ok?'volt':'vid desl');
     b.textContent=RV.ele&&!RV.eu&&!RV.fim?'Accept rematch':'Rematch';
-    m.textContent=RV.fim?(RV.saiu?'OPPONENT LEFT · NO REMATCH':''):!RV.lib?'REMATCH OPENS WHEN THE RATING IS SAVED':RV.indo?'STARTING REMATCH…':RV.eu&&!RV.ele?'WAITING FOR '+nomeR+'…':RV.ele&&!RV.eu?nomeR+' WANTS A REMATCH':'';m.style.color=RV.ele&&!RV.eu&&!RV.fim?'var(--volt)':''};
+    m.textContent=RV.fim?(RV.saiu?'OPPONENT LEFT · NO REMATCH':''):!RV.lib?'REMATCH OPENS WHEN THE RATING IS SAVED':RV.indo?'STARTING REMATCH…':RV.eu&&!RV.ele?'WAITING FOR '+nomeR+'…':RV.ele&&!RV.eu?nomeR+' WANTS A REMATCH':'';m.style.color=RV.ele&&!RV.eu&&!RV.fim?'var(--voltT)':''};
   const encerraRev=saiu=>{if(RV.fim&&!saiu)return;RV.fim=true;RV.saiu=RV.saiu||!!saiu;clearTimeout(RV.t);if(!saiu)try{R.canal.fechar()}catch(e){}pintaRev()};
   const comecaRev=id=>{if(RV.fim||RV.morto)return;if(!id)return encerraRev(false);RV.morto=true;clearTimeout(RV.t);T.aviso('REMATCH');lutaOnline({...R.con,partida:id,rival:R.rival})};
   const juntaRev=async()=>{if(!RV.eu||!RV.ele||RV.fim||RV.indo||R.papel!=='guest')return;RV.indo=true;pintaRev();let id='teste';
@@ -1330,7 +1335,7 @@ function resultadoOnline(){const R=L.rede;clearInterval(R.vivoT);clearInterval(R
   pintaRev();
   if(R.net&&!ami){P.contarOnline(L.times[0].map(f=>f.dex),venceu);prog.nl=(prog.nl|0)+1;salvar()}   // v119: luta online também conta para evoluir (e a troca 'vença online')
   if(!R.net||ami)return;const venc=empate?'empate':venceu?R.net.uid:R.rival.uid;
-  const mostra=(d,txt)=>{const el=$('resPts');if(!el)return;el.style.color=d>0?'var(--volt)':d<0?'var(--coral)':'#fff';el.textContent=txt||((d>0?'+':'')+d+' RATING')};
+  const mostra=(d,txt)=>{const el=$('resPts');if(!el)return;el.style.color=d>0?'var(--voltT)':d<0?'var(--coral)':'var(--navy)';el.textContent=txt||((d>0?'+':'')+d+' RATING')};
   R.net.terminar(R.partida,R.papel,venc,ab).then(r=>{if(r&&r.pendente){mostra(0,'+'+RD.PTS_GANHA+' RATING · CONFIRMING');const el=$('resPts');if(el)el.style.color='var(--volt)';encerraRev(false);
       setTimeout(()=>r.confirmar().then(d=>{mostra(d);T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')}),r.espera)}else{mostra(r);RV.lib=true;pintaRev()}}).catch(()=>{mostra(0,'RATING NOT UPDATED');encerraRev(false)})}
 

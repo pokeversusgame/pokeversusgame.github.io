@@ -85,17 +85,17 @@ function liga(arg) {
   if (iDe(ligaSel) < 0 || !P.ligaAberta(iDe(ligaSel))) ligaSel = LG[P.ligaAtual()].id;
   const x = LG[iDe(ligaSel)], [w, h] = TRN.TAM[x.roupa] || [80, 140], venc = P.ligaVenceu(x.id), nV = prog.liga.venc.length;
   const carta = (y, j) => { const ab = P.ligaAberta(j), v = P.ligaVenceu(y.id);
-    return `<div class="trOp lgOp ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'}" data-l="${y.id}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><span>${y.nome}</span>${v ? '<b class="lgV">BEATEN</b>' : ab ? `<b style="color:${COR_TIPO[y.tipo]}">${y.tipo}</b>` : '<b class="mut">LOCKED</b>'}</div>`; };
-  const sec = (t, cl) => `<div class="sub" style="margin-top:16px">${t}</div><div class="trGrade">${LG.map((y, j) => y.classe === cl ? carta(y, j) : '').join('')}</div>`;
-  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe}</div><div class="trPalco"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(fundos/mini/${y.arena}.webp);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
+  const sec = (t, ...cl) => `<div class="sub">${t}</div><div class="lgG n${cl.length > 1 ? 5 : 4}">${LG.map((y, j) => cl.includes(y.classe) ? carta(y, j) : '').join('')}</div>`;
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(fundos/mini/${x.arena}.webp)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
     <div class="h trNm">${x.nome}</div><div class="mut"><span class="chip" style="background:${COR_TIPO[x.tipo]}">${x.tipo}</span> ${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv}</div>
     <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
     <div class="trMo">${venc ? `${x.ins.toUpperCase()} · REMATCH <b class="cMo">${TRN.LIGA_REVANCHE}</b>` : `<b class="cMo">${x.moedas.toLocaleString('en')}</b> COINS + OUTFIT`}</div>
     <div class="btn volt" id="lgVai">${venc ? 'Rematch' : 'Challenge'}</div><div class="btn vid mini" id="lgVolta">Back to home</div></div>
-    <div class="trDir"><div class="sub">TRAINER LEAGUE · ${nV} / ${LG.length} BEATEN</div>${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR', 'ELITE FOUR')}${sec('CHAMPION', 'CHAMPION')}</div>`;
+    <div class="trDir">${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR · CHAMPION', 'ELITE FOUR', 'CHAMPION')}</div>`;
   $('lgVai').onclick = () => J.irLiga(x.id);
   $('lgVolta').onclick = () => abrir('casa');
-  for (const b of $('metaCorpo').querySelectorAll('.lgOp')) b.onclick = () => { const j = iDe(b.dataset.l); if (!P.ligaAberta(j)) return aviso(`BEAT ${LG[j - 1].nome} FIRST`); refazer('liga', b.dataset.l); };
+  for (const b of $('metaCorpo').querySelectorAll('.lgC')) b.onclick = () => { const j = iDe(b.dataset.l); if (!P.ligaAberta(j)) return aviso(`BEAT ${LG[j - 1].nome} FIRST`); refazer('liga', b.dataset.l); };
 }
 
 // ---------- v132 TREINADOR (pedido dele 14/12): roupa do seu treinador; o nome é o da conta (único e fixo) ----------
@@ -185,48 +185,50 @@ function modalNome() {
   }, true);
 }
 
+// ---------- v163 CARTÃO DE TREINADOR: o mesmo desenho na Home, nos amigos e no ranking ----------
+export function favoritoAtual() {
+  const f = prog.treinador.fav; if (f && P.tem(f)) return f;
+  const l = P.donos(); return l.sort((a, b) => (prog.batalhas[b] || 0) - (prog.batalhas[a] || 0))[0] || 0;
+}
+export function meuCartao() {
+  const c = globalThis.DC, t = prog.treinador;
+  return {nick: c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer', roupa: t.roupa, cor: t.cor, titulo: t.titulo, pontos: prog.pontos, v: prog.vitorias || 0, d: prog.derrotas || 0, fav: favoritoAtual(), ins: prog.liga.venc, col: P.donos().length};
+}
+// tudo que vem de outra pessoa passa por validação: roupa, cor, título, números e espécie
+export function cartaoTreinador(x) {
+  const n = v => Math.max(0, Math.min(1e6, Math.floor(+v || 0))), pts = n(x.pontos), fx = P.faixaDe(pts), v = n(x.v), d = n(x.d), tot = v + d, fav = ESPECIES[x.fav] ? +x.fav : 0, ins = Array.isArray(x.ins) ? x.ins : [];
+  const roupa = TRN.roupaValida(x.roupa) ? x.roupa : 'm0', cor = TRN.corValida(x.cor) ? x.cor : null, tit = TRN.tituloValido(x.titulo) ? TRN.tituloTxt(x.titulo) : '';
+  return `<div class="cT" style="--c:${fx.cor}"><div class="cTcena" style="--g:${fav ? grad(ESPECIES[fav].tipos[0]) : 'linear-gradient(#5B8DEF,#3657C9)'}"><img class="cTtr" src="${TRN.src(roupa, cor)}" alt="" draggable="false">${fav ? `<img class="cTfav" src="home_m/${fav}.webp" alt="" title="${ESPECIES[fav].nome}" draggable="false">` : ''}</div>
+    <div class="cTnm h">${esc(x.nick || 'Trainer')}</div>${tit ? `<div class="cTit">${tit}</div>` : ''}
+    <div class="cTrk"><b>${fx.n}</b><span>${pts.toLocaleString('en')} PTS</span></div>
+    <div class="cTins">${TRN.LIGA.map(y => `<i class="${ins.includes(y.id) ? 'on' : ''}" style="--t:${COR_TIPO[y.tipo] || '#fff'}" title="${y.ins}"></i>`).join('')}</div>
+    <div class="cTnum"><div><b>${v.toLocaleString('en')}</b><small>WINS</small></div><div><b>${tot ? Math.round(v / tot * 100) + '%' : '–'}</b><small>WIN RATE</small></div><div><b>${n(x.col)}</b><small>POKÉMON</small></div></div></div>`;
+}
+
 // ---------- INÍCIO (12/12, pedido dele: tela ao entrar com resumo da conta, faixa e menu) ----------
 function casa() {
-  const c = globalThis.DC, fx = P.faixaDe(prog.pontos), prox = P.FAIXAS[fx.i + 1], donos = P.donos(), total = Object.keys(ESPECIES).length;
+  const c = globalThis.DC, fx = P.faixaDe(prog.pontos), prox = P.FAIXAS[fx.i + 1], donos = P.donos();
   const pct = prox ? Math.max(0, Math.min(100, (prog.pontos - fx.min) / (prox.min - fx.min) * 100)) : 100;
   const tm = JSON.parse(localStorage.getItem(P.K_TIME) || '[]').filter(P.tem).slice(0, 6), time = [...tm, ...donos.filter(d => !tm.includes(d) && !P.descansa(d)), ...donos.filter(d => !tm.includes(d))].filter((d, i, l) => l.indexOf(d) === i).slice(0, Math.max(3, tm.length));
   const ms = P.missoesHoje(), msF = ms.filter(m => m.pego).length, msP = ms.filter(m => m.n >= (P.MISSOES.find(x => x.id === m.id) || {}).alvo && !m.pego).length;
-  const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego, desc = donos.filter(P.descansa).length;
-  const nItens = Object.keys(prog.segura || {}).length, nome = c && c.logado ? (c.nick || 'Trainer') : 'Guest trainer';
-  const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length;
-  const lgFim = lgN >= TRN.LIGA.length, lgNome = lgFim ? 'League Champion' : (lgX.classe + ' ' + lgX.nome).toLowerCase().replace(/(^|[ .])[a-z]/g, m => m.toUpperCase());
-  const tiles = [['col', 'Collection', `${donos.length} / ${total} caught`], ['online', 'Online', 'Battle other trainers'],
-    ['loja', 'Shop', ''], ['missoes', 'Missions', msP ? `${msP} reward${msP > 1 ? 's' : ''} to claim` : `${msF} / ${ms.length} claimed today`]];
+  const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego;
+  const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length, lgFim = lgN >= TRN.LIGA.length, arP = localStorage.getItem('alvArenaMapa') || 'random';
+  const foto = (k, cl, ir, html, id) => `<div class="kF ${cl}" ${ir ? `data-ir="${ir}"` : ''} ${id ? `id="${id}"` : ''} style="--f:url(fundos/mini/${k}.webp)">${html}</div>`;
   $('metaCorpo').innerHTML = `
-  <div class="hEsq glass">
-    <div class="hTr" id="hTrE" title="Edit trainer"><div class="hAv tr" style="--c:${fx.cor}"><img src="${TRN.src(prog.treinador.roupa, prog.treinador.cor)}" alt="" draggable="false"></div><div><div class="h hNm">${esc(nome)}</div>
-      <div class="mut hSt">${c && c.logado ? 'Progress saved to your account' : 'Playing on this device only'}</div><div class="hTrBt">EDIT TRAINER</div></div></div>
-    ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}
-    <div class="hRk" style="--c:${fx.cor}"><div class="h">${fx.n}</div><span>${prog.pontos.toLocaleString('en')} PTS</span></div>
-    <div class="bar hBar"><i style="width:${pct}%;background:${fx.cor}"></i></div>
-    <div class="mut hPr">${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} pts to ${prox.n}` : 'Top rank reached'}</div>
-    <div class="hPrem">${prox ? `<div class="sub">AT ${prox.n}</div><b>Choose a new Pokémon</b><small>plus a held item you don't have yet</small>` : `<div class="sub">MASTER</div><b>Weekend raids and legendary challenges</b><small>keep your points to stay on top</small>`}</div>
-    <div class="hNums">
-      <div><b>${prog.vitorias || 0}</b><small>WINS</small></div><div><b>${prog.derrotas || 0}</b><small>LOSSES</small></div>
-      <div><b>${donos.length}</b><small>POKÉMON</small></div><div><b>${nItens}</b><small>HELD ITEMS</small></div>
-      <div><b class="cMo">${prog.moedas.toLocaleString('en')}</b><small>COINS</small></div><div><b class="cTp">${prog.tp.toLocaleString('en')}</b><small>TP</small></div>
-    </div>
-  </div>
+  <div class="hEsq glass">${cartaoTreinador(meuCartao())}
+    <div class="cTbar"><div class="bar"><i style="width:${pct}%;background:${fx.cor}"></i></div><small>${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} PTS TO ${prox.n} · NEW POKÉMON` : 'TOP RANK REACHED'}</small></div>
+    ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}<div class="btn vid mini" id="hTrE">Edit trainer</div></div>
   <div class="hMeio">
-    <div class="glass hLiga" data-ir="liga" style="--c:${COR_TIPO[lgX.tipo] || '#FFC83D'}"><img class="hLgTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false">
-      <div class="hLgTx"><div class="sub">STORY MODE · TRAINER LEAGUE</div><div class="h hLgNm">${lgFim ? 'You are the Champion' : 'Next: ' + lgNome}</div>
-        <div class="hLgPin">${TRN.LIGA.map(y => `<i class="${P.ligaVenceu(y.id) ? 'on' : ''}" style="--t:${COR_TIPO[y.tipo] || '#fff'}" title="${y.nome}"></i>`).join('')}<span>${lgN} / ${TRN.LIGA.length}</span></div></div>
-      <div class="btn volt hLgBt">${lgFim ? 'Rematch' : 'Challenge'}</div></div>
-    <div class="glass hTime"><div class="sub">YOUR TEAM</div>
-      <div class="hSp">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
-      <div class="hBts"><div class="btn volt hLuta" id="hOn">Online ranked</div><div class="btn vid hLuta2" id="hLuta">Arena · practice</div></div></div>
-    <div class="hHoje">
-      <div class="glass hC" data-ir="missoes"><div class="sub">MISSIONS</div><div class="h hBig">${msF} / ${ms.length}</div><div class="mut">${msP ? `${msP} ready to claim` : 'claimed today'}</div></div>
-      <div class="glass hC" data-ir="missoes"><div class="sub" style="color:var(--coral)">CAPTURE</div>${cap.dex ? `<img src="home_m/${cap.dex}.webp" class="${cap.pego ? '' : 'hSil'}"><div class="mut">${cap.pego ? 'Caught today' : 'Daily challenge'}</div>` : '<div class="mut">None today</div>'}</div>
-      <div class="glass hC ${rdOn ? 'hRaid' : ''}" data-ir="missoes"><div class="sub" style="color:#D27AFF">LEGENDARY RAID</div>${rdOn ? `<img src="home_m/${rd.dex}.webp" class="hSil"><div class="mut">${P.RAID_TENTATIVAS - rd.tent} tries left</div>` : `<div class="h hBig">${rd.pego ? '✓' : 'SAT'}</div><div class="mut">${rd.pego ? 'Caught this week' : 'Opens on the weekend'}</div>`}</div>
-    </div>
-  </div>
-  <div class="hMenu">${tiles.map(([k, n, t]) => `<div class="glass hM" data-ir="${k}"><div class="h">${n}</div>${t ? `<small>${t}</small>` : ''}</div>`).join('')}</div>`;
+    ${foto(lgX.arena, 'kLiga', 'liga', `<img class="kTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false"><div class="kTx"><small>TRAINER LEAGUE · ${lgN} / ${TRN.LIGA.length}</small><b>${lgFim ? 'You are the Champion' : lgX.classe + ' ' + lgX.nome}</b></div>
+      <div class="kPk">${lgX.time.map(d => `<img src="home_m/${d}.webp" alt="" draggable="false">`).join('')}</div><div class="btn volt">${lgFim ? 'Rematch' : 'Challenge'}</div>`)}
+    <div class="kLinha">
+      <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
+      <div class="kJogar">${foto('gym', 'kOn', '', '<b>Online battle</b>', 'hOn')}${foto(arP === 'random' ? 'quarry' : arP, 'kAr', '', '<b>Arena</b>', 'hLuta')}</div></div>
+    <div class="kLinha tres">
+      ${foto('meadow', 'kMs', 'missoes', `<b>Missions</b><div class="kBarras">${ms.map(m => { const al = (P.MISSOES.find(x => x.id === m.id) || {}).alvo || m.alvo || 1; return `<i class="${m.pego ? 'ok' : m.n >= al ? 'pr' : ''}"><u style="width:${Math.min(100, m.n / al * 100)}%"></u></i>`; }).join('')}</div><small>${msP ? `${msP} REWARD${msP > 1 ? 'S' : ''} TO CLAIM` : `${msF} / ${ms.length} CLAIMED`}</small>`)}
+      ${foto('forest', 'kCap', 'missoes', `${cap.dex ? `<img class="kSil ${cap.pego ? 'visto' : ''}" src="home_m/${cap.dex}.webp" alt="" draggable="false">` : ''}<b>Capture</b><small>${cap.dex ? cap.pego ? 'CAUGHT TODAY' : 'TODAY' : 'NONE TODAY'}</small>`)}
+      ${foto('ruins', 'kRaid', 'missoes', `${rd.dex ? `<img class="kSil ${rd.pego ? 'visto' : ''}" src="home_m/${rd.dex}.webp" alt="" draggable="false">` : ''}<b>Legendary raid</b><small>${rd.pego ? 'CAUGHT THIS WEEK' : rdOn ? `${P.RAID_TENTATIVAS - rd.tent} TRIES LEFT` : 'OPENS SATURDAY'}</small>`)}</div>
+  </div>`;
   const C = $('metaCorpo');
   for (const b of C.querySelectorAll('[data-ir]')) b.onclick = () => abrir(b.dataset.ir);
   for (const b of C.querySelectorAll('.hP')) b.onclick = () => abrir('ficha', +b.dataset.d);
