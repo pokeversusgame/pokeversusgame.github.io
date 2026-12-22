@@ -10,7 +10,7 @@ import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 import {golpe, TERA_TIPOS} from './motor.js';
 
-export const VERSAO_REDE = 165;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 166;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
 export const vDe = n => VERSAO_REDE * 10 + n, vSala = (c, n) => `s${VERSAO_REDE}-${c}-${n}`, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
@@ -74,7 +74,11 @@ function identidade(f, L) {
 }
 // medidas do lutador que chegam do outro aparelho entram no desenho: sempre número e dentro do que o jogo usa
 const faixaN = (v, a, b, pad) => { v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : pad; };
-function limites(f) { f.raio = faixaN(f.raio, 10, 60, 30); f.x = faixaN(f.x, -4000, 8000, 800); f.y = faixaN(f.y, -4000, 8000, 450); f.z = faixaN(f.z, -400, 2000, 0); }
+function limites(f) { f.raio = faixaN(f.raio, 10, 60, 30); f.x = faixaN(f.x, -4000, 8000, 800); f.y = faixaN(f.y, -4000, 8000, 450); f.z = faixaN(f.z, -400, 2000, 0);
+  // v166: vida, atributos e números do resultado também; texto ou objeto no lugar travava a tela de quem recebia
+  f.hp = faixaN(f.hp, 0, 1e5, 0); f.kos = faixaN(f.kos, 0, 99, 0); f.danoFeito = Math.round(faixaN(f.danoFeito, 0, 1e7, 0)); f.golpesDados = faixaN(f.golpesDados, 0, 1e5, 0); f.tCampo = faixaN(f.tCampo, 0, 1e5, 0);
+  if (!f.st || typeof f.st !== 'object') f.st = {}; for (const k of ['hp', 'atk', 'def', 'spa', 'spd', 'spe']) f.st[k] = faixaN(f.st[k], 1, 1e5, 1); }
+const fimDe = x => x && typeof x === 'object' ? {...x, venc: [0, 1, -1].includes(x.venc) ? x.venc : -1, porque: typeof x.porque === 'string' ? x.porque : '', t: faixaN(x.t, 0, 1e4, 0)} : null;
 export function receptor(L) {
   const fL = a => L.times[1 - a[0]] && L.times[1 - a[0]][a[1]] || null;
   const vira = (k, x) => (k === 'lado' || k === 'venc') && (x === 0 || x === 1) ? 1 - x : x;
@@ -113,8 +117,8 @@ export function receptor(L) {
       if (s.c) L.solo = (dec(s.c) || []).filter(q => q && (q.k === 'gelo' || q.k === 'agua')).slice(0, 20).map(q => ({id: +q.id || 0, k: q.k, x: +q.x || 0, y: +q.y || 0, r: Math.min(140, Math.max(10, +q.r || 40)), t: +q.t || 0, n: +q.n || 0}));
       if (s.a) L.arena = dec(s.a);
       if (s.g) { const g = dec(s.g), inv = a => a ? [a[1], a[0]] : a;
-        L.t = g.t; L.hitstop = g.hitstop; L.fim = g.fim; L.trocaCd = inv(g.trocaCd); L.entrando = inv(g.entrando); L.esc = inv(g.esc); if (g.energia) L.energia = inv(g.energia); if (g.espUsado) L.espUsado = inv(g.espUsado);
-        L.evAtivo = g.evAtivo; L.evProx = g.evProx; L.clima = g.clima && typeof g.clima.c === 'string' ? {c: g.clima.c, t: +g.clima.t || 0} : null; const at = inv(g.ativos); if (at && at[0] && at[1]) L.f = at; }
+        L.t = faixaN(g.t, 0, 1e5, 0); L.hitstop = faixaN(g.hitstop, 0, 10, 0); L.fim = fimDe(g.fim); L.trocaCd = inv(g.trocaCd); L.entrando = inv(g.entrando); L.esc = inv(g.esc); if (g.energia) L.energia = inv(g.energia); if (g.espUsado) L.espUsado = inv(g.espUsado);
+        L.evAtivo = g.evAtivo; L.evProx = g.evProx; L.clima = g.clima && typeof g.clima.c === 'string' ? {c: g.clima.c, t: +g.clima.t || 0} : null; const at = inv(g.ativos); if (at && L.times[0].includes(at[0]) && L.times[1].includes(at[1])) L.f = at; }
     },
     // posição do quadro seguinte (para desenhar no meio entre dois retratos de estado)
     meio(s) { for (const k in s) if (k[0] === 'f' && k.length === 3) { const f = L.times[1 - +k[1]][+k[2]], n = s[k]; if (!f || f.fora) continue;

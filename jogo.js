@@ -1249,7 +1249,7 @@ function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede
 
 // v163: o lado direito do resultado mostra a arena da luta, os dois destaques e os times (dano de cada um)
 function cenaRes(extra){const mel=l=>[...l].sort((a,b)=>(b.kos||0)-(a.kos||0)||(b.danoFeito||0)-(a.danoFeito||0))[0],[A,B]=L.times,a=mel(A),b=mel(B),v=L.fim.venc,im=f=>`home_m/${f.home||f.dex}.webp`,
-  lin=(l,c)=>`<div class="rTm ${c}">${l.map(f=>`<div class="rPk ${f.hp<=0?'ko':''}" title="${f.nome}"><img src="${im(f)}" alt=""><b>${(f.danoFeito||0).toLocaleString('en')}</b></div>`).join('')}</div>`;
+  lin=(l,c)=>`<div class="rTm ${c}">${l.map(f=>`<div class="rPk ${f.hp<=0?'ko':''}" title="${f.nome}"><img src="${im(f)}" alt=""><b>${Math.round(+f.danoFeito||0).toLocaleString('en')}</b></div>`).join('')}</div>`;
   $('resultado').style.setProperty('--ar',`url(${MAPA.fundo})`);
   $('resDir').innerHTML=`<div class="rHer v${v}"><img class="a" src="${im(a)}" alt=""><img class="b" src="${im(b)}" alt=""></div><div class="glass rPl"><div class="rCab"><span>YOUR DAMAGE</span><span>RIVAL</span></div><div class="rTs">${lin(A,'eu')}${lin(B,'rv')}</div>${extra||''}</div>`}
 
