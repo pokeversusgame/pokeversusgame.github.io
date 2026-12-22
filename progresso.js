@@ -1,7 +1,7 @@
 // Alvorada Arena — progresso do jogador (só neste aparelho, localStorage).
 // 11/12: coleção (Pokémon que você tem), treino por pontos no estilo Champions (TP ganhos em lutas e missões,
 // gastos em pontos de atributo, IV, natureza e golpes), evolução por batalhas, Centro Pokémon, faixas, missões, loja e captura.
-import {ESPECIES, MEGAS, GOLPES} from './dados.js';
+import {ESPECIES, MEGAS, GOLPES, COR_TIPO} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
 import {HAB_ESP} from './habil_dados.js';
@@ -23,7 +23,7 @@ export const salvar = () => { prog.salvoEm = Date.now(); localStorage.setItem(SA
 
 // ---------- regras (números provisórios) ----------
 export const SP_MAX = 32, SP_TOTAL = 66;                       // pontos de atributo: até 32 num atributo, 66 no total (1 ponto = 8 EVs)
-export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25, hab: 40};      // em TP
+export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25, hab: 40, tera: 40};      // em TP
 export const TP_LUTA = {v: 50, e: 25, d: 15}, TP_INICIAL = 300;   // v157: antes 30/15/10
 export const MOEDAS_CURA = 30, DESCANSO_MS = 15 * 60e3, CHEFE_HP = 2.2, RAID_HP = 3, RAID_TENTATIVAS = 3, FRAG_META = 10;
 export const NOMES_ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPEED'];
@@ -97,7 +97,10 @@ export const tem = d => !!prog.poke[d];
 export const donos = () => Object.keys(prog.poke).map(Number);
 
 // ---------- treino (pontos) ----------
-export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d)}; }
+export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d), tera: teraDe(d)}; }
+// v165 tipo Tera: começa no primeiro tipo da espécie
+export const teraDe = d => { const p = prog.poke[d]; return p && COR_TIPO[p.tera] ? p.tera : ESPECIES[d].tipos[0]; };
+export function trocarTera(d, t) { const p = prog.poke[d]; if (!p || teraDe(d) === t || !COR_TIPO[t]) return null; if (!gastarTP(CUSTO.tera)) return 'NOT ENOUGH TP'; p.tera = t; salvar(); return null; }
 // 13/12 habilidade: uma das opções da espécie (normais + oculta); sem escolha = a primeira
 export function habsDe(d) { return HAB_ESP[d] || []; }
 export function habDe(d) { const l = habsDe(d), p = prog.poke[d]; return p && l.includes(p.hab) ? p.hab : (l[0] || null); }
@@ -438,6 +441,9 @@ export function venceuLiga(id) { const x = LIGA.find(y => y.id === id); if (!x) 
 export const temTitulo = id => { const t = TITULOS.find(x => x.id === id); return !!t && (!t.liga || prog.liga.venc.length >= t.liga); };
 export function usarCor(c) { if (!corValida(c)) return 'INVALID'; prog.treinador.cor = c || null; salvar(); return null; }
 export function usarTitulo(id) { if (!temTitulo(id)) return 'LOCKED'; prog.treinador.titulo = id; salvar(); return null; }
+// v164 favorito do cartão: o escolhido; sem escolha, o que mais lutou
+export function favorito() { const f = prog.treinador.fav; if (f && tem(f)) return +f; return donos().sort((a, b) => (prog.batalhas[b] || 0) - (prog.batalhas[a] || 0))[0] || 0; }
+export function usarFav(d) { if (!tem(d)) return 'NOT YOURS'; prog.treinador.fav = +d; salvar(); return null; }
 export function usarPose(id) { if (!poseValida(id)) return 'INVALID'; prog.treinador.pose = id; salvar(); return null; }
 // v162: o nível sobe a cada degrau e q (0 a 1) é o quanto o time foi treinado (IV e EV); q e ia medidos em simulação para a dificuldade subir junto
 export function buildLiga(d, lv, ia = .5, q = 1) { const b = buildRival(d, false); b.lv = lv; b.ia = ia; b.iv = b.iv.map(v => Math.round(v * q)); b.ev = b.ev.map(v => Math.round(v * q)); return b; }

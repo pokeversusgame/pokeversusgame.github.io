@@ -1,7 +1,7 @@
 // PokeVersus (ex-Dawnclash) — contas (12/12). Roda antes do jogo: escolhe qual save carregar e sincroniza com a nuvem.
 // Local primeiro: o jogo sempre abre e salva no aparelho; a nuvem (Firebase) só copia. Sem configuração = convidado.
 // Nuvem: saves/{uid} (privado: o save inteiro como texto) e perfis/{uid} (público para quem tem conta: apelido, faixa, time).
-import CFG from './firebase-config.js?v=163';
+import CFG from './firebase-config.js?v=164';
 
 const K_CONTA = 'dawnclash.conta', ativo = localStorage.getItem(K_CONTA) || 'local';
 const kSave = c => 'dawnclash.save.' + c, kTime = c => 'dawnclash.time.' + c, kNick = c => 'dawnclash.nick.' + c, kHandle = c => 'dawnclash.handle.' + c;
@@ -39,7 +39,7 @@ const redesenhar = () => { const t = document.getElementById('escTopo'), m = doc
   import('./telas.js').then(T => { for (const el of [t, m]) { const c = el && el.querySelector('[data-conta]'); if (c) { c.outerHTML = T.chipConta(); T.ligarConta(el); } }
     const mc = document.getElementById('metaCorpo'); if (mc && mc.classList.contains('casa') && document.getElementById('meta').classList.contains('on')) T.abrir('casa'); }).catch(() => {}); };
 
-await import('./jogo.js?v=163');
+await import('./jogo.js?v=164');
 if (CFG) ligarNuvem().catch(e => { console.warn('[conta] nuvem indisponível:', e && e.message); DC.offline = true; conferir(); });
 else { DC.offline = true; conferir(); }
 
@@ -53,7 +53,7 @@ async function ligarNuvem() {
   const P = await import('./progresso.js');
   const docSave = uid => F.doc(db, 'saves', uid), docPerfil = uid => F.doc(db, 'perfis', uid);
   const perfil = () => { const p = P.prog, f = P.faixaDe(p.pontos);
-    return {nick: DC.handle || DC.nick, ...(DC.handle ? {handle: DC.handle} : {}), faixa: f.n, pontos: p.pontos, vitorias: p.vitorias, colecao: Object.keys(p.poke || {}).length,
+    return {nick: DC.handle || DC.nick, ...(DC.handle ? {handle: DC.handle} : {}), faixa: f.n, pontos: p.pontos, vitorias: p.vitorias, derrotas: p.derrotas || 0, fav: P.favorito(), ins: p.liga.venc.slice(0, 20), roupa: p.treinador.roupa, cor: p.treinador.cor || null, titulo: p.treinador.titulo, colecao: Object.keys(p.poke || {}).length,
       time: JSON.parse(localStorage.getItem(kTime(ativo)) || '[]').slice(0, 6), ...(P.prog.ocultoOnline ? {est: 'off', visto: null} : {atualizado: Date.now(), est: estadoAgora(), visto: F.serverTimestamp()})}; };   // v147: escondido = sem nenhum horário no perfil
   let timer = 0, sujo = false;
   const enviar = async () => { clearTimeout(timer); if (!sujo || !auth.currentUser) return; sujo = false; const uid = auth.currentUser.uid;

@@ -43,6 +43,7 @@ function fere(L, f, frac, por) { if (!f.vivo || f.hab === 'MAGICGUARD') return; 
 
 // ---------- entrada e saída de campo ----------
 export function entra(L, f) {
+  if (f.hab === 'IMPOSTER' && L.transformar(f)) return entra(L, f);   // v165: Ditto entra já transformado
   if (!f || !f.vivo) return; f._habT = 0; const o = L.outro(f), k = f.hab;
   if (CLIMA_HAB[k] && k !== 'SANDSPIT') { aviso(L, f); setClima(L, CLIMA_HAB[k], k === 'PRIMORDIALSEA' || k === 'DESOLATELAND' ? 120 : CLIMA_DUR, f); }
   if (k === 'TRACE' && o && o.hab && !['TRACE', 'MULTITYPE', 'STANCECHANGE', 'SCHOOLING', 'COMATOSE', 'DISGUISE', 'RKSSYSTEM', 'BATTLEBOND', 'POWERCONSTRUCT', 'ZEROTOHERO', 'COMMANDER', 'IMPOSTER'].includes(o.hab)) { f._habOrig = f._habOrig || f.hab; f.hab = o.hab; aviso(L, f); entra(L, f); return; }
@@ -62,7 +63,7 @@ export function sai(L, f) {
   if (f.hab === 'REGENERATOR' && f.hp > 0) f.hp = Math.min(f.st.hp, f.hp + Math.round(f.st.hp / 3));
   if (f.hab === 'NATURALCURE') f.cond = null;
   f._ff = false; f._sb = 0; f._carga = 0; f._sturdy = false;
-  if (h(f, 'PROTEAN', 'LIBERO')) { const m = f.mega && MEGAS[f.item]; f.tipos = (m ? m.tipos : ESPECIES[f.dex].tipos).slice(); }
+  if (h(f, 'PROTEAN', 'LIBERO') && !f.tera) { const m = f.mega && MEGAS[f.item]; f.tipos = (m ? m.tipos : ESPECIES[f.dex].tipos).slice(); }
   if (f._habOrig) { f.hab = f._habOrig; f._habOrig = null; }   // Trace/Mummy voltam ao normal
 }
 
@@ -97,6 +98,7 @@ function porSegundo(L, f, c) {
 const ATE = {AERILATE: 'FLYING', PIXILATE: 'FAIRY', REFRIGERATE: 'ICE', GALVANIZE: 'ELECTRIC', DRAGONIZE: 'DRAGON'};
 export function tipoGolpe(L, f, g) {
   let t = g.t, m = 1;
+  if (g.nome === 'Tera Blast' && f.tera) return {t: f.tera, m};
   if (g.nome === 'Weather Ball') { const c = clima(L); if (c) { t = CLIMA_BOLA[c]; m = 2; } }
   if (f.hab === 'NORMALIZE') { t = 'NORMAL'; m *= 1.2; }
   else if (ATE[f.hab] && t === 'NORMAL') { t = ATE[f.hab]; m *= 1.2; }
@@ -104,7 +106,7 @@ export function tipoGolpe(L, f, g) {
   return {t, m};
 }
 // Protean/Libero: vira o tipo do golpe que vai usar
-export function usa(L, f, g) { if (h(f, 'PROTEAN', 'LIBERO') && g.cat !== 'S') { const t = tipoGolpe(L, f, g).t; if (f.tipos.length !== 1 || f.tipos[0] !== t) { f.tipos = [t]; aviso(L, f); } } }
+export function usa(L, f, g) { if (h(f, 'PROTEAN', 'LIBERO') && g.cat !== 'S' && !f.tera) { const t = tipoGolpe(L, f, g).t; if (f.tipos.length !== 1 || f.tipos[0] !== t) { f.tipos = [t]; aviso(L, f); } } }
 // fator do tempo de recarga
 export function recarga(L, f, g) {
   let r = 1; const o = L.outro(f);

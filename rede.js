@@ -8,22 +8,23 @@
 // nada da luta passa por ele. O Realtime Database do projeto não é tocado.
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
+import {golpe, TERA_TIPOS} from './motor.js';
 
-export const VERSAO_REDE = 163;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 164;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
-export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
+export const vDe = n => VERSAO_REDE * 10 + n, vSala = (c, n) => `s${VERSAO_REDE}-${c}-${n}`, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
 // ---------- codificação do estado ----------
 // campos do lutador que nunca mudam na luta (os dois aparelhos já montam iguais)
-const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'movEsp', 'idx', 'item']);   // nome/tipos/st/vel mudam na Mega: vão no estado
+const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'movEsp', 'idx', 'item', 'teraTipo', 'teraOk', 'espOk']);   // nome/tipos/st/vel mudam na Mega: vão no estado
 const arred = v => Number.isFinite(v) ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100) : (v > 0 ? 1e9 : v < 0 ? -1e9 : 0);
 
 export function emissor(L) {
   const refL = new Map(), refG = new Map();
-  L.times.forEach(t => t.forEach(f => { refL.set(f, [f.lado, f.idx]); f.golpes.forEach((g, i) => refG.set(g, [f.lado, f.idx, i])); }));
+  const vistos = new Map(), refs = () => L.times.forEach(t => t.forEach(f => { if (vistos.get(f) === f.golpes) return; vistos.set(f, f.golpes); refL.set(f, [f.lado, f.idx]); f.golpes.forEach((g, i) => refG.set(g, [f.lado, f.idx, i])); })); refs();   // v165: Transform troca os golpes no meio da luta
   const enc = (v, d, cru) => {
     if (v == null || typeof v === 'boolean' || typeof v === 'string') return v;
     if (typeof v === 'number') return arred(v);
@@ -40,9 +41,9 @@ export function emissor(L) {
   const ult = {};
   const secao = (k, v, s) => { const j = JSON.stringify(v); if (ult[k] !== j) { ult[k] = j; s[k] = v; } };
   return {
-    eventos: ev => ev.map(e => enc(e, 0)),
+    eventos: ev => { refs(); return ev.map(e => enc(e, 0)); },
     estado() {
-      const s = {};
+      const s = {}; refs();
       L.times.forEach((t, l) => t.forEach((f, i) => secao('f' + l + i, lutador(f), s)));
       secao('g', {t: arred(L.t), hitstop: arred(L.hitstop), fim: enc(L.fim, 1), trocaCd: enc(L.trocaCd, 1), entrando: enc(L.entrando, 1), esc: enc(L.esc, 1), energia: enc(L.energia, 1), espUsado: enc(L.espUsado, 1),
         evAtivo: enc(L.evAtivo, 1), evProx: arred(L.evProx), clima: enc(L.clima, 1), ativos: L.f.map(f => enc(f, 1))}, s);
@@ -58,13 +59,22 @@ export function emissor(L) {
 }
 
 // nome/tipos/retrato/forma nunca vêm do outro aparelho: saem da espécie ou da Mega da tabela local (13/12, revisão de segurança)
-function identidade(f) {
+function identidade(f, L) {
   const tem = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
   const e = tem(ESPECIES, f.dex) ? ESPECIES[f.dex] : null, m = f.mega && tem(MEGAS, f.item) && MEGAS[f.item].dex === f.dex ? MEGAS[f.item] : null;
   if (!e) { f.nome = '?'; f.tipos = []; f.home = undefined; f.forma = undefined; f.mega = undefined; return; }
   if (m) { f.nome = m.nome; f.tipos = m.tipos.slice(); f.home = m.home; f.forma = m.sprite; }
   else { f.nome = e.nome; f.tipos = e.tipos.slice(); f.home = undefined; f.forma = undefined; f.mega = undefined; }
+  // v165 Transform: só vale a cópia de alguém do outro time; golpes e corpo saem da tabela local. Terastal: só o tipo combinado no começo
+  const alvo = f.transf && !f.mega && L.times[1 - f.lado].find(x => x.dex === f.transf);
+  if (alvo) { const a = ESPECIES[alvo.dex], c = alvo._antes || alvo; if (!f._antes) { f._antes = {golpes: f.golpes, mob: f.mob, movEsp: f.movEsp, raio: f.raio}; Object.assign(f, {golpes: c.golpes.map(g => golpe(g.nome)), mob: c.mob, movEsp: c.movEsp, raio: c.raio}); }
+    f.nome = a.nome; f.tipos = a.tipos.slice(); f.home = alvo.dex; f.forma = alvo.dex; }
+  else { f.transf = undefined; if (f._antes) { const a = f._antes; f.golpes = a.golpes; f.mob = a.mob; f.movEsp = a.movEsp; f.raio = a.raio; f._antes = null; } }
+  if (f.tera && f.teraOk) { f.tera = f.teraTipo; f.tipos = [f.tera]; } else f.tera = undefined;
 }
+// medidas do lutador que chegam do outro aparelho entram no desenho: sempre número e dentro do que o jogo usa
+const faixaN = (v, a, b, pad) => { v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : pad; };
+function limites(f) { f.raio = faixaN(f.raio, 10, 60, 30); f.x = faixaN(f.x, -4000, 8000, 800); f.y = faixaN(f.y, -4000, 8000, 450); f.z = faixaN(f.z, -400, 2000, 0); }
 export function receptor(L) {
   const fL = a => L.times[1 - a[0]] && L.times[1 - a[0]][a[1]] || null;
   const vira = (k, x) => (k === 'lado' || k === 'venc') && (x === 0 || x === 1) ? 1 - x : x;
@@ -77,12 +87,13 @@ export function receptor(L) {
     if (v.$G) { const f = fL(v.$G); return f ? f.golpes[v.$G[2]] : null; }
     if (v.$P != null) return L.pedras.find(p => p.id === v.$P) || null;
     if (v.$J != null) { let p = L.proj.find(q => q.id === v.$J); if (!p && v.d) { p = dec(v.d); L.proj.push(p); } return p || null; }
-    const o = {}; for (const k in v) { if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; o[k] = vira(k, dec(v[k])); } return o;
+    const o = {}; for (const k in v) { if (k[0] === '_' || k === 'constructor' || k === 'prototype') continue; o[k] = vira(k, dec(v[k])); } return o;
   };
   // mescla no lugar: mantém a identidade dos objetos (os efeitos guardam projéteis e feixes por referência)
   const mesclar = (alvo, novo, ref, topo) => {
     for (const k in novo) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype' || (topo && FIXOS.has(k))) continue;   // dex/item/lado... são do começo da partida, nunca do outro aparelho
+      if (k[0] === '_' || k === 'constructor' || k === 'prototype' || (topo && FIXOS.has(k))) continue;   // '_...' é anotação deste aparelho: nunca vem de fora
+        // dex/item/lado... são do começo da partida, nunca do outro aparelho
       const a = alvo[k], n = novo[k];
       if (n && a && typeof n === 'object' && typeof a === 'object' && !Array.isArray(n) && !Array.isArray(a) && !ref.has(n) && !ref.has(a)) mesclar(a, n, ref, false);
       else alvo[k] = n;
@@ -94,7 +105,7 @@ export function receptor(L) {
     eventos: ev => ev.map(dec),
     aplicar(s) {
       const ref = conhecidos();
-      for (const k in s) if (k[0] === 'f' && k.length === 3) { const f = L.times[1 - +k[1]][+k[2]]; if (f) { mesclar(f, dec(s[k]), ref, true); identidade(f); } }
+      for (const k in s) if (k[0] === 'f' && k.length === 3) { const f = L.times[1 - +k[1]][+k[2]]; if (f) { mesclar(f, dec(s[k]), ref, true); identidade(f, L); limites(f); } }
       if (s.p) L.pedras = porId(L.pedras, dec(s.p), ref);
       if (s.j) L.proj = porId(L.proj, dec(s.j), ref);
       if (s.o) L.pocas = porId(L.pocas, dec(s.o), ref);
@@ -119,6 +130,7 @@ export function timeValido(time, builds, n) {
     if (!Array.isArray(b.iv) || b.iv.length !== 6 || b.iv.some(v => !Number.isInteger(v) || v < 0 || v > 31)) return false;
     if (!Array.isArray(b.ev) || b.ev.length !== 6 || b.ev.some(v => !Number.isInteger(v) || v < 0 || v > 252) || b.ev.reduce((a, v) => a + v, 0) > (SP_TOTAL + 12) * 8) return false;   // build(): ev = pontos × 8, teto 252
     if (b.item != null && !SEGURA[b.item]) return false;
+    if (b.tera != null && !TERA_TIPOS.includes(b.tera)) return false;
     if (b.lv != null) return false;   // v121: nível acima do 50 é só do rival da Arena; online todo mundo é 50
     if (b.golpes != null && (!Array.isArray(b.golpes) || b.golpes.length !== 4 || b.golpes.some(g => !GOLPES[g]))) return false;
     return true; });
@@ -186,42 +198,52 @@ export function online() {
   }
 
   // procura partida: devolve {papel, canal, partida, rival:{uid,nick,pts}}; aoEstado(texto) mostra o andamento
-  async function procurar({nick, pts, n = 3, aoEstado}) {
-    const v = vDe(n);
+  async function procurar({nick, pts, n = 3, aoEstado, modo = 'rank', codigo = ''}) {
+    // v164: casual e sala usam a mesma fila com outra marca em v (só casa com marca igual) e nunca mexem no ranking
+    const v = modo === 'casual' ? 'c' + vDe(n) : modo === 'sala' ? vSala(codigo, n) : vDe(n), rank = modo === 'rank';
     cancelado = false; limpar();
     await F.setDoc(dFila(uid), {nick, pts, v, partida: null, t: F.serverTimestamp(), vivo: F.serverTimestamp()});
     const vivo = setInterval(() => F.updateDoc(dFila(uid), {vivo: F.serverTimestamp()}).catch(() => {}), 8000); parar.push(() => clearInterval(vivo));
     const meu = (await F.getDoc(dFila(uid))).data();
-    aoEstado && aoEstado('SEARCHING FOR AN OPPONENT');
+    aoEstado && aoEstado(modo === 'sala' ? 'WAITING FOR YOUR OPPONENT' : 'SEARCHING FOR AN OPPONENT');
     return await new Promise((ok, erro) => {
-      let feito = false;
-      const pronto = r => { if (feito) return; feito = true; limpar(); ok(r); };
+      let feito = false, minha = null, indo = false;   // v164 minha = partida que EU criei ao escolher alguém: nela sou o convidado, não o anfitrião
+      const pronto = r => { if (feito) return; feito = true; limpar(); ok({...r, modo, n, confirma: true, amistosa: !rank}); };
       const falhou = e => { if (feito) return; feito = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); erro(e); };
       parar.push(() => { if (!feito) { feito = true; erro(new Error('cancelado')); } });
       // alguém me escolheu: sou o anfitrião
-      parar.push(F.onSnapshot(dFila(uid), s => { const d = s.data(); if (feito || !d || !d.partida) return;
+      parar.push(F.onSnapshot(dFila(uid), s => { const d = s.data(); if (feito || !d || !d.partida || d.partida === minha) return;
         aoEstado && aoEstado('OPPONENT FOUND · CONNECTING');
-        anfitriao(d.partida).then(pronto, falhou); }));
+        if (indo) return; indo = true; anfitriao(d.partida).then(pronto, falhou); }));
       // eu procuro alguém que chegou antes de mim
-      const olhar = async () => { if (feito || cancelado) return;
-        const q = F.query(F.collection(db, 'fila'), F.where('partida', '==', null), F.limit(25));
+      const olhar = async () => { if (feito || cancelado || indo) return;
+        const q = F.query(F.collection(db, 'fila'), rank ? F.where('partida', '==', null) : F.where('v', '==', v), F.limit(25));
         const agora = meu.vivo && meu.vivo.toMillis ? meu.vivo.toMillis() : Date.now();
         const lista = (await F.getDocs(q)).docs.map(d => ({uid: d.id, ...d.data()}))
-          .filter(o => o.uid !== uid && o.v === v && o.t && meu.t && o.t.toMillis() < meu.t.toMillis() && o.vivo && agora - o.vivo.toMillis() < 30000)
+          .filter(o => o.uid !== uid && o.partida === null && o.v === v && o.t && meu.t && o.t.toMillis() < meu.t.toMillis() && o.vivo && agora - o.vivo.toMillis() < 30000)
           .sort((a, b) => Math.abs(a.pts - pts) - Math.abs(b.pts - pts) || a.t.toMillis() - b.t.toMillis());
         for (const o of lista) {
-          const id = F.doc(F.collection(db, 'partidas')).id;
+          if (indo || feito || cancelado) return;
+          const id = F.doc(F.collection(db, 'partidas')).id; minha = id;
           try {
             await F.runTransaction(db, async tr => { const s = await tr.get(dFila(o.uid)); if (!s.exists() || s.data().partida) throw new Error('ocupado');
+              const e = await tr.get(dFila(uid)); if (!e.exists() || e.data().partida) throw new Error('ja escolhido');   // alguém me escolheu primeiro
               tr.set(dPart(id), {a: o.uid, b: uid, na: o.nick, nb: nick, estado: 'conectando', v, criado: F.serverTimestamp(), res: {}});
               tr.update(dFila(o.uid), {partida: id}); tr.update(dFila(uid), {partida: id}); });
           } catch (e) { continue; }
           aoEstado && aoEstado('OPPONENT FOUND · CONNECTING');
-          convidado(id, o).then(pronto, falhou); return;
+          indo = true; convidado(id, o).then(pronto, falhou); return;
         }
       };
       olhar(); const t = setInterval(() => olhar().catch(() => {}), 3000); parar.push(() => clearInterval(t));
     });
+  }
+
+  // v164 sala por código: quem entra acha a sala aberta com esse código (em qualquer formato) e depois segue a fila normal
+  async function acharSala(codigo) {
+    const s = await F.getDocs(F.query(F.collection(db, 'fila'), F.where('v', 'in', FORMATOS_ON.map(k => vSala(codigo, k))), F.limit(5)));
+    const d = s.docs.map(x => ({uid: x.id, ...x.data()})).find(o => o.uid !== uid && o.partida === null); if (!d) return null;
+    return {n: FORMATOS_ON.find(k => vSala(codigo, k) === d.v)};
   }
 
   async function anfitriao(id) {
@@ -341,6 +363,6 @@ export function online() {
          visto: d.visto && d.visto.toMillis ? d.visto.toMillis() : 0}); }, () => {}));
     return () => pares.forEach(p => p()); }
   async function aceitar(id, tipo = 'luta') { const r = await anfitriao(id); return {...r, amistosa: true, tipo}; }
-  return {uid, meuRank, ranking, procurar, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar, ouvirPresenca,
+  return {uid, meuRank, ranking, procurar, acharSala, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar, ouvirPresenca,
     cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }

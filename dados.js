@@ -1,4 +1,4 @@
-import {GOLPES_NOVOS} from './golpes_novos.js?v=103';
+import {GOLPES_NOVOS} from './golpes_novos.js?v=165';
 // Alvorada Arena (web) — dados dos Pokémon, golpes e tipos. Valores oficiais da Gen 9.
 // stats: [HP, ATK, DEF, SPA, SPD, SPE]  · evo: [dex alvo, batalhas para evoluir]
 export const ESPECIES = {
@@ -133,7 +133,7 @@ export const ESPECIES = {
   129:{nome:'Magikarp',tipos:['WATER'],st:[20,10,55,15,20,80],golpes:['Flail','Tackle','Hydro Pump','Bounce'],evo:[130,3]},
   130:{nome:'Gyarados',   tipos:['WATER','FLYING'],   st:[95,125,79,60,100,81],   golpes:['Waterfall','Crunch','Ice Fang','Dragon Dance']},
   131:{nome:'Lapras',tipos:['WATER','ICE'],st:[130,85,80,85,95,60],golpes:['Hydro Pump','Brine','Ice Beam','Body Slam']},
-  132:{nome:'Ditto',tipos:['NORMAL'],st:[48,48,48,48,48,48],golpes:['Tackle','Body Slam','Swift','Hyper Beam']},
+  132:{nome:'Ditto',tipos:['NORMAL'],st:[48,48,48,48,48,48],golpes:['Transform','Tackle','Swift','Hyper Beam']},
   133:{nome:'Eevee',tipos:['NORMAL'],st:[55,55,50,45,65,55],golpes:['Trump Card','Double-Edge','Take Down','Swift'],evo:[700,3]},
   134:{nome:'Vaporeon',tipos:['WATER'],st:[130,65,60,110,95,65],golpes:['Hydro Pump','Muddy Water','Acid Armor','Aurora Beam']},
   135:{nome:'Jolteon',tipos:['ELECTRIC'],st:[65,65,60,110,95,130],golpes:['Thunder','Discharge','Agility','Pin Missile']},
