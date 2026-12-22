@@ -10,7 +10,7 @@ import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 import {golpe, TERA_TIPOS} from './motor.js';
 
-export const VERSAO_REDE = 164;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 165;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
 export const vDe = n => VERSAO_REDE * 10 + n, vSala = (c, n) => `s${VERSAO_REDE}-${c}-${n}`, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
@@ -171,6 +171,7 @@ const abriu = dc => new Promise((ok, erro) => { if (dc.readyState === 'open') re
 // ---------- fila, convite e ranking (Firestore) ----------
 // fila/{uid}: quem procura partida. partidas/{id}: a e b (a = anfitrião), oferta/resposta da conexão, resultado de cada um.
 // ranked/{uid}: pontos online, separados da Arena. As regras do Firestore conferem cada mudança de pontos contra a partida.
+let aberta = '';   // v165 partida ranqueada que este aparelho ainda está acertando: a aba Online não pode fechá-la como derrota antes da hora
 export function online() {
   const fb = globalThis.DC && globalThis.DC.fb;
   if (!fb || !fb.auth.currentUser) return null;
@@ -181,11 +182,11 @@ export function online() {
   const nomeDe = async u => { try { const s = await F.getDoc(F.doc(db, 'perfis', u)); return (s.exists() && s.data().handle) || 'Trainer'; } catch (e) { return 'Trainer'; } };
   const limpar = () => { for (const fn of parar) try { fn(); } catch (e) {} parar = []; };
 
-  async function meuRank(nick) {
+  async function meuRank(nick, fechaTudo) {
     const s = await F.getDoc(dRank(uid));
     if (s.exists()) { const r = s.data();
       // partida antiga que ficou aberta (fechou o app no meio): fecha sem mexer nos pontos (a derrota já foi cobrada)
-      if (r.fase === 'jogando') { await F.updateDoc(dRank(uid), {fase: 'ok', der: (r.der || 0) + 1}).catch(() => {}); r.fase = 'ok'; r.der = (r.der || 0) + 1; }
+      if (r.fase === 'jogando' && (fechaTudo || r.partida !== aberta)) { await F.updateDoc(dRank(uid), {fase: 'ok', der: (r.der || 0) + 1}).catch(() => {}); r.fase = 'ok'; r.der = (r.der || 0) + 1; }
       if (nick && r.nick !== nick) F.updateDoc(dRank(uid), {nick}).catch(() => {});
       return r; }
     const r = {pts: PTS_INICIAL, nick: nick || 'Trainer', fase: 'ok', partida: '', vit: 0, der: 0, emp: 0};
@@ -228,7 +229,7 @@ export function online() {
           try {
             await F.runTransaction(db, async tr => { const s = await tr.get(dFila(o.uid)); if (!s.exists() || s.data().partida) throw new Error('ocupado');
               const e = await tr.get(dFila(uid)); if (!e.exists() || e.data().partida) throw new Error('ja escolhido');   // alguém me escolheu primeiro
-              tr.set(dPart(id), {a: o.uid, b: uid, na: o.nick, nb: nick, estado: 'conectando', v, criado: F.serverTimestamp(), res: {}});
+              tr.set(dPart(id), {a: o.uid, b: uid, na: rank ? o.nick : MARCA, nb: nick, estado: 'conectando', v, criado: F.serverTimestamp(), res: {}});
               tr.update(dFila(o.uid), {partida: id}); tr.update(dFila(uid), {partida: id}); });
           } catch (e) { continue; }
           aoEstado && aoEstado('OPPONENT FOUND · CONNECTING');
@@ -274,16 +275,26 @@ export function online() {
   }
 
   // a luta vai começar: o anfitrião marca o início; cada um cobra a própria derrota antecipada
-  async function comecar(id, papel, dur) {
+  // vivo() = a partida ainda está de pé; se o outro saiu antes da cobrança, nada é cobrado (v165)
+  async function comecar(id, papel, dur, vivo = () => true) {
+    const confere = () => { if (!vivo()) throw new Error('desistiu'); };
+    confere();
     if (papel === 'host') await F.updateDoc(dPart(id), {estado: 'jogando', inicio: F.serverTimestamp(), dur: Math.round(dur)});
     else await new Promise((ok, erro) => { const t = setTimeout(() => erro(new Error('sem início')), 15000);
       const pare = F.onSnapshot(dPart(id), s => { const d = s.data(); if (d && d.estado === 'jogando') { clearTimeout(t); pare(); ok(); } }); });
-    await meuRank();   // garante a ficha do ranking (e fecha partida antiga que ficou aberta) antes de cobrar
-    await F.runTransaction(db, async tr => { const r = (await tr.get(dRank(uid))).data();
-      tr.update(dRank(uid), {pts: r.pts - PTS_PERDE, fase: 'jogando', partida: id}); });
+    await meuRank('', true);   // garante a ficha do ranking (e fecha partida antiga que ficou aberta) antes de cobrar
+    aberta = id;
+    try { await F.runTransaction(db, async tr => { const r = (await tr.get(dRank(uid))).data(); confere();
+      tr.update(dRank(uid), {pts: r.pts - PTS_PERDE, fase: 'jogando', partida: id}); }); } catch (e) { if (aberta === id) aberta = ''; throw e; }
   }
   // resultado: venc = uid do vencedor, 'empate', ou null (derrota sem acordo). Devolve a mudança de pontos que valeu.
   async function terminar(id, papel, venc, abandono) {
+    const solta = () => { if (aberta === id) aberta = ''; };
+    let r; try { r = await acerta(id, papel, venc, abandono); } finally { if (!(r && r.pendente)) solta(); }
+    if (r && r.pendente) { const c = r.confirmar; r.confirmar = () => c().finally(solta); }
+    return r;
+  }
+  async function acerta(id, papel, venc, abandono) {
     const chave = papel === 'host' ? 'a' : 'b', outra = chave === 'a' ? 'b' : 'a';
     await F.updateDoc(dPart(id), {['res.' + chave]: venc || 'derrota'}).catch(() => {});
     const r = (await F.getDoc(dRank(uid))).data(); if (!r || r.fase !== 'jogando' || r.partida !== id) return 0;
@@ -348,6 +359,7 @@ export function online() {
     const q = F.query(F.collection(db, 'partidas'), F.where('a', '==', uid), F.where('estado', '==', 'conectando'));
     return F.onSnapshot(q, s => { for (const m of s.docChanges()) { const d = m.doc.data(), id = m.doc.id;
       if (m.type !== 'added' || d.oferta || d.resposta) { aoSumiu && aoSumiu(id); continue; }
+      if (typeof d.v !== 'number') continue;   // v165 casual e sala usam a mesma marca (as regras nunca deixam virar ranqueada), mas não são convite
       const t = d.criado && d.criado.toMillis ? d.criado.toMillis() : Date.now();
       if (Date.now() - t > (CONVITE_S + 20) * 1000 || (d.na !== MARCA && d.na !== MARCA_TROCA) || typeof d.b !== 'string' || d.b === uid) continue;
       const tipo = d.na === MARCA_TROCA ? 'troca' : 'luta', n = nDe(d.v); if (tipo === 'troca' ? n !== 0 : !FORMATOS_ON.includes(n)) continue;
