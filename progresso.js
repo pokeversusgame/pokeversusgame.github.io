@@ -12,6 +12,11 @@ export {EVOS, OBJ_EVO, CABO};
 export const CONTA = globalThis.DC_CONTA || 'local';
 export const SAVE = 'dawnclash.save.' + CONTA, K_TIME = 'dawnclash.time.' + CONTA;
 export const prog = Object.assign({moedas: 500, pontos: 1000, batalhas: {}, vitorias: 0, derrotas: 0}, JSON.parse(localStorage.getItem(SAVE) || '{}'));
+// v162: vitórias e derrotas ficaram sem contar da v137 à v161. O que dá para recuperar é o histórico da Arena (últimas 80 lutas), uma vez só.
+// nl = total de lutas, só sobe: é o que decide qual save vale quando o celular e o PC jogaram separados.
+if (prog.nl == null) { const h = (prog.hist || []).filter(x => x.d > 1797247500000);
+  prog.vitorias = (prog.vitorias | 0) + h.filter(x => x.r > 0).length; prog.derrotas = (prog.derrotas | 0) + h.filter(x => x.r < 0).length;
+  prog.nl = Math.max(prog.vitorias + prog.derrotas, prog.hist ? prog.hist.length : 0); for (const d in prog.poke || {}) (prog.reg ??= {})[d] = 1; }
 const ouvintes = [];
 export const aoSalvar = f => ouvintes.push(f);
 export const salvar = () => { prog.salvoEm = Date.now(); localStorage.setItem(SAVE, JSON.stringify(prog)); for (const f of ouvintes) f(prog); };
@@ -120,6 +125,7 @@ export function trocarGolpe(d, i, nome) {
 // rivais: IV e natureza sorteados como os seus; a cada faixa ganham 10 pontos de atributo espalhados
 // v121 (pedido dele: "com somente 1 pokémon forte estou conseguindo derrotar 6"): rival da Arena mais forte — nível 54 a 64 pela faixa,
 // 66 pontos de atributo como um time treinado (ataque principal, velocidade e vida), IVs altos e quase sempre com objeto
+export const IA_FAIXA = [.1, .25, .4, .5, .7, .9];   // v162: quanto mais alta a faixa, melhor o rival desvia, ataca e escolhe o golpe (.5 = como era)
 export const NIVEL_RIVAL = [52, 54, 56, 58, 60, 62];   // v157 (pedido dele: levemente mais fáceis): antes 54 a 64
 export function buildRival(d, chefe) {
   const i = faixaDe(prog.pontos).i, e = d && ESPECIES[d], sp = [0, 0, 0, 0, 0, 0];
@@ -131,7 +137,7 @@ export function buildRival(d, chefe) {
     item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
   { const ps = d ? Object.keys(SEGURA).filter(k => SEGURA[k].mega === d) : [], pedra = ps.length ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */ if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
   if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
-  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i]};
+  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i], ia: IA_FAIXA[i]};
 }
 // v121: rivais da Arena do mesmo porte do seu Pokémon mais forte (antes vinha qualquer espécie, até Caterpie e Magikarp)
 export function poolRival(meu, fora) {
@@ -220,7 +226,8 @@ export function evoluir(d, alvo) {
   const cs = caminhos(d), c = cs.find(c => c.alvo === +alvo) || cs.find(c => ['pronto', 'ou'].includes(estadoEvo(d, c))) || cs[0], t = c.alvo, p = prog.poke[d];
   if (tem(t)) return t;
   delete p.semEvo; p.ev = {a: 0, ar: {}, it: {}, on: 0}; delete p.segEvo; delete p.pago; prog.poke[t] = p; delete prog.poke[d]; if (prog.fav[d]) { delete prog.fav[d]; prog.fav[t] = 1; }
-  if (c.r.bonus && ESPECIES[c.r.bonus] && !tem(c.r.bonus)) ganhar(c.r.bonus);   // Nincada: Shedinja vem junto prog.batalhas[d] = 0; prog.reg[t] = 1; prog.batalhas[t] = prog.batalhas[t] || 0;
+  if (c.r.bonus && ESPECIES[c.r.bonus] && !tem(c.r.bonus)) ganhar(c.r.bonus);   // Nincada: Shedinja vem junto
+  prog.batalhas[d] = 0; prog.reg[t] = 1; prog.batalhas[t] = prog.batalhas[t] || 0;
   const tm = JSON.parse(localStorage.getItem(K_TIME) || '[]'); localStorage.setItem(K_TIME, JSON.stringify(tm.map(x => x === d ? t : x)));
   salvar(); return t;
 }
@@ -432,7 +439,8 @@ export const temTitulo = id => { const t = TITULOS.find(x => x.id === id); retur
 export function usarCor(c) { if (!corValida(c)) return 'INVALID'; prog.treinador.cor = c || null; salvar(); return null; }
 export function usarTitulo(id) { if (!temTitulo(id)) return 'LOCKED'; prog.treinador.titulo = id; salvar(); return null; }
 export function usarPose(id) { if (!poseValida(id)) return 'INVALID'; prog.treinador.pose = id; salvar(); return null; }
-export function buildLiga(d, lv) { const b = buildRival(d, false); b.lv = lv; return b; }
+// v162: o nível sobe a cada degrau e q (0 a 1) é o quanto o time foi treinado (IV e EV); q e ia medidos em simulação para a dificuldade subir junto
+export function buildLiga(d, lv, ia = .5, q = 1) { const b = buildRival(d, false); b.lv = lv; b.ia = ia; b.iv = b.iv.map(v => Math.round(v * q)); b.ev = b.ev.map(v => Math.round(v * q)); return b; }
 export function usarRoupa(id) { if (!temRoupa(id)) return 'LOCKED'; prog.treinador.roupa = id; salvar(); return null; }
 export function comprarRoupa(id) { const r = ROUPAS.find(x => x.id === id); if (!r) return 'UNKNOWN'; if (temRoupa(id)) return null;
   if (prog.moedas < r.preco) return 'NOT ENOUGH COINS'; prog.moedas -= r.preco; prog.treinador.comprados.push(id); prog.treinador.roupa = id; salvar(); return null; }

@@ -127,7 +127,9 @@ function treinador() {
 export function ligarTopo(el) { for (const a of el.querySelectorAll('[data-aba]')) a.onclick = () => abrir(a.dataset.aba); }
 
 let relogio = 0;
+let abaN = 0;
 export function abrir(aba, arg) {
+  abaN++;
   if (!liberado) return abertura();
   clearInterval(relogio);
   if (buscaOn && aba !== 'online') { buscaOn.cancelar(); buscaOn = null; }
@@ -141,6 +143,7 @@ export function abrir(aba, arg) {
   $('metaCorpo').innerHTML = ''; $('metaCorpo').className = 'corpo ' + aba;
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'meta');
   T(arg);
+  if (aba === 'casa' && !aprende) setTimeout(carregarAprende, 1500);   // lista de golpes pronta antes de abrir a primeira ficha
 }
 const refazer = (aba, arg) => abrir(aba, arg);
 
@@ -551,7 +554,7 @@ function contra(tipos) {
 }
 async function ficha(d) {
   const e = ESPECIES[d], p = prog.poke[d]; if (!p) return abrir('col');
-  const A = await carregarAprende();
+  const vez = abaN, A = await carregarAprende(); if (vez !== abaN) return;   // v162: já saiu da ficha enquanto a lista de golpes carregava
   const st = statsL50(e.st, P.build(d)), base = statsL50(e.st), vals = [st.hp, st.atk, st.def, st.spa, st.spd, st.spe], bvs = [base.hp, base.atk, base.def, base.spa, base.spd, base.spe];
   const nv = P.nivel(p.xp), cx = contra(e.tipos), gs = P.golpesDe(d), [na, nb] = NATUREZAS[p.nat], livres = P.spLivres(p);
   const rz = P.resumoEvo(d), ds = P.descansa(d);

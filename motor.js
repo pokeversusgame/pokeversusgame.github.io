@@ -1,7 +1,7 @@
 // Alvorada Arena (web) — motor da luta em tempo real. Só simulação (sem DOM), passo fixo.
 // Regras portadas do mod em Ruby (docs/arena/web/REGRAS_LUTA.md). Distâncias x1.5 (sprites 3x aqui, 2x lá).
 import {ESPECIES,GOLPES,MEGAS,efetividade} from './dados.js';
-export const ENERGIA_MAX=100;
+export const ENERGIA_MAX=100,ENERGIA_FMT={1:2.1};   // v162: no 1v1 a luta dura ~20 s e a barra quase nunca enchia
 import {altura,emLava,emAgua,zonaEm,zonaIdx} from './mapa.js';
 import * as HB from './habil.js';
 import {ferir} from './arenas/vivo.js';   // 13/12 habilidades e clima
@@ -240,7 +240,7 @@ export class Luta{
       case 'prende': f.trava=.35;{const d=hyp(alvo.x-f.x,alvo.y-f.y),v=Math.min(420*K,Math.max(0,d-f.raio-alvo.raio)*7);f.kx=ca*v;f.ky=sa*v}
         this.pend.push({t:.12,fn:()=>{const d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);this.emit({tipo:'corte',f,g,ang:f.mira});
           if(f.vivo&&alvo.vivo&&!alvo.preso&&d<=g.alc+alvo.raio&&Math.abs(angDif(a,f.mira))<=1.2&&alvo.z<=12&&Math.abs(alvo.alt-f.alt)<=.5){const h0=alvo.hp;this.acertar(f,alvo,g,1);if(alvo.hp<h0&&alvo.vivo)this.prender(f,alvo,g)}}});break;
-      case 'barrigada':{const d=Math.min(hyp(alvo.x+alvo.vx*.25-f.x,alvo.y+alvo.vy*.25-f.y),g.alc),a=Math.atan2(alvo.y+alvo.vy*.25-f.y,alvo.x+alvo.vx*.25-f.x);
+      case 'barrigada':{const d=Math.min(hyp(alvo.x+alvo.vx*.55-f.x,alvo.y+alvo.vy*.55-f.y),g.alc),a=Math.atan2(alvo.y+alvo.vy*.55-f.y,alvo.x+alvo.vx*.55-f.x);
         f.trava=.8;{const Lm=this.mapa.limite,rr=Math.min(f.raio,30*K);f.salto={g,t:0,tot:1.0,x0:f.x,y0:f.y,x1:clamp(f.x+Math.cos(a)*d,Lm.x0+rr,Lm.x1-rr),y1:clamp(f.y+Math.sin(a)*d,Lm.y0+rr*.6,Lm.y1-4),alt:150*K}}this.emit({tipo:'saltoGolpe',f})}break;
       case 'cavar':{const ag=g.nome==='Dive';f.trava=4;f.cava={g,fase:0,t:0,rT:0,agua:ag};this.emit({tipo:'cavaEntra',f,x:f.x,y:f.y,agua:ag})}break;
       case 'sombra': f.trava=4;f.cava={g,modo:'sombra',fase:0,t:0,ox:f.x,oy:f.y};f.vx=f.vy=0;this.emit({tipo:'sombraSome',f,x:f.x,y:f.y});break;
@@ -269,7 +269,7 @@ export class Luta{
   soltar(alvo){const p=alvo.preso;if(!p)return;alvo.preso=null;alvo.iframes=Math.max(alvo.iframes,.45);alvo.trava=Math.min(alvo.trava,.1);
     if(p.por){p.por.prendendo=null;p.por.trava=Math.min(p.por.trava,.25)}this.emit({tipo:'solta',f:alvo,por:p.por})}
   // barrigada: quem pula cai com tudo; onda de choque derruba em volta e quebra pedra
-  pancada(f,g){const R=100*K,alvo=this.outro(f);this.emit({tipo:'barrigada',f,x:f.x,y:f.y,R});this.hitstop=Math.max(this.hitstop,.08);
+  pancada(f,g){const R=112*K,alvo=this.outro(f);this.emit({tipo:'barrigada',f,x:f.x,y:f.y,R});this.hitstop=Math.max(this.hitstop,.08);
     if(alvo.vivo&&alvo.z<=14&&hyp(alvo.x-f.x,(alvo.y-f.y)/.62)<=R+alvo.raio*.4){const em=hyp(alvo.x-f.x,alvo.y-f.y)<f.raio+alvo.raio;this.acertar(f,alvo,g,em?1.2:1);alvo.caido=Math.max(alvo.caido,.55)}
     for(const p of this.pedras)if(p.estado<2&&hyp(p.x-f.x,(p.y-f.y)/.62)<=R)this.danoPedra(p,g.pw*.7)}
   // v116 High Jump Kick / Jump Kick: acerta quem está no ponto do pouso; errou, passa direto e cai (perde vida, como no jogo)
@@ -292,8 +292,8 @@ export class Luta{
     const atras=()=>{let ax=o.x-c.ox,ay=o.y-c.oy,n=hyp(ax,ay);if(n<1){ax=1;ay=0;n=1}const dd=f.raio+o.raio+14*K;return{x:clamp(o.x+ax/n*dd,Lm.x0+20,Lm.x1-20),y:clamp(o.y+ay/n*dd*.7,Lm.y0+20,Lm.y1-8)}};
     if(c.fase===0){if(c.t>=.35){c.fase=1;c.t=0;f.sub=false}}
     else if(c.fase===1){const p=atras();c.dx=p.x;c.dy=p.y;if(c.t>=.6){c.fase=2;c.t=0;f.x=p.x;f.y=p.y;f.dir=dirDe(o.x-f.x,o.y-f.y);if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);this.emit({tipo:'sombraVolta',f,x:f.x,y:f.y})}}
-    else if(c.t>=.2){f.cava=null;f.trava=.35;f.pose='Golpe';f.poseT=0;f.poseFixa=.35;const d=hyp(o.x-f.x,o.y-f.y);this.emit({tipo:'corte',f,g:c.g,ang:Math.atan2(o.y-f.y,o.x-f.x)});
-      if(o.vivo&&!o.fora&&!o.alto&&o.z<=20&&d<=f.raio+o.raio+44*K){o.protegido=0;const h0=o.hp;this.acertar(f,o,c.g,1);if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){const a=Math.atan2(o.y-f.y,o.x-f.x);o.kx+=Math.cos(a)*380*K;o.ky+=Math.sin(a)*380*K}}}}
+    else if(c.t>=.16){f.cava=null;f.trava=.35;f.pose='Golpe';f.poseT=0;f.poseFixa=.35;{const L0=hyp(o.x-f.x,o.y-f.y),q=Math.max(0,Math.min(64*K,L0-f.raio-o.raio));if(q>0&&L0>0){const nx=clamp(f.x+(o.x-f.x)/L0*q,Lm.x0+20,Lm.x1-20),ny=clamp(f.y+(o.y-f.y)/L0*q,Lm.y0+20,Lm.y1-8);if(this.livre(f,nx,ny,0)){f.x=nx;f.y=ny}}}const d=hyp(o.x-f.x,o.y-f.y);this.emit({tipo:'corte',f,g:c.g,ang:Math.atan2(o.y-f.y,o.x-f.x)});
+      if(o.vivo&&!o.fora&&!o.alto&&o.z<=20&&d<=f.raio+o.raio+52*K){o.protegido=0;const h0=o.hp;this.acertar(f,o,c.g,1);if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){const a=Math.atan2(o.y-f.y,o.x-f.x);o.kx+=Math.cos(a)*380*K;o.ky+=Math.sin(a)*380*K}}}}
   // v116 Outrage / Thrash / Petal Dance: três investidas seguidas e depois fica confuso de cansaço
   passoFuria(f,dt){const u=f.furia;f.trava=Math.max(f.trava,.1);if(f.dash)return;u.esp-=dt;if(u.esp>0)return;const o=this.outro(f);
     if(u.n>=3||!o.vivo||o.fora){f.furia=null;f.trava=.3;if(f.vivo&&!(f.conf>0)&&!HB.semConf(this,f,null)){f.conf=3;this.emit({tipo:'confuso',f})}return}
@@ -530,7 +530,7 @@ export class Luta{
     this.animar(dt)}
 
   // ---------- especial (barra de energia) ----------
-  ganhaEnergia(l,v){if(this.fim||this.espUsado[l])return;const a=this.energia[l];this.energia[l]=Math.min(ENERGIA_MAX,a+v);if(a<ENERGIA_MAX&&this.energia[l]>=ENERGIA_MAX)this.emit({tipo:'energiaCheia',lado:l})}
+  ganhaEnergia(l,v){if(this.fim||this.espUsado[l])return;v*=ENERGIA_FMT[this.formato]||1;const a=this.energia[l];this.energia[l]=Math.min(ENERGIA_MAX,a+v);if(a<ENERGIA_MAX&&this.energia[l]>=ENERGIA_MAX)this.emit({tipo:'energiaCheia',lado:l})}
   podeEspecial(f){return !!(f&&f.espOk&&!f.mega&&f.vivo&&!f.fora&&!this.fim&&!this.esc[f.lado]&&!this.entrando[f.lado]&&!this.espUsado[f.lado]&&this.energia[f.lado]>=ENERGIA_MAX&&this.podeAgir(f))}
   especial(f){if(!this.podeEspecial(f))return false;const m=MEGAS[f.item];if(!m)return false;
     // Mega Evolução: atributos e tipos da forma Mega até o fim da luta (a vida mantém a mesma fração)
@@ -655,7 +655,9 @@ export class Luta{
     // esquiva
     if(f.esqT>0){f.esqT-=dt;const u=1-Math.max(0,f.esqT)/.2,k=Math.pow(1-u,1.4);this.andando=true;this.mover(f,f.esqVx*k*dt,f.esqVy*k*dt);this.andando=false}
     // pulo da barrigada: sobe rápido, para no alto e despenca
-    else if(f.salto){const s=f.salto;s.t+=dt;const u=Math.min(1,s.t/s.tot),uh=u<.18?0:(u-.18)/.82;f.x=s.x0+(s.x1-s.x0)*uh;f.y=s.y0+(s.y1-s.y0)*uh;f.vz=0;f.trava=Math.max(f.trava,.1);
+    else if(f.salto){const s=f.salto;s.t+=dt;const u=Math.min(1,s.t/s.tot),uh=u<.18?0:(u-.18)/.82;
+      if(!s.chute&&u<.62){const o=this.outro(f),T=s.tot-s.t,Lm=this.mapa.limite,rr=Math.min(f.raio,30*K);if(o&&o.vivo&&!o.fora&&!this.oculto(o)){const dx=o.x+o.vx*T*.8-s.x1,dy=o.y+o.vy*T*.8-s.y1,n=hyp(dx,dy),v=Math.min(n,170*K*dt);if(n>1&&hyp(s.x1+dx/n*v-s.x0,s.y1+dy/n*v-s.y0)<=s.g.alc){s.x1=clamp(s.x1+dx/n*v,Lm.x0+rr,Lm.x1-rr);s.y1=clamp(s.y1+dy/n*v,Lm.y0+rr*.6,Lm.y1-4)}}}   // v162: na subida ainda corrige a queda
+      f.x=s.x0+(s.x1-s.x0)*uh;f.y=s.y0+(s.y1-s.y0)*uh;f.vz=0;f.trava=Math.max(f.trava,.1);
       {const w=u<.18?0:(u-.18)/.82;f.z=s.alt*(w<.55?Math.sin(w/.55*Math.PI/2):Math.cos((w-.55)/.45*Math.PI/2))}if(u>=1){f.z=0;f.salto=null;f.trava=.3;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f);if(s.chute)this.chutePousa(f,s.g);else this.pancada(f,s.g)}}
     // cavar: mergulha na terra (0,6 s), anda por baixo até o alvo (some e não leva golpe) e sai com tudo
     // 13/12 voar (Fly/Bounce): 0 sobe acelerando até sair da tela · 1 some no céu e a sombra persegue o rival · 2 a sombra para e pisca (0,35 s para fugir) · 3 cai em mergulho e acerta quem está embaixo
@@ -663,13 +665,13 @@ export class Luta{
     else if(f.cava&&f.cava.modo==='sombra')this.passoSombra(f,f.cava,this.outro(f),dt);
     else if(f.cava&&f.cava.modo==='voo'){const c=f.cava,o=this.outro(f);c.t+=dt;f.trava=Math.max(f.trava,.1);f.vz=0;f.iframes=Math.max(f.iframes,c.fase===3?.05:.1);
       if(c.fase===0){const u=Math.min(1,c.t/.5);f.z=VOO_SOBE*u*u*u;if(u>=1){c.fase=1;c.t=0}}
-      else if(c.fase===1){f.z=VOO_SOBE;const dx=o.x-f.x,dy=o.y-f.y,d=hyp(dx,dy),v=400*K*dt,Lm=this.mapa.limite;
-        if(d>v){f.x=clamp(f.x+dx/d*v,Lm.x0+20,Lm.x1-20);f.y=clamp(f.y+dy/d*v,Lm.y0+20,Lm.y1-8)}else{f.x=clamp(o.x,Lm.x0+20,Lm.x1-20);f.y=clamp(o.y,Lm.y0+20,Lm.y1-8)}if(d>2)f.dir=dirDe(dx,dy);
+      else if(c.fase===1){f.z=VOO_SOBE;const Lm=this.mapa.limite,ax=clamp(o.x+o.vx*.3,Lm.x0+20,Lm.x1-20),ay=clamp(o.y+o.vy*.3,Lm.y0+20,Lm.y1-8),dx=ax-f.x,dy=ay-f.y,d=hyp(dx,dy),v=440*K*dt;   // v162: mira onde o alvo vai estar
+        if(d>v){f.x+=dx/d*v;f.y+=dy/d*v}else{f.x=ax;f.y=ay}if(d>2)f.dir=dirDe(dx,dy);
         if((c.t>=.6&&d<18*K)||c.t>=1.5){c.fase=2;c.t=0;this.emit({tipo:'vooMira',f,x:f.x,y:f.y})}}
-      else if(c.fase===2){f.z=VOO_SOBE;if(c.t>=.35){c.fase=3;c.t=0;this.emit({tipo:'vooCai',f,x:f.x,y:f.y})}}
+      else if(c.fase===2){f.z=VOO_SOBE;{const Lm=this.mapa.limite,dx=o.x-f.x,dy=o.y-f.y,d=hyp(dx,dy),v=Math.min(d,80*K*dt);if(d>2&&!o.fora){f.x=clamp(f.x+dx/d*v,Lm.x0+20,Lm.x1-20);f.y=clamp(f.y+dy/d*v,Lm.y0+20,Lm.y1-8)}}if(c.t>=.35){c.fase=3;c.t=0;this.emit({tipo:'vooCai',f,x:f.x,y:f.y})}}
       else{const u=Math.min(1,c.t/.16);f.z=VOO_SOBE*(1-u*u);
         if(u>=1){f.z=0;f.cava=null;f.iframes=.12;f.trava=.45;f.pose='Queda';f.poseT=0;f.poseFixa=.45;f.puloCd=Math.max(f.puloCd,.4);this.emit({tipo:'vooPousa',f,x:f.x,y:f.y});
-          if(o.vivo&&!o.fora&&o.z<=30*K&&hyp(o.x-f.x,o.y-f.y)<=56*K+o.raio*.5){const h0=o.hp;this.acertar(f,o,c.g,1);
+          if(o.vivo&&!o.fora&&o.z<=30*K&&hyp(o.x-f.x,o.y-f.y)<=58*K+o.raio*.5){const h0=o.hp;this.acertar(f,o,c.g,1);
             if(o.hp<h0&&o.vivo&&o.mob!=='pesado'){const a=Math.atan2(o.y-f.y,o.x-f.x)||0;o.kx+=Math.cos(a)*300*K;o.ky+=Math.sin(a)*300*K;o.vz=Math.max(o.vz,Math.sqrt(2*GRAV*60*K));o.z=Math.max(o.z,1);o.arremesso=true;o.arrVoa=false;o.caido=Math.max(o.caido,.5)}}
           for(const p of this.pedras)if(p.estado<2&&hyp(p.x-f.x,p.y-f.y)<p.r+45*K)this.danoPedra(p,c.g.pw*.5);
           const h=altura(this.mapa,f.x,f.y);if(h>=0)f.alt=h;if(!this.livre(f,f.x,f.y,0))this.desencalhar(f)}}}
@@ -806,7 +808,8 @@ export class Luta{
   restoCaminho(w,o){const C=this.mapa.caminho,i=C.indexOf(w);let melhor=1e9;for(const dir of [-1,1]){let tot=0,a=w;for(let j=i+dir;j>=0&&j<C.length;j+=dir){tot+=hyp(C[j].x-a.x,C[j].y-a.y);a=C[j];if(!this.cortaAgua(a.x,a.y,o.x,o.y)){melhor=Math.min(melhor,tot+hyp(o.x-a.x,o.y-a.y));break}}}return melhor}
 
   // ---------- IA ----------
-  ia(f,dt){if(!f.vivo)return;const o=this.outro(f);if(!o.vivo){f.vx*=.9;f.vy*=.9;return}const d=hyp(o.x-f.x,o.y-f.y);
+  ia(f,dt){if(!f.vivo)return;const o=this.outro(f),nv=(f._bd&&f._bd.ia!=null?f._bd.ia:.5)-.5,esq=1+nv*.9;   // v162: nível da IA (0 a 1; .5 = como era): desvia mais, espera menos e escolhe melhor o golpe
+    if(!o.vivo){f.vx*=.9;f.vy*=.9;return}const d=hyp(o.x-f.x,o.y-f.y);
     if(this.podeEspecial(f)&&d<520&&this.rnd()<dt*.9)this.especial(f);   // CPU usa o especial logo que a barra enche (com um respiro aleatório)
     f.iaPausa-=dt;f.iaT-=dt;f.iaDesvioCd-=dt;f.iaLadoT-=dt;
     if(this.oculto(o)&&d>80*K){let m=f.iaVisto;if(!m||hyp(m.x-f.x,m.y-f.y)<40*K){const Lm=this.mapa.limite;m=f.iaVisto={x:Lm.x0+60+this.rnd()*(Lm.x1-Lm.x0-120),y:Lm.y0+40+this.rnd()*(Lm.y1-Lm.y0-80)}}
@@ -857,9 +860,9 @@ export class Luta{
     // desvio de projétil
     if(f.iaDesvioCd<=0&&!f.preparo){for(const p of this.proj){if(p.dono===f)continue;const px=f.x-p.x,py=f.y-p.y,dp=hyp(px,py);if(dp>150*K)continue;
       const vn=hyp(p.vx,p.vy),ax=p.vx/vn,ay=p.vy/vn,u=px*ax+py*ay,lat=Math.abs(px*ay-py*ax);
-      if(u>0&&lat<=f.raio+p.r+14*K){f.iaDesvioCd=1.4+this.rnd();const I=f.st.spe/92;if(this.rnd()<clamp(.35+.2*(I-1),.15,.6)+.05)this.esquivar(f,-ay*(this.rnd()<.5?1:-1),ax);break}}
-      if(o.cava&&((o.cava.modo==='voo'&&o.cava.fase===2)||(o.cava.modo==='sombra'&&o.cava.fase===2))&&o.cava.t<.1&&hyp(o.x-f.x,o.y-f.y)<90*K&&this.rnd()<.45){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}   /* v116: a IA também foge da mira do Fly e de quem volta da sombra */
-      if(o.preparo&&o.preparo.t<.4&&o.preparo.t>.05&&d<o.golpes[o.preparo.i].alc+f.raio&&this.rnd()<.4){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}}
+      if(u>0&&lat<=f.raio+p.r+14*K){f.iaDesvioCd=1.4+this.rnd();const I=f.st.spe/92;if(this.rnd()<(clamp(.35+.2*(I-1),.15,.6)+.05)*esq)this.esquivar(f,-ay*(this.rnd()<.5?1:-1),ax);break}}
+      if(o.cava&&((o.cava.modo==='voo'&&o.cava.fase===2)||(o.cava.modo==='sombra'&&o.cava.fase===2))&&o.cava.t<.1&&hyp(o.x-f.x,o.y-f.y)<90*K&&this.rnd()<.45*esq){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}   /* v116: a IA também foge da mira do Fly e de quem volta da sombra */
+      if(o.preparo&&o.preparo.t<.4&&o.preparo.t>.05&&d<o.golpes[o.preparo.i].alc+f.raio&&this.rnd()<.4*esq){f.iaDesvioCd=1+this.rnd()*.8;this.esquivar(f,-uy*f.iaLado,ux*f.iaLado)}}
     if((f.fluido==='agua'&&natT(f).includes('WATER')&&!(f.mergulho>0)||this.podeCavar(f)&&!(f.toca>0))&&f.puloCd<=0&&((o.preparo&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.feixe&&this.rnd()<dt*6)||(o.dash&&this.rnd()<dt*6)||(d<130*K&&this.rnd()<dt*1.5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<120*K)&&this.rnd()<dt*6)))this.pular(f);   // v93: tipo Água na água mergulha para escapar
     if(f.movEsp&&f.puloCd<=0&&!f.noAr&&!(f.fase>0)&&((o.preparo&&o.preparo.t<.45&&d<(o.golpes[o.preparo.i].alc||200)+f.raio+60*K&&this.rnd()<dt*4)||(o.feixe&&this.rnd()<dt*5)||(o.dash&&d<220*K&&this.rnd()<dt*5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<110*K)&&this.rnd()<dt*5)||(f.movEsp==='tele'&&d<70*K&&f.hp<f.st.hp*.6&&this.rnd()<dt*1.2)))this.pular(f);   // v128: teleporte/fase para escapar
     else if(f.mob==='voa'&&!f.movEsp&&f.puloCd<=0&&!f.noAr){const gp=o.preparo&&o.golpes[o.preparo.i],chao=g2=>g2&&CHAO[g2.forma];   // v92: foge para o alto de golpe de chão
@@ -869,14 +872,14 @@ export class Luta{
     if(f.iaPausa<=0&&f.cd[f.iaPlano]<=0&&this.podeAgir(f)&&!o.preparo&&!(f.fluido&&!this.nativo(f,f.fluido))){const al=g.alc;
       const noAlc=g.forma==='si'?true:(g.forma==='melee'||g.forma==='dash'||g.forma==='prende')?d<=al+f.raio+24:g.forma==='cavar'?d<=al&&d>90*K:(g.forma==='onda'||g.forma==='cone')?d<=al+o.raio:d<=al;
       const vis=g.forma==='si'||g.forma==='onda'||!this.bloqueio(f.x,f.y,o.x,o.y);
-      if(noAlc&&vis&&!(o.alto&&CHAO[g.forma])&&this.rnd()<dt*3){this.pedirGolpe(f,f.iaPlano);
-        f.iaPausa=({melee:1.1,dash:1.1,si:1.9,prende:1.1}[g.forma]||1.6)*.55;f.iaPlano=null}}
+      if(noAlc&&vis&&!(o.alto&&CHAO[g.forma])&&this.rnd()<dt*3*(1+nv)){this.pedirGolpe(f,f.iaPlano);
+        f.iaPausa=({melee:1.1,dash:1.1,si:1.9,prende:1.1}[g.forma]||1.6)*.55*(1-nv*.8);f.iaPlano=null}}
   }
   escolher(f,o){let tot=0;const p=f.golpes.map((g,i)=>{if(f.cd[i]>2.5||f.item==='assaultvest'&&g.cat==='S')return 0;
       if(g.cat==='S'){const e=g.ef||{};if(g.forma==='si'){if(e.prot)return this.proj.some(p=>p.dono===o)||o.dash||o.preparo?.9:.04;
           if(e.cur&&!Object.keys(e.eu||{}).length)return f.hp<f.st.hp*.35?(e.dorme?1:2.4):f.hp<f.st.hp*.6?(e.dorme?.4:1.1):0.01;if(e.custo&&f.hp<f.st.hp*.6)return 0.01;return f.buffs.some(b=>b.nome===g.nome)?0.05:.5}
         if(['slp','par','brn','psn','frz'].some(k=>e[k]))return o.cond?0.02:.35;if(e.cnf&&o.conf>0)return 0.02;if(e.ele&&o.buffs.some(b=>b.nome===g.nome+'↓'))return 0.03;return .3}
-      const ef=efetividade(g.t,o.tipos),stab=f.tipos.includes(g.t)?1.5:1;return (1+g.pw/100)*Math.pow(ef*stab,2*.7)});
+      const ef=efetividade(g.t,o.tipos),stab=f.tipos.includes(g.t)?1.5:1;return (1+g.pw/100)*Math.pow(ef*stab,1.4*(1+((f._bd&&f._bd.ia!=null?f._bd.ia:.5)-.5)*1.4))});
     for(const v of p)tot+=v;let r=this.rnd()*tot;for(let i=0;i<4;i++){r-=p[i];if(r<=0)return i}return 0}
 
   // ---------- pose para o desenho ----------

@@ -13,19 +13,19 @@ export const ROUPAS = [
 // Cada um com time fixo de 3, a arena do tipo dele e nível que sobe a cada degrau. Vencer pela 1ª vez paga as moedas e libera a roupa dele.
 export const LIGA_REVANCHE = 100;   // v157: antes 60
 export const LIGA = [
-  {id: 'brock', nome: 'BROCK', classe: 'GYM LEADER', roupa: 'l_brock', tipo: 'ROCK', time: [74, 95, 111], arena: 'ruins', lv: 46, moedas: 250, ins: 'Boulder Badge'},
-  {id: 'misty', nome: 'MISTY', classe: 'GYM LEADER', roupa: 'l_misty', tipo: 'WATER', time: [54, 120, 121], arena: 'tidepool', lv: 48, moedas: 300, ins: 'Cascade Badge'},
-  {id: 'surge', nome: 'LT. SURGE', classe: 'GYM LEADER', roupa: 'l_surge', tipo: 'ELECTRIC', time: [100, 25, 26], arena: 'powerplant', lv: 48, moedas: 350, ins: 'Thunder Badge'},
-  {id: 'erika', nome: 'ERIKA', classe: 'GYM LEADER', roupa: 'l_erika', tipo: 'GRASS', time: [114, 70, 45], arena: 'forest', lv: 49, moedas: 400, ins: 'Rainbow Badge'},
-  {id: 'koga', nome: 'KOGA', classe: 'GYM LEADER', roupa: 'l_koga', tipo: 'POISON', time: [109, 89, 110], arena: 'swamp', lv: 49, moedas: 450, ins: 'Soul Badge'},
-  {id: 'sabrina', nome: 'SABRINA', classe: 'GYM LEADER', roupa: 'l_sabrina', tipo: 'PSYCHIC', time: [64, 122, 65], arena: 'moon', lv: 50, moedas: 500, ins: 'Marsh Badge'},
-  {id: 'blaine', nome: 'BLAINE', classe: 'GYM LEADER', roupa: 'l_blaine', tipo: 'FIRE', time: [58, 77, 59], arena: 'caldera', lv: 50, moedas: 550, ins: 'Volcano Badge'},
-  {id: 'giovanni', nome: 'GIOVANNI', classe: 'GYM LEADER', roupa: 'l_giovanni', tipo: 'GROUND', time: [51, 34, 111], arena: 'desert', lv: 49, moedas: 600, ins: 'Earth Badge'},
-  {id: 'lorelei', nome: 'LORELEI', classe: 'ELITE FOUR', roupa: 'l_lorelei', tipo: 'ICE', time: [87, 91, 124], arena: 'glacier', lv: 50, moedas: 800, ins: 'Elite Four · Lorelei'},
-  {id: 'bruno', nome: 'BRUNO', classe: 'ELITE FOUR', roupa: 'l_bruno', tipo: 'FIGHTING', time: [107, 106, 68], arena: 'gym', lv: 51, moedas: 800, ins: 'Elite Four · Bruno'},
-  {id: 'agatha', nome: 'AGATHA', classe: 'ELITE FOUR', roupa: 'l_agatha', tipo: 'GHOST', time: [24, 93, 94], arena: 'crystal', lv: 51, moedas: 800, ins: 'Elite Four · Agatha'},
-  {id: 'lance', nome: 'LANCE', classe: 'ELITE FOUR', roupa: 'l_lance', tipo: 'DRAGON', time: [148, 130, 149], arena: 'sky', lv: 52, moedas: 800, ins: 'Elite Four · Lance'},
-  {id: 'blue', nome: 'BLUE', classe: 'CHAMPION', roupa: 'c_blue', tipo: 'NORMAL', time: [18, 65, 9], arena: 'meadow', lv: 50, moedas: 2000, ins: 'League Champion'},
+  {id: 'brock', nome: 'BROCK', classe: 'GYM LEADER', roupa: 'l_brock', tipo: 'ROCK', time: [74, 95, 111], arena: 'ruins', lv: 48, ia: 0.1, q: 1.25, moedas: 250, ins: 'Boulder Badge'},
+  {id: 'misty', nome: 'MISTY', classe: 'GYM LEADER', roupa: 'l_misty', tipo: 'WATER', time: [54, 120, 121], arena: 'tidepool', lv: 49, ia: 0.15, q: 1.25, moedas: 300, ins: 'Cascade Badge'},
+  {id: 'surge', nome: 'LT. SURGE', classe: 'GYM LEADER', roupa: 'l_surge', tipo: 'ELECTRIC', time: [82, 125, 26], arena: 'powerplant', lv: 50, ia: 0.2, q: 0.95, moedas: 350, ins: 'Thunder Badge'},
+  {id: 'erika', nome: 'ERIKA', classe: 'GYM LEADER', roupa: 'l_erika', tipo: 'GRASS', time: [114, 71, 45], arena: 'forest', lv: 51, ia: 0.25, q: 1.28, moedas: 400, ins: 'Rainbow Badge'},
+  {id: 'koga', nome: 'KOGA', classe: 'GYM LEADER', roupa: 'l_koga', tipo: 'POISON', time: [109, 89, 110], arena: 'swamp', lv: 52, ia: 0.3, q: 0.95, moedas: 450, ins: 'Soul Badge'},
+  {id: 'sabrina', nome: 'SABRINA', classe: 'GYM LEADER', roupa: 'l_sabrina', tipo: 'PSYCHIC', time: [64, 122, 97], arena: 'moon', lv: 53, ia: 0.35, q: 0.1, moedas: 500, ins: 'Marsh Badge'},
+  {id: 'blaine', nome: 'BLAINE', classe: 'GYM LEADER', roupa: 'l_blaine', tipo: 'FIRE', time: [58, 77, 59], arena: 'caldera', lv: 54, ia: 0.4, q: 1.05, moedas: 550, ins: 'Volcano Badge'},
+  {id: 'giovanni', nome: 'GIOVANNI', classe: 'GYM LEADER', roupa: 'l_giovanni', tipo: 'GROUND', time: [31, 34, 111], arena: 'quarry', lv: 55, ia: 0.3, q: 0.05, moedas: 600, ins: 'Earth Badge'},
+  {id: 'lorelei', nome: 'LORELEI', classe: 'ELITE FOUR', roupa: 'l_lorelei', tipo: 'ICE', time: [87, 91, 124], arena: 'glacier', lv: 56, ia: 0.55, q: 0.65, moedas: 800, ins: 'Elite Four · Lorelei'},
+  {id: 'bruno', nome: 'BRUNO', classe: 'ELITE FOUR', roupa: 'l_bruno', tipo: 'FIGHTING', time: [107, 106, 68], arena: 'gym', lv: 57, ia: 0.6, q: 1.28, moedas: 800, ins: 'Elite Four · Bruno'},
+  {id: 'agatha', nome: 'AGATHA', classe: 'ELITE FOUR', roupa: 'l_agatha', tipo: 'GHOST', time: [24, 93, 94], arena: 'crystal', lv: 58, ia: 0.7, q: 0.62, moedas: 800, ins: 'Elite Four · Agatha'},
+  {id: 'lance', nome: 'LANCE', classe: 'ELITE FOUR', roupa: 'l_lance', tipo: 'DRAGON', time: [148, 130, 149], arena: 'sky', lv: 59, ia: 0.8, q: 0.5, moedas: 800, ins: 'Elite Four · Lance'},
+  {id: 'blue', nome: 'BLUE', classe: 'CHAMPION', roupa: 'c_blue', tipo: 'NORMAL', time: [18, 65, 9], arena: 'meadow', lv: 60, ia: 0.85, q: 0.1, moedas: 2000, ins: 'League Champion'},
 ];
 ROUPAS.push(...LIGA.filter(x => x.roupa.startsWith('l_')).map(x => ({id: x.roupa, nome: x.nome[0] + x.nome.slice(1).toLowerCase().replace(/\. ./, m => m.toUpperCase()) + ' · ' + (x.classe === 'GYM LEADER' ? 'Gym Leader' : 'Elite Four'), preco: 0, liga: x.id})));
 export const roupaValida = id => typeof id === 'string' && ROUPAS.some(r => r.id === id);

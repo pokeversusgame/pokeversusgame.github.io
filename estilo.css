@@ -880,7 +880,7 @@ h1{color:var(--navy);text-shadow:0 2px 0 rgba(255,255,255,.55)}
 .cent img{filter:grayscale(.3) drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 .of .btn{min-height:52px}
 .it .h{font-size:26px}.it .mut{font-size:15px}
-.capt .nm,.of .nm{color:#fff}
+.of .nm{color:#fff}.capt .nm{color:var(--navy)}
 .tpg{color:var(--cyan)}.tpbox .mut{font-size:15px}
 .itGanho{color:#9A6400}
 .hab{font-size:28px}
@@ -1113,3 +1113,40 @@ body.empe #metaCorpo.corpo{top:calc(134px + var(--st,0px)/1.5)}
 body.empe #escolha>div[style*="top:84px"]{top:calc(134px + var(--st,0px)/1.5)!important}
 body.empe .grade{top:calc(194px + var(--st,0px)/1.5)}
 body.toque:not(.empe) .hLgNm{font-size:22px;white-space:normal;line-height:1.1}body.toque:not(.empe) .hLgTx .sub{font-size:13px}body.toque:not(.empe) .hLgPin i{width:12px;height:12px}
+
+/* ---------- v162 consertos de tela ---------- */
+/* placar: os tipos ficam na foto do Pokémon; nome e nível cabem sempre em uma linha */
+.hud .face .fcTp{position:absolute;left:0;right:0;bottom:3px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.hud .face .fcTp .chip{font-size:11px;line-height:1.1;padding:2px 8px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.hud>div:last-child>div:first-child{min-width:0}
+.hud>div:last-child>div:first-child>.h:last-of-type{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* loja: foto encolhe, o botão do preço nunca sai da carta */
+.of{display:flex;flex-direction:column}.of img{align-self:center;flex:0 1 auto;min-height:0;object-fit:contain}.of .tp{margin:6px 0 10px}.of .btn{margin:auto 18px 14px;flex:none}
+body.toque .of{height:276px}body.toque .of .btn{min-height:60px;margin:auto 14px 12px}
+/* liga: foto em cima, nome e situação embaixo, sem encostar */
+.lgOp{height:172px;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px}
+.lgOp img{height:112px;margin:0}
+.lgOp span{left:6px;right:6px;bottom:22px;text-align:center}
+.lgOp b{top:auto;left:6px;right:6px;bottom:6px;text-align:center}
+/* coleção: filtros quebram a linha em vez de cortar */
+.filtros b{white-space:nowrap}
+body.toque .filtros{flex-wrap:wrap;overflow:visible;row-gap:8px}
+body.toque .filtros>b{min-height:52px;padding:6px 16px;font-size:17px}
+body.toque .filtros .busca,body.toque .filtros input{min-width:110px;flex:1}
+body.empe .gradeCol{top:186px}body.empe .gradeCol.ini{top:124px}
+body.toque:not(.empe) .filtros{flex-wrap:nowrap}body.toque:not(.empe) .filtros>b{padding:6px 12px;font-size:16px}body.toque:not(.empe) .filtros select{max-width:120px}
+body.toque:not(.empe) .oCab .oTit,body.toque:not(.empe) .cab .cnt{display:none}
+/* número da Pokédex no alto da carta: o nome usa a largura toda */
+.cc .nr{top:12px;right:14px;bottom:auto}.cc .lvb+.nm+.nr{top:34px}.cc .nm{max-width:none;right:10px;overflow:hidden;text-overflow:ellipsis}
+.cc.sel .nr{right:48px}
+/* abas do celular: retângulo arredondado, não oval */
+body.toque .aba{border-radius:16px}
+/* ficha no celular: − e + não encostam na linha de baixo */
+body.toque .spb{width:46px;height:46px;font-size:24px}
+body.toque .srow:not(.scab){height:56px}body.toque .srow .sb{display:none}body.toque .srow{justify-content:space-between}
+body.toque .stCol{width:154px}body.toque .ivCol{width:236px!important}
+body.toque .srow :is(.spb,.ivB)::after{inset:-4px!important}
+/* online no celular deitado: a lista rola dentro dela, o botão fica embaixo */
+body.toque:not(.empe) .oEsq{overflow-y:auto;scrollbar-width:none}body.toque:not(.empe) .oEscolha{flex:none}body.toque:not(.empe) .oGrade{flex:none;height:150px;min-height:0}
+body.toque:not(.empe) #oAcao{flex:none}
+.gbt .gn b.lg,body.toque .gbt .gn b.lg{font-size:19px;letter-spacing:-.01em}
