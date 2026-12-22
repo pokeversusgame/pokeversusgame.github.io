@@ -10,10 +10,10 @@ import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 import {golpe, TERA_TIPOS} from './motor.js';
 
-export const VERSAO_REDE = 166;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 167;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
-export const vDe = n => VERSAO_REDE * 10 + n, vSala = (c, n) => `s${VERSAO_REDE}-${c}-${n}`, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
+export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
 export const PTS_INICIAL = 1000, PTS_PERDE = 20, PTS_GANHA = 25;   // a derrota é cobrada no início (quem abandona perde igual)
 const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
 
@@ -180,7 +180,7 @@ export function online() {
   const fb = globalThis.DC && globalThis.DC.fb;
   if (!fb || !fb.auth.currentUser) return null;
   const {F, db, auth} = fb, uid = auth.currentUser.uid;
-  const dRank = u => F.doc(db, 'ranked', u), dFila = u => F.doc(db, 'fila', u), dPart = id => F.doc(db, 'partidas', id);
+  const dRank = u => F.doc(db, 'ranked', u), dFila = u => F.doc(db, 'fila', u), dPart = id => F.doc(db, 'partidas', id), dSala = c => F.doc(db, 'salas', c);
   let parar = [], cancelado = false;
   // v102: o nome do rival vem do perfil dele no servidor (nome de treinador protegido pelas regras), nunca do que o outro aparelho manda
   const nomeDe = async u => { try { const s = await F.getDoc(F.doc(db, 'perfis', u)); return (s.exists() && s.data().handle) || 'Trainer'; } catch (e) { return 'Trainer'; } };
@@ -203,14 +203,15 @@ export function online() {
   }
 
   // procura partida: devolve {papel, canal, partida, rival:{uid,nick,pts}}; aoEstado(texto) mostra o andamento
-  async function procurar({nick, pts, n = 3, aoEstado, modo = 'rank', codigo = ''}) {
-    // v164: casual e sala usam a mesma fila com outra marca em v (só casa com marca igual) e nunca mexem no ranking
-    const v = modo === 'casual' ? 'c' + vDe(n) : modo === 'sala' ? vSala(codigo, n) : vDe(n), rank = modo === 'rank';
+  async function procurar({nick, pts, n = 3, aoEstado, modo = 'rank', codigo = '', entrando = false}) {
+    if (modo === 'sala') return sala({nick, n, codigo, entrando, aoEstado});
+    // v164: o casual usa a mesma fila com outra marca em v (só casa com marca igual) e nunca mexe no ranking
+    const v = modo === 'casual' ? 'c' + vDe(n) : vDe(n), rank = modo === 'rank';
     cancelado = false; limpar();
     await F.setDoc(dFila(uid), {nick, pts, v, partida: null, t: F.serverTimestamp(), vivo: F.serverTimestamp()});
     const vivo = setInterval(() => F.updateDoc(dFila(uid), {vivo: F.serverTimestamp()}).catch(() => {}), 8000); parar.push(() => clearInterval(vivo));
     const meu = (await F.getDoc(dFila(uid))).data();
-    aoEstado && aoEstado(modo === 'sala' ? 'WAITING FOR YOUR OPPONENT' : 'SEARCHING FOR AN OPPONENT');
+    aoEstado && aoEstado('SEARCHING FOR AN OPPONENT');
     return await new Promise((ok, erro) => {
       let feito = false, minha = null, indo = false;   // v164 minha = partida que EU criei ao escolher alguém: nela sou o convidado, não o anfitrião
       const pronto = r => { if (feito) return; feito = true; limpar(); ok({...r, modo, n, confirma: true, amistosa: !rank}); };
@@ -244,11 +245,38 @@ export function online() {
     });
   }
 
-  // v164 sala por código: quem entra acha a sala aberta com esse código (em qualquer formato) e depois segue a fila normal
-  async function acharSala(codigo) {
-    const s = await F.getDocs(F.query(F.collection(db, 'fila'), F.where('v', 'in', FORMATOS_ON.map(k => vSala(codigo, k))), F.limit(5)));
-    const d = s.docs.map(x => ({uid: x.id, ...x.data()})).find(o => o.uid !== uid && o.partida === null); if (!d) return null;
-    return {n: FORMATOS_ON.find(k => vSala(codigo, k) === d.v)};
+  // v167 sala por código: salas/{código}, fora da fila. As regras só deixam abrir quem já sabe o código; ninguém consegue listar as salas
+  const K_SALA = 'pokeversus.sala'; let minhaSala = '';
+  const apagarSala = c => { if (minhaSala === c) minhaSala = ''; return F.deleteDoc(dSala(c)).then(() => { if (localStorage.getItem(K_SALA) === uid + ':' + c) localStorage.removeItem(K_SALA); }).catch(() => {}); };
+  const salaServe = (d, n) => d && d.uid !== uid && d.partida === null && d.v === VERSAO_REDE && FORMATOS_ON.includes(d.n) && (!n || d.n === n);
+  async function acharSala(codigo) { const s = await F.getDoc(dSala(codigo)); return s.exists() && salaServe(s.data()) ? {n: s.data().n} : null; }
+  async function sala({nick, n, codigo, entrando, aoEstado}) {
+    cancelado = false; limpar();
+    return await new Promise((ok, erro) => {
+      let feito = false, indo = false;
+      const sair = () => { if (!entrando) apagarSala(codigo); };
+      const pronto = r => { if (feito) return; feito = true; limpar(); sair(); ok({...r, modo: 'sala', n, confirma: true, amistosa: true}); };
+      const falhou = e => { if (feito) return; feito = true; limpar(); sair(); erro(e); };
+      parar.push(() => { if (!feito) { feito = true; erro(new Error('cancelado')); } });
+      const achou = () => aoEstado && aoEstado('OPPONENT FOUND · CONNECTING');
+      const entrar = async () => { const id = F.doc(F.collection(db, 'partidas')).id; let dono;
+        try { await F.runTransaction(db, async tr => { const s = await tr.get(dSala(codigo)); dono = s.exists() ? s.data() : null;
+          if (feito) throw new Error('cancelado'); if (!salaServe(dono, n)) throw new Error('sala fechada');
+          tr.set(dPart(id), {a: dono.uid, b: uid, na: MARCA, nb: nick, estado: 'conectando', v: `s${VERSAO_REDE}-${n}`, criado: F.serverTimestamp(), res: {}});
+          tr.update(dSala(codigo), {partida: id}); }); }
+        catch (e) { throw e && e.code === 'permission-denied' ? new Error('sala fechada') : e; }   // as regras recusam sala parada há mais de 60 s
+        if (feito) return; achou(); return convidado(id, dono); };
+      const criar = async () => {
+        const velha = (localStorage.getItem(K_SALA) || '').split(':'); if (velha[0] === uid && velha[1]) await apagarSala(velha[1]);   // sobra de quando o jogo fechou no meio
+        if (feito) return; minhaSala = codigo; localStorage.setItem(K_SALA, uid + ':' + codigo);
+        await F.setDoc(dSala(codigo), {uid, nick, n, v: VERSAO_REDE, partida: null, t: F.serverTimestamp(), vivo: F.serverTimestamp()});
+        if (feito) { apagarSala(codigo); return; }   // cancelou enquanto gravava
+        const vivo = setInterval(() => F.updateDoc(dSala(codigo), {vivo: F.serverTimestamp()}).catch(() => {}), 15000); parar.push(() => clearInterval(vivo));
+        aoEstado && aoEstado('WAITING FOR YOUR OPPONENT');
+        parar.push(F.onSnapshot(dSala(codigo), s => { const d = s.data(); if (feito || indo || !d || !d.partida) return;
+          indo = true; achou(); anfitriao(d.partida).then(pronto, falhou); }, falhou)); };
+      if (entrando) entrar().then(r => r && pronto(r), falhou); else criar().catch(falhou);
+    });
   }
 
   async function anfitriao(id) {
@@ -380,5 +408,5 @@ export function online() {
     return () => pares.forEach(p => p()); }
   async function aceitar(id, tipo = 'luta') { const r = await anfitriao(id); return {...r, amistosa: true, tipo}; }
   return {uid, meuRank, ranking, procurar, acharSala, comecar, terminar, revanche, acharTreinador, perfilDe, convidar, ouvirConvites, aceitar, ouvirPresenca,
-    cancelar() { cancelado = true; limpar(); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
+    cancelar() { cancelado = true; limpar(); if (minhaSala) apagarSala(minhaSala); F.deleteDoc(dFila(uid)).catch(() => {}); if (convite) { F.updateDoc(dPart(convite), {resposta: 'cancelado'}).catch(() => {}); convite = null; } }};
 }

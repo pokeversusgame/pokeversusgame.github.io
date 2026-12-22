@@ -329,10 +329,10 @@ async function online() {
     $('oCanc').onclick = () => { if (buscaOn) buscaOn.cancelar(); buscaOn = null; pintaAcao(); };
     buscaOn = net; const meu = [...time];
     try {
-      const con = await net.procurar({nick: c.nick || 'Trainer', pts: rank ? rank.pts : RD.PTS_INICIAL, n, modo: modoOn, codigo, aoEstado: t => { if (t.includes('FOUND')) achou = true; const e = $('oEst'); if (e && !(entrando && !achou)) e.textContent = t; }});
+      const con = await net.procurar({nick: c.nick || 'Trainer', pts: rank ? rank.pts : RD.PTS_INICIAL, n, modo: modoOn, codigo, entrando, aoEstado: t => { if (t.includes('FOUND')) achou = true; const e = $('oEst'); if (e && !(entrando && !achou)) e.textContent = t; }});
       buscaOn = null; clearTimeout(limite);
       J.lutaOnline({...con, net, time: meu, builds: meu.map(P.build)});
-    } catch (e) { buscaOn = null; clearTimeout(limite); if (e.message !== 'cancelado') { aviso(e && e.code === 'permission-denied' ? 'SERVER REFUSED THE SEARCH · TRY AGAIN LATER' : 'COULD NOT CONNECT TO THE OPPONENT · TRY AGAIN'); console.warn('[online]', e); } if ($('oAcao')) pintaAcao(); }
+    } catch (e) { buscaOn = null; clearTimeout(limite); if (e.message !== 'cancelado') { aviso(e.message === 'sala fechada' ? 'THIS ROOM IS CLOSED' : e && e.code === 'permission-denied' ? 'SERVER REFUSED THE SEARCH · TRY AGAIN LATER' : 'COULD NOT CONNECT TO THE OPPONENT · TRY AGAIN'); console.warn('[online]', e); } if ($('oAcao')) pintaAcao(); }
   }
   pintaTudo();
   if (!c || !c.logado || !net) return;
