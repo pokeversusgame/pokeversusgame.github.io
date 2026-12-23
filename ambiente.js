@@ -69,7 +69,7 @@ function torcida(c) {
   for (const p of GENTE) { const id = op[(p.i * 5) % op.length]; let im = imgs[id]; if (!im) { im = imgs[id] = new Image(); im.src = TRN.src(id); } if (!im.complete || !im.naturalWidth) continue;
     const an = festa > 0 ? Math.abs(Math.sin(tempo * 9 + p.i * 1.7)) * 30 * Math.min(1, festa) : Math.max(0, Math.sin(tempo * 2 + p.i * 2.1) - .8) * 15, h = im.naturalHeight, w = h * im.naturalWidth / im.naturalHeight;
     c.globalAlpha = .3; c.fillStyle = '#2A0508'; c.fillRect(q3(p.x - w * .3), p.y - 4, q3(w * .6), 9); c.globalAlpha = 1; c.drawImage(im, q3(p.x - w / 2), q3(p.y - h - an), w, h); }
-  if (festa > 0) for (let i = 0; i < 5; i++) { const s = Math.floor(tempo * 11) * 7 + i * 13, g = GENTE[s % GENTE.length]; c.fillStyle = '#fff'; const x = q3(g.x + 24), y = q3(g.y - 78); c.fillRect(x - 9, y, 21, N); c.fillRect(x, y - 9, N, 21); c.fillRect(x - 3, y - 3, 9, 9); }
+  if (festa > 0) for (let i = 0; i < 5; i++) { const s = Math.floor(tempo * 11) * 7 + i * 13, g = GENTE[((s % GENTE.length) + GENTE.length) % GENTE.length]; if (!g) continue; c.fillStyle = '#fff'; const x = q3(g.x + 24), y = q3(g.y - 78); c.fillRect(x - 9, y, 21, N); c.fillRect(x, y - 9, N, 21); c.fillRect(x - 3, y - 3, 9, 9); }
 }
 function placar(c, L) {
   const x0 = 1170, y0 = 18, w = 297, h = 138, v = [0, 1].map(l => L.times[1 - l].filter(f => f.hp <= 0).length), pis = festa > 0 && Math.floor(tempo * 8) % 2;

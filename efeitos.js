@@ -556,7 +556,8 @@ Object.assign(KP, {
     const k = PAL[t] ? t : 'NORMAL';
     for (let i = 0; i < n; i++) { const big = rnd() < 0.5; this.e(x, y, { tex: `${big ? 'vb' : 'vbp'}_${k}_${rint(4)}`, n: 1, add: false, speed: o.speed ?? 55, life: o.life ?? 0.55, grav: o.grav ?? 70, vz: 40, size: big ? 7 : 5, end: 0.45, jitter: 3, dir: o.dir, spread: o.spread, alpha: 1, fade: 'late' }); }
   },
-  poeira(x, y, n = 6, o = {}) { this.e(x, y, { tex: 'dust', n, speed: o.speed ?? 36, life: o.life ?? 0.5, size: o.size ?? 7, end: 1.6, add: false, alpha: 0.75, vz: 12, jitter: 6, spread: o.spread, dir: o.dir, drag: 2, fade: 'late' }); },
+  poeira(x, y, n = 6, o = {}) { if (this.hPoeira) { this.hPoeira(x * this.P, y * this.P, n, o); return; }   // v170: poeira em pixel art (terreno.js)
+    this.e(x, y, { tex: 'dust', n, speed: o.speed ?? 36, life: o.life ?? 0.5, size: o.size ?? 7, end: 1.6, add: false, alpha: 0.75, vz: 12, jitter: 6, spread: o.spread, dir: o.dir, drag: 2, fade: 'late' }); },
   fumaca(x, y, n = 4, c = null) { this.e(x, y, { tex: 'smoke', n, speed: 14, life: 0.7, size: 7, end: 1.8, add: false, alpha: 0.55, vz: 22, jitter: 5, color: c ?? undefined, fade: 'late', dir: -Math.PI / 2, spread: 0.7 }); },
   marcaTipo(x, y, t, forte = false) {
     const m = MARCA_TIPO[t]; if (!m) return; const sc = forte ? 1.25 : 0.85;
@@ -633,7 +634,7 @@ Object.assign(KP, {
       case 'empurra': if (e.f) this.estado(e.f, 'skid', 0.45 + 0.1 * (e.forca || 1), { forca: e.forca || 1 }); return;
       case 'bateuPedra': { const x = e.x / this.P, y = e.y / this.P; this.e(x, y, { tex: 'rock0', n: 5, speed: 80, life: 0.6, grav: 220, vz: 80, size: 3.5, spin: 9, add: false, fade: 'late', jitter: 6 }); this.poeira(x, y, 3, { size: 5 }); this.tremer(0.3, 0.16);   /* 13/12 sem estrela */ return; }
       case 'cond': return this.evCond(e);
-      case 'pousou': if (e.f) { const [x, y] = this.pes(e.f); this.poeira(x, y, 3, { size: 5, speed: 22 }); } return;
+      case 'pousou': if (e.f && !this.hPoeira) { const [x, y] = this.pes(e.f); this.poeira(x, y, 3, { size: 5, speed: 22 }); } return;
       case 'esquiva': if (e.f) { const [x, y] = this.pes(e.f); this.poeira(x, y, 5, { speed: 34 }); this.linhas(x, y - this.H(e.f) * 0.4, 0xffffff, 4, 36, 0.2, e.f.dir > 0 ? Math.PI : 0, 0.5); } return;
       case 'ko': if (e.f) { const [x, y] = this.cen(e.f); this.estrela(x, y, 'NORMAL', 1.6, 0.3); this.fagulhas(x, y, 'NORMAL', 12, 120); } return;
     }

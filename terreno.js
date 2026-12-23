@@ -185,6 +185,12 @@ export class Terreno {
     this._chao(c, x - r, y - r * .5, r * 2, r, x - r, y - h - r * .1, r * 2, h + r * .45);
     const g = c.createLinearGradient(x - r * .4, y - h, x + r * .5, y + r * .3); g.addColorStop(0, P.luz + '.3)'); g.addColorStop(.5, P.luz + '0)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = g; c.fillRect(x - r, y - h - 2, r * 2, h + r * .5);
     c.restore(); c.restore(); }
+  // um tufo pronto (guardado): r = raio em blocos, some = 0 inteiro a 4 quase nada, va = 3 formatos
+  _tufo(r, some, va) { const ch = r + '|' + some + '|' + va + '|' + this.pal.poeira; const G = this._tufos || (this._tufos = new Map()); let cv = G.get(ch); if (cv) return cv; if (G.size > 400) G.clear();
+    const w = r * 3 + 3, h = r * 2 + 3, cx = w / 2, cy = h / 2, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], tom = m => 'rgb(' + this.pal.poeira.map(v => Math.max(0, Math.min(255, Math.round(v * m)))).join() + ')', T = [tom(1.14), tom(.98), tom(.8)];
+    const L = [[0, 0, r], [-r * .62, r * .22, r * (.6 + va * .06)], [r * .6, r * (.3 - va * .14), r * (.68 - va * .07)]]; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const k = cv.getContext('2d');
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let d = 9; for (const [a, b, s] of L) d = Math.min(d, Math.hypot(x + .5 - cx - a, (y + .5 - cy - b) * 1.15) / Math.max(.8, s)); if (d > 1 || B[(y & 3) * 4 + (x & 3)] < some * 3.4) continue; const l = (x - cx) * .4 + (y - cy); k.fillStyle = l < -r * .25 ? T[0] : l < r * .5 ? T[1] : T[2]; k.fillRect(x, y, 1, 1); }
+    G.set(ch, cv); return cv; }
   _assenta(q) { if (this.proibido(q.x, q.y) || !this._cabe('d', q.x, q.y, 5)) return; const k = this.k, [r, g, b] = this.pal.poeira, s = q.s * 1.8;
     const gr = k.createRadialGradient(q.x, q.y, 0, q.x, q.y, s); gr.addColorStop(0, `rgba(${r},${g},${b},.07)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
     k.fillStyle = gr; k.beginPath(); k.ellipse(q.x, q.y, s, s * .55, 0, 0, 7); k.fill(); }
@@ -193,9 +199,11 @@ export class Terreno {
     for (const p of this.placasV) this._desenhaPlaca(c, p);
     for (const p of this.parts) { c.globalAlpha = .3; c.fillStyle = '#000'; c.beginPath(); c.ellipse(p.x, p.y, p.s, p.s * .4, 0, 0, 7); c.fill(); c.globalAlpha = 1;
       c.save(); c.translate(p.x, p.y - p.z); c.rotate(p.rot); c.fillStyle = p.cor; c.beginPath(); c.moveTo(-p.s, -p.s * .5); c.lineTo(p.s * .3, -p.s); c.lineTo(p.s, p.s * .2); c.lineTo(-p.s * .2, p.s * .8); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.stroke(); c.restore(); }
-    const [r, g, b] = P.poeira;
-    for (const q of this.poeiras) { const u = q.t / q.d, s = q.s * (1 + u * 1.6), y = q.y - q.sobe * u, a = (u < .15 ? u / .15 : 1 - (u - .15) / .85) * .26;
-      const gr = c.createRadialGradient(q.x, y, 0, q.x, y, s); gr.addColorStop(0, `rgba(${r},${g},${b},${a})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); c.fillStyle = gr; c.beginPath(); c.ellipse(q.x, y, s, s * .72, 0, 0, 7); c.fill(); }
+    // v170: poeira em pixel art: nuvenzinhas de blocos de 3 px, em 3 tons, que crescem e se desfazem em pontilhado
+    const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.globalAlpha = .8;
+    for (const q of this.poeiras) { const u = q.t / q.d, y = q.y - q.sobe * u, r = Math.max(1, Math.min(9, Math.round(q.s * (.42 + u * .5) / 3))), im = this._tufo(r, u < .35 ? 0 : Math.min(4, 1 + Math.floor((u - .35) / .1625)), (q.va ??= (Math.random() * 3) | 0));
+      c.drawImage(im, Math.round(q.x / 3 - im.width / 2) * 3, Math.round(y / 3 - im.height / 2) * 3, im.width * 3, im.height * 3); }
+    c.imageSmoothingEnabled = sm;
     c.restore(); }
 
   // =====================================================================================================

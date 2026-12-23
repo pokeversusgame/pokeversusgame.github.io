@@ -1496,7 +1496,7 @@ body.retrato .hud .hrow{font-size:20px!important}body.retrato .hud .hrow [id^=hp
 body.toque .hud .h{line-height:1.05}body.toque .hud .face .fcTp .chip{font-size:15px;padding:1px 5px;letter-spacing:0}
 body.toque .banco{top:154px}body.toque .banco .bk{width:76px;height:76px}body.toque .banco .bk img{width:88px}body.toque .banco#banco0 .bk::after{content:'';position:absolute;inset:-8px -2px}
 body.toque.retrato .banco{top:calc(146px + var(--st,0px))}body.retrato .banco .bk{width:62px;height:62px}body.retrato .banco .bk img{width:74px}body.toque.retrato .relogio{top:calc(140px + var(--st,0px))}
-body.toque #tqEsq,body.retrato.tqC #tqEsq{font-size:30px}body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
+body.toque #tqEsq,body.retrato.tqC #tqEsq{font-size:30px}body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:21px;letter-spacing:0}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
 body.toque .gbt .gn em{font-size:18px;letter-spacing:0;max-width:164px;font-family:var(--h)}
 body.toque #trIntro .tC .tx small,body.toque #trIntro .tC .tx em{font-size:20px}
 body.toque:not(.retrato) #trIntro .d{right:calc(24% + var(--dx,0px))}
