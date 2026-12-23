@@ -5,6 +5,13 @@
 
 import { Pix } from './fx.js';
 import { desenharJato } from './jatos.js';
+import { ampliar } from './liso.js';
+// v175: as texturas miúdas vão à tela alisadas (4x maiores, contorno em curva). As de borda macia só ganham a suavização
+const LISAS = new WeakMap();
+function poe(ctx, im, x, y) {
+  let v = LISAS.get(im); if (v === undefined) { v = null; const w = im.width, h = im.height; if (w * h < 24000) { const c = mk(w, h).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); const d = c.getImageData(0, 0, w, h).data; let n = 0, m = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; if (d[i] < 250) m++; } if (n && m < n * .05) { v = mk(w * 4, h * 4); v.getContext('2d').putImageData(new ImageData(ampliar(d, w, h, 4), w * 4, h * 4), 0, 0); } } LISAS.set(im, v); }
+  ctx.imageSmoothingEnabled = true; v ? ctx.drawImage(v, x, y, im.width, im.height) : ctx.drawImage(im, x, y);
+}
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = Math.random;
@@ -13,7 +20,7 @@ const hyp = Math.hypot;
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hex = h => '#' + (h & 0xffffff).toString(16).padStart(6, '0');
 const rgbi = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
-const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); if (w * h < 24000) c.getContext('2d', { willReadFrequently: true }); return c; };   // v175: textura miúda fica na memória comum, para ser lida e alisada sem esperar a placa de vídeo
 const misturar = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, (a[3] ?? 255) + ((b[3] ?? 255) - (a[3] ?? 255)) * t];
 
 // cor de cada tipo (Alv::HEX) e tabelas de brilho/faísca/paleta de bolhas
@@ -446,7 +453,7 @@ export class Efeitos {
     else if (!p.frames && (p.girarDir || p.spin !== 0 || p.ang !== 0)) ang = p.ang;
     ctx.globalAlpha = clamp(al, 0, 1); ctx.globalCompositeOperation = p.add ? 'lighter' : 'source-over';
     ctx.imageSmoothingEnabled = MACIAS.has(p.tex);
-    ctx.save(); ctx.translate(p.x, p.y - p.z); if (ang) ctx.rotate(ang); ctx.scale(zx, z); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
+    ctx.save(); ctx.translate(p.x, p.y - p.z); if (ang) ctx.rotate(ang); ctx.scale(zx, z); poe(ctx, img, -img.width / 2, -img.height / 2); ctx.restore();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   dSprite(ctx, s) {
@@ -457,13 +464,13 @@ export class Efeitos {
     ctx.imageSmoothingEnabled = typeof s.tex === 'string' && MACIAS.has(s.tex);
     ctx.translate(s.x, s.y); if (s.ang) ctx.rotate(-s.ang * Math.PI / 180); ctx.scale(s.zx * (s.mirror ? -1 : 1), s.zy);
     ctx.globalCompositeOperation = s.add ? 'lighter' : 'source-over';
-    if (s.fill) { ctx.globalAlpha = clamp(s.fillOp / 255, 0, 1); ctx.drawImage(s.fill, -s.ox, -s.oy); }
-    ctx.globalAlpha = a; ctx.drawImage(img, -s.ox, -s.oy); ctx.restore();
+    if (s.fill) { ctx.globalAlpha = clamp(s.fillOp / 255, 0, 1); poe(ctx, s.fill, -s.ox, -s.oy); }
+    ctx.globalAlpha = a; poe(ctx, img, -s.ox, -s.oy); ctx.restore();
   }
   dMarca(ctx, m) {
     const fr = m.t / m.vida, a = m.alfa * (fr < 0.55 ? 1 : (1 - fr) / 0.45); if (a <= 0.01) return;
     const img = m.tint != null ? tingida(m.nome, m.tint) : tex(m.nome);
-    ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.imageSmoothingEnabled = false; ctx.translate(m.x, m.y); if (m.rot) ctx.rotate(m.rot); ctx.scale(m.sc, m.sc); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
+    ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.imageSmoothingEnabled = false; ctx.translate(m.x, m.y); if (m.rot) ctx.rotate(m.rot); ctx.scale(m.sc, m.sc); poe(ctx, img, -img.width / 2, -img.height / 2); ctx.restore();
   }
 }
 
@@ -699,7 +706,7 @@ Object.assign(KP, {
       const L = Math.max(16, Math.round(d / 8) * 8), k0 = rint(4), vida = 0.3, vidaF = 0.22, fino = (k) => this.extra(`f_bolt_${L}_3_2_${k}`, x0, y0, vidaF, { ox: 0, oy: 0 });
       const bolt = (w, delay, vv) => this.depois(delay, () => {
         const q = this.extra('px', x0, y0, vv, { add: false }); if (!q) return;
-        q.s.draw = (ctx, s) => { const k = (k0 + Math.floor(q.t / 0.05)) % 4, img = tex(`f_bolt_${L}_${w}_${w === 7 ? 3 : 2}_${k}`), o = img.origem || [0, 0]; ctx.globalAlpha = clamp(1 - Math.max(q.t / vv - 0.55, 0) / 0.45, 0, 1); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.translate(x0, y0); ctx.rotate(ang); ctx.scale(d / L, 1); ctx.drawImage(img, -o[0], -o[1]); };
+        q.s.draw = (ctx, s) => { const k = (k0 + Math.floor(q.t / 0.05)) % 4, img = tex(`f_bolt_${L}_${w}_${w === 7 ? 3 : 2}_${k}`), o = img.origem || [0, 0]; ctx.globalAlpha = clamp(1 - Math.max(q.t / vv - 0.55, 0) / 0.45, 0, 1); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.translate(x0, y0); ctx.rotate(ang); ctx.scale(d / L, 1); poe(ctx, img, -o[0], -o[1]); };
       });
       bolt(7, 0, vida); bolt(3, 0.08, vidaF);
       this.extra('px', x0, y0, vida, { add: true }, (q, fr) => { q.s.op = 0; q.s.draw = (ctx) => { ctx.globalCompositeOperation = 'lighter'; const gl = tingida('glow', 0xffe23a); for (let i = 0; i < 6; i++) { const t = i / 5, rr = 1.4 + 0.5 * Math.sin(q.t * 40 + i); ctx.globalAlpha = 0.5 * (1 - fr); ctx.drawImage(gl, x0 + (x1 - x0) * t - 12 * rr, y0 + (y1 - y0) * t - 12 * rr, 24 * rr, 24 * rr); } ctx.globalCompositeOperation = 'source-over'; }; });
@@ -934,7 +941,7 @@ Object.assign(KP, {
     if (q) q.s.draw = (ctx, s) => {
       const k = clamp(q.t / vida, 0, 1), fech = Math.min(k / 0.18, 1), gap = (1 - fech) * 18 * c + (k > 0.3 ? (k - 0.3) * 18 : 0) + 2, op = k < 0.6 ? 1 : (1 - k) / 0.4;
       ctx.imageSmoothingEnabled = false; ctx.globalAlpha = clamp(op, 0, 1); const sup = tex(`f_jaw_sup_${p}`), inf = tex(`f_jaw_inf_${p}`), sc = c * 1.5;
-      ctx.translate(x, y); ctx.scale(sc, sc); ctx.drawImage(sup, -sup.width / 2, -gap - sup.height + 6); ctx.drawImage(inf, -inf.width / 2, gap - 6);
+      ctx.translate(x, y); ctx.scale(sc, sc); poe(ctx, sup, -sup.width / 2, -gap - sup.height + 6); poe(ctx, inf, -inf.width / 2, gap - 6);
     };
     this.depois(0.05, () => { this.estrela(x, y, cor, 0.9 * c, 0.2); this.linhas(x, y, 0xffffff, 5, 40, 0.2); this.bolhas(x, y, cor, 4); });
     if (grande) { const [px, py] = this.pes(alvo); this.marca('crack', px, py + 2, { life: 1.3, alpha: 0.8, scale: 1.0 }); this.tremer(0.3, 0.14); }
@@ -1169,7 +1176,7 @@ Object.assign(KP, {
   _projetil(ctx, p, t) {
     const g = p.g || {}, tipo = g.t || 'NORMAL', n = g.nome, [c1, c2] = faisca(tipo), D = (p.r || 16) * (g.cat === 'S' ? 2.6 : 3.5), st = g.cat === 'S';
     const spin = (idDe(n) === 'SHADOWBALL' ? 9 : 4) * t + (p.id || 0), ang = Math.atan2(p.vy || 0, p.vx || 1), x = p.x, y = p.y;
-    const blit = (img, w, rot, add, al) => { ctx.save(); ctx.globalAlpha = al; ctx.globalCompositeOperation = add ? 'lighter' : 'source-over'; ctx.translate(x, y); if (rot) ctx.rotate(rot); const s = w / img.width; ctx.scale(s, s); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore(); };
+    const blit = (img, w, rot, add, al) => { ctx.save(); ctx.globalAlpha = al; ctx.globalCompositeOperation = add ? 'lighter' : 'source-over'; ctx.translate(x, y); if (rot) ctx.rotate(rot); const s = w / img.width; ctx.scale(s, s); poe(ctx, img, -img.width / 2, -img.height / 2); ctx.restore(); };
     if (st && ESTILO_ST[n]) { this.cabecaStatus(ctx, ESTILO_ST[n], x, y, Math.max(p.r || 16, 14) * 1.7, t, ang); return; }
     ctx.save(); ctx.imageSmoothingEnabled = false;
     const halo = n === 'Shadow Ball' ? 0x6a3aaa : n === 'Psychic' ? 0xff5aa8 : st ? 0xfff06a : c1;

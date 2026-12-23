@@ -1,13 +1,13 @@
 // Moon Crater (mapa grande, v135) — arena nova aprovada na maquete em 14/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = cratera lunar pintada (cena/moon.png). Rochas, meteoritos, o monólito, cristais lunares e a estrela caída são
-// figuras soltas (cena/moon/*.png): quebram e deixam os pedaços no lugar.
+// Fundo = cratera lunar pintada (hd/moon.webp). Rochas, meteoritos, o monólito, cristais lunares e a estrela caída são
+// figuras soltas (hd/moon/*.webp): quebram e deixam os pedaços no lugar.
 // GRAVIDADE BAIXA (motor.js, mapa.grav): pulos e arremessos sobem mais e ficam mais tempo no ar, então vão mais longe.
 // METEOROS: aos 12 s e de 18 em 18 s caem meteoros perto dos lutadores (aviso antes; Draco Meteor). Cada um abre uma
 //  CRATERA NOVA no chão (até 10; a 11ª troca a mais antiga). As crateras só marcam o chão: nada fica bloqueado.
 // LUZ DA LUA: Psíquico e Fada andam 15% mais rápido e seus golpes batem 10% mais forte.
 import {marcas,pixelado,tem,hyp} from './vivo.js';
 
-const W=3200,H=1800,S='cena/moon/',LUNAR=['PSYCHIC','FAIRY'],CRAT_MAX=10;
+const W=3200,H=1800,S='hd/moon/',LUNAR=['PSYCHIC','FAIRY'],CRAT_MAX=10;
 const mk=(s,x,y,r,hpMax,extra={})=>({x,y,r,s,q:s+'_q',hpMax,...extra});
 const PED=[mk('rocha_lua',700,520,56,340,{alto:true}),mk('rocha_lua',2650,1300,56,340,{alto:true}),
   mk('meteorito',2500,500,50,300,{alto:true}),mk('meteorito',850,1350,50,300,{alto:true}),
@@ -15,7 +15,7 @@ const PED=[mk('rocha_lua',700,520,56,340,{alto:true}),mk('rocha_lua',2650,1300,5
   mk('pedra_lua',1250,1250,46,220,{alto:true}),mk('pedra_lua',2150,560,46,220,{alto:true}),
   mk('rocha_cratera',1950,1250,50,260,{alto:false}),mk('rocha_cratera',480,950,50,260,{alto:false}),
   mk('estrela',2800,880,40,200,{alto:false})];
-const sp=(n,w,ay,alto)=>({[n]:{src:S+n+'.png',w,ay,alto}});
+const sp=(n,w,ay,alto)=>({[n]:{src:S+n+'.webp',w,ay,alto}});
 const craterasOk=A=>{const s=A&&Array.isArray(A.crat)?A.crat:[];const v=[];for(let i=0;i<s.length&&v.length<CRAT_MAX;i++){const d=s[i];
   if(d&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&Number.isFinite(d.r)&&Number.isFinite(d.t)&&d.x>0&&d.x<W&&d.y>0&&d.y<H)v.push({x:d.x,y:d.y,r:Math.min(110,Math.max(50,d.r)),t:d.t})}return v};
 const MK=marcas({nome:'METEOR SHOWER',txt:'METEOR!',cor:'#FF9A4A',anim:'Draco Meteor',t0:12,ciclo:18,n:2,av:1.8,R:95,frac:.11,chave:'mt',
@@ -23,7 +23,7 @@ const MK=marcas({nome:'METEOR SHOWER',txt:'METEOR!',cor:'#FF9A4A',anim:'Draco Me
 const livre=L=>(x,y)=>!L.pedras.some(p=>p.estado<2&&hyp(p.x-x,p.y-y)<p.r+50);
 
 export const LUA = {
-  nome:'Moon Crater', W, H, cavavel:true, fundo:'cena/moon.png',
+  nome:'Moon Crater', W, H, cavavel:true, fundo:'hd/moon.webp',
   regra:'BIG MAP · LOW GRAVITY · METEOR SHOWERS OPEN NEW CRATERS · PSYCHIC & FAIRY BOOSTED', evento:'nenhum',
   grav:.55,
   limite:{x0:230, y0:170, x1:2970, y1:1600},

@@ -44,39 +44,26 @@ function estiloDe(g) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------- raster em blocos
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const vis = (i, j, u) => u <= .5 || B4[((j & 3) << 2) | (i & 3)] / 16 >= (u - .5) * 2;   // fade por pontilhado (u 0.5 -> 1)
-function raster(k, x0, y0, x1, y1, inside, col, u = 0) {
-  const ox = Pix.ox, oy = Pix.oy, ex = ox + Pix.W * N, ey = oy + Pix.H * N;
-  x0 = Math.max(x0, ox); y0 = Math.max(y0, oy); x1 = Math.min(x1, ex); y1 = Math.min(y1, ey); if (x1 <= x0 || y1 <= y0) return;
-  const i0 = Math.floor(x0 / N), i1 = Math.ceil(x1 / N), j0 = Math.floor(y0 / N), j1 = Math.ceil(y1 / N); k.fillStyle = col;
-  for (let j = j0; j <= j1; j++) { let s = null;
-    for (let i = i0; i <= i1 + 1; i++) { const on = i <= i1 && inside((i + .5) * N, (j + .5) * N) && vis(i, j, u);
-      if (on) { if (s === null) s = i; } else if (s !== null) { k.fillRect(s * N, j * N, (i - s) * N, N); s = null; } } }
-}
-function disco(k, x, y, r, col, u = 0) {
-  if (r < N * .6) r = N * .6; if (u > .5) return raster(k, x - r, y - r, x + r, y + r, (px, py) => (px - x) * (px - x) + (py - y) * (py - y) <= r * r, col, u);
-  k.fillStyle = col; const cj = y / N, ci = x / N, Rr = r / N;
-  for (let j = Math.floor(cj - Rr); j <= Math.ceil(cj + Rr); j++) { const dy = j + .5 - cj, h = Rr * Rr - dy * dy; if (h < 0) continue; const w = Math.sqrt(h), i0 = Math.ceil(ci - w - .5), i1 = Math.floor(ci + w - .5); if (i1 >= i0) k.fillRect(i0 * N, j * N, (i1 - i0 + 1) * N, N); }
-}
-function elipse(k, x, y, rx, ry, col, u = 0) { raster(k, x - rx, y - ry, x + rx, y + ry, (px, py) => { const a = (px - x) / rx, b = (py - y) / ry; return a * a + b * b <= 1; }, col, u); }
-function bloco(k, px, py, th, col, u = 0) { const i = Math.round(px / N - th / 2), j = Math.round(py / N - th / 2); if (!vis(i, j, u)) return; k.fillStyle = col; k.fillRect(i * N, j * N, th * N, th * N); }
+// v175: tudo em curvas, na resolução da tela; o fim da vida apaga por transparência (u 0.5 -> 1)
+const pinta = (k, u, fn) => { if (u <= .5) return fn(); const a = 1 - (u - .5) * 2; if (a <= .01) return; const g = k.globalAlpha; k.globalAlpha = g * a; fn(); k.globalAlpha = g; };
+function forma(k, pts, col, u = 0) { if (pts.length < 3) return; pinta(k, u, () => { k.fillStyle = col; k.beginPath(); k.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) k.lineTo(pts[i][0], pts[i][1]); k.closePath(); k.fill(); }); }
+function elipse(k, x, y, rx, ry, col, u = 0) { pinta(k, u, () => { k.fillStyle = col; k.beginPath(); k.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), 0, 0, TAU); k.fill(); }); }
+function disco(k, x, y, r, col, u = 0) { elipse(k, x, y, Math.max(r, 2), Math.max(r, 2), col, u); }
 function linha(k, x0, y0, x1, y1, th, col, u = 0, taper = false) {
-  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / (N * .75)));
-  for (let s = 0; s <= n; s++) { const v = s / n; bloco(k, x0 + (x1 - x0) * v, y0 + (y1 - y0) * v, taper ? Math.max(1, Math.round(th * Math.sin(Math.PI * v))) : th, col, u); }
+  const w = th * N * .8, d = Math.hypot(x1 - x0, y1 - y0) || 1;
+  if (taper) { const nx = -(y1 - y0) / d * w * .6, ny = (x1 - x0) / d * w * .6, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; pinta(k, u, () => { k.fillStyle = col; k.beginPath(); k.moveTo(x0, y0); k.quadraticCurveTo(mx + nx * 1.7, my + ny * 1.7, x1, y1); k.quadraticCurveTo(mx - nx * 1.7, my - ny * 1.7, x0, y0); k.fill(); }); return; }
+  pinta(k, u, () => { k.strokeStyle = col; k.lineWidth = w; k.lineCap = 'round'; k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke(); });
 }
-function aneis(k, x, y, rx, ry, th, col, u = 0, ang0 = 0, arco = TAU) {   // contorno de elipse em blocos
-  const n = Math.max(8, Math.ceil(TAU * Math.max(rx, ry) / (N * .7)));
-  for (let s = 0; s < n; s++) { const a = s / n * TAU; if (arco < TAU && ((a - ang0 + TAU * 4) % TAU) > arco) continue; bloco(k, x + Math.cos(a) * rx, y + Math.sin(a) * ry, th, col, u); }
-}
+function aneis(k, x, y, rx, ry, th, col, u = 0, ang0 = 0, arco = TAU) { if (rx < .5 || ry < .5) return; pinta(k, u, () => { k.strokeStyle = col; k.lineWidth = th * N * .8; k.lineCap = 'round'; k.beginPath(); k.ellipse(x, y, rx, ry, 0, ang0, arco < TAU ? ang0 + arco : TAU + ang0); k.stroke(); }); }
 const uf = u => u < .62 ? 0 : .5 + .5 * (u - .62) / .38;           // pontilhado do fim da vida
 
 // ---------------------------------------------------------------------------------------------------------------- bitmap do punho
-const PUNHO = ['..#####..', '.#lllll#.', '#lo#o#os#', '#lo#o#os#', '#loooooo#', '.#oooss#.', '..#####..'];
-function bitmap(k, rows, x, y, esc, P, flip, u = 0) {
-  const w = rows[0].length, cor = { '#': P[3], l: P[0], o: P[1], s: P[2] };
-  for (let j = 0; j < rows.length; j++) for (let i = 0; i < w; i++) { const c = rows[j][flip ? w - 1 - i : i]; if (c === '.') continue;
-    const ci = Math.round(x / N - w * esc / 2) + i * esc, cj = Math.round(y / N - rows.length * esc / 2) + j * esc; if (!vis(ci, cj, u)) continue; k.fillStyle = cor[c]; k.fillRect(ci * N, cj * N, esc * N, esc * N); }
+function punho(k, x, y, esc, P, flip, ud = 0) {   // punho fechado de frente: quatro dedos e o polegar
+  const s = esc * N; pinta(k, ud, () => { k.save(); k.translate(x, y); k.scale(flip ? -s : s, s); k.lineJoin = 'round';
+    const rr = (a, b, w, h, r) => { k.beginPath(); k.roundRect(a, b, w, h, r); };
+    k.fillStyle = P[3]; rr(-4.4, -3.3, 8.8, 6.7, 2.6); k.fill(); k.fillStyle = P[1]; rr(-3.7, -2.7, 7.4, 5.5, 2.1); k.fill(); k.fillStyle = P[2]; rr(-3.7, .9, 7.4, 1.9, .95); k.fill();
+    for (let i = 0; i < 4; i++) { const a = -3.6 + i * 1.82; k.fillStyle = P[3]; rr(a - .25, -2.9, 2.1, 3.5, 1); k.fill(); k.fillStyle = P[1]; rr(a, -2.65, 1.62, 3, .8); k.fill(); k.fillStyle = P[0]; rr(a + .22, -2.45, .95, 1.1, .5); k.fill(); }
+    k.fillStyle = P[3]; rr(-3.3, .2, 5.4, 2.1, 1.05); k.fill(); k.fillStyle = P[1]; rr(-3, .48, 4.8, 1.55, .77); k.fill(); k.fillStyle = P[0]; rr(-2.6, .62, 2.6, .55, .27); k.fill(); k.restore(); });
 }
 
 // ---------------------------------------------------------------------------------------------------------------- itens vivos
@@ -105,24 +92,23 @@ const DES = {
     if (q.cool) { if (u < .28) { ol = P[2]; bo = P[0]; sh = P[1]; hl = P[0]; } else if (u < .62) { ol = P[3]; bo = P[1]; sh = P[2]; hl = P[0]; } else { ol = P[3]; bo = P[2]; sh = P[3]; hl = P[1]; } }
     const x = q.x, y = q.y; disco(k, x, y, r + N, ol, ud); disco(k, x, y, r, sh, ud); disco(k, x - r * .14, y - r * .16, r * .84, bo, ud); disco(k, x - r * .3, y - r * .32, r * .42, hl, ud);
   },
-  blk(k, q, u) { const s = q.s, ud = uf(u); if (q.ol) { k.fillStyle = q.ol; if (vis(Math.round(q.x / N), Math.round(q.y / N), ud)) k.fillRect(Math.round(q.x / N) * N - N, Math.round(q.y / N) * N - N, s + 2 * N, s + 2 * N); }
-    const i = Math.round(q.x / N), j = Math.round(q.y / N); if (!vis(i, j, ud)) return; k.fillStyle = q.c; k.fillRect(i * N, j * N, s, s); },
+  blk(k, q, u) { const s = q.s, ud = uf(u), g = (q.sd ??= rnd() * 9) + q.t * (q.sd > 4.5 ? 9 : -9), P = (r, d) => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = r * (.82 + .3 * Math.abs(Math.sin(q.sd * 3 + i * 2.1))); return [q.x + s / 2 + Math.cos(a) * l - d, q.y + s / 2 + Math.sin(a) * l * .9 - d]; });
+    if (q.ol) forma(k, P(s * .56 + 3, 0), q.ol, ud); forma(k, P(s * .6, 0), q.c, ud); },
   ln(k, q, u) {
     const s = 1 - u * .45, len = q.len * s, ca = Math.cos(q.ang), sa = Math.sin(q.ang), x1 = q.x, y1 = q.y, x0 = x1 - ca * len, y0 = y1 - sa * len, ud = uf(u);
     if (q.ol) { if (q.ob) linha(k, x0, y0, x1, y1, q.th + 2, q.ol, ud, q.taper); else linha(k, x0 + N, y0 + N, x1 + N, y1 + N, q.th, q.ol, ud, q.taper); }
     linha(k, x0, y0, x1, y1, q.th, q.c, ud, q.taper);
   },
-  tw(k, q, u) { const r = Math.max(1, Math.round(q.r * (u < .5 ? .5 + u : 1.5 - u) / N)), x = Math.round(q.x / N), y = Math.round(q.y / N), P = q.P;
-    k.fillStyle = P[3]; k.fillRect((x - r - 1) * N, (y - 1) * N, (2 * r + 3) * N, 3 * N); k.fillRect((x - 1) * N, (y - r - 1) * N, 3 * N, (2 * r + 3) * N);
-    k.fillStyle = P[1]; k.fillRect((x - r) * N, y * N, (2 * r + 1) * N, N); k.fillRect(x * N, (y - r) * N, N, (2 * r + 1) * N); k.fillStyle = P[0]; k.fillRect((x - 1) * N, (y - 1) * N, 3 * N, 3 * N); },
+  tw(k, q, u) { const r = Math.max(3, q.r * (u < .5 ? .5 + u : 1.5 - u)) * 1.15, P = q.P, e = (l, m) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * TAU / 8, d = i % 2 ? l * .24 + m : l + m; return [q.x + Math.cos(a) * d, q.y + Math.sin(a) * d]; });
+    forma(k, e(r, 2.5), P[3], uf(u)); forma(k, e(r, 0), P[1], uf(u)); forma(k, e(r * .6, 0), P[0], uf(u)); },
   ring(k, q, u) {
     const e = 1 - Math.pow(1 - u, 2.2), r = q.r0 + (q.r1 - q.r0) * e, ud = uf(u), th = Math.max(1, Math.round(q.th * (1 - u * .5)));
     aneis(k, q.x, q.y, r, r * q.ry, th + 2, q.P[3], ud, 0, q.arco || TAU); aneis(k, q.x, q.y, r, r * q.ry, th, q.P[1], ud, 0, q.arco || TAU); if (u < .6) aneis(k, q.x, q.y - 0, r, r * q.ry, 1, q.P[0], ud, 0, q.arco || TAU);
   },
   star(k, q, u) {
     const e = u < .25 ? 1 - Math.pow(1 - u / .25, 3) : 1, R = q.R * (.35 + .65 * e) * (u > .6 ? 1 - (u - .6) * .8 : 1), ud = uf(u), P = q.P, pts = q.pts;
-    const prof = (th, s) => { const a = th - q.rot, idx = ((Math.round(a / TAU * pts) % pts) + pts) % pts; return s * q.rr[idx] * (.52 + .48 * Math.pow(Math.abs(Math.cos(a * pts / 2)), 1.1)); };
-    for (const [s, c] of [[R + N * 1.6, P[3]], [R, P[2]], [R * .74, P[1]], [R * .44, P[0]]]) raster(k, q.x - s * 1.3, q.y - s * 1.3 * q.mx, q.x + s * 1.3, q.y + s * 1.3 * q.mx, (px, py) => { const dx = px - q.x, dy = (py - q.y) / q.mx; return dx * dx + dy * dy <= Math.pow(prof(Math.atan2(dy, dx), s), 2); }, c, ud);
+    const pt = (s, m) => { const v = []; for (let i = 0; i < pts * 2; i++) { const a = q.rot + i * Math.PI / pts, d = (i % 2 ? .5 : q.rr[(i / 2) | 0]) * s + m; v.push([q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * q.mx]); } return v; };
+    for (const [s, c, m] of [[R, P[3], N * 1.1], [R, P[2], 0], [R * .74, P[1], 0], [R * .44, P[0], 0]]) forma(k, pt(s, m), c, ud);
   },
   bolt(k, q, u) {
     const seg = 6, ph = Math.floor(q.t / .04) + q.seed, dx = q.x1 - q.x0, dy = q.y1 - q.y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, pts = [], ud = uf(u);
@@ -134,30 +120,23 @@ const DES = {
   arc(k, q, u) {
     const sg = Math.sign(q.sw) || 1, mag = Math.abs(q.sw), head = mag * Math.min(1, u / .3), tail = mag * Math.max(0, (u - .4) / .6); if (head - tail < .05) return;
     const ud = uf(u), P = q.P;
-    for (const [sc, c, ex] of [[1, P[3], N * 1.4], [1, P[1], 0], [.45, P[0], 0]]) { const lim = q.R + q.th + N * 2;
-      raster(k, q.x - lim, q.y - lim, q.x + lim, q.y + lim, (px, py) => { const dx = px - q.x, dy = py - q.y, r = Math.hypot(dx, dy); if (Math.abs(r - q.R) > q.th + ex) return false;
-        let rel = (sg * (Math.atan2(dy, dx) - q.a0)) % TAU; if (rel < 0) rel += TAU; if (rel < tail || rel > head) return false; const v = (rel - tail) / (head - tail);
-        return Math.abs(r - q.R) <= (q.th * Math.pow(Math.sin(Math.PI * v), .75) + ex) * sc + (sc < 1 ? 0 : 0); }, c, ud); }
+    for (const [sc, c, ex] of [[1, P[3], N * .8], [1, P[1], 0], [.45, P[0], 0]]) { const A = [], B = [], n = 26; for (let i = 0; i <= n; i++) { const v = i / n, a = q.a0 + sg * (tail + (head - tail) * v), w = (q.th * Math.pow(Math.sin(Math.PI * v), .75) + ex) * sc; A.push([q.x + Math.cos(a) * (q.R + w), q.y + Math.sin(a) * (q.R + w)]); B.push([q.x + Math.cos(a) * (q.R - w), q.y + Math.sin(a) * (q.R - w)]); } forma(k, A.concat(B.reverse()), c, ud); }
   },
   lam(k, q, u) {
     const dx = q.x1 - q.x0, dy = q.y1 - q.y0, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, head = Math.min(1, u / .28), tail = Math.max(0, (u - .45) / .55); if (head - tail < .04) return; const ud = uf(u), P = q.P;
-    for (const [sc, c, ex] of [[1, P[3], N * 1.4], [1, P[1], 0], [.45, P[0], 0]]) {
-      raster(k, Math.min(q.x0, q.x1) - q.th - 8, Math.min(q.y0, q.y1) - q.th - 8, Math.max(q.x0, q.x1) + q.th + 8, Math.max(q.y0, q.y1) + q.th + 8, (px, py) => { const ax = px - q.x0, ay = py - q.y0, s = (ax * ux + ay * uy) / len; if (s < tail || s > head) return false; const v = (s - tail) / (head - tail);
-        return Math.abs(-ax * uy + ay * ux) <= (q.th * Math.pow(Math.sin(Math.PI * v), .7) + ex) * sc; }, c, ud); }
+    for (const [sc, c, ex] of [[1, P[3], N * .8], [1, P[1], 0], [.45, P[0], 0]]) { const A = [], B = [], n = 18; for (let i = 0; i <= n; i++) { const v = i / n, s = (tail + (head - tail) * v) * len, w = (q.th * Math.pow(Math.max(0, Math.sin(Math.PI * v)), .7) + ex) * sc; A.push([q.x0 + ux * s - uy * w, q.y0 + uy * s + ux * w]); B.push([q.x0 + ux * s + uy * w, q.y0 + uy * s - ux * w]); } forma(k, A.concat(B.reverse()), c, ud); }
   },
   crk(k, q, u) { const ud = u < .6 ? 0 : .5 + .5 * (u - .6) / .4; for (const pts of q.segs) for (let i = 0; i < pts.length - 1; i++) { linha(k, pts[i][0] + N, pts[i][1] + N, pts[i + 1][0] + N, pts[i + 1][1] + N, 1, q.P[1], ud); } for (const pts of q.segs) for (let i = 0; i < pts.length - 1; i++) linha(k, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], i < 2 ? 2 : 1, q.P[3], ud); },
   bub(k, q, u) { const ud = uf(u), r = q.r * (u > .85 ? 1.4 : 1); disco(k, q.x, q.y, r + N, q.P[3], ud); disco(k, q.x, q.y, r, q.P[1], ud); disco(k, q.x - r * .25, q.y - r * .25, r * .45, q.P[0], ud); },
   bm(k, q, u) {   // punho que entra no alvo
-    const a = Math.min(1, u / .22), e = 1 - Math.pow(1 - a, 3), x = q.x0 + (q.x - q.x0) * e, y = q.y0 + (q.y - q.y0) * e, sh = u > .22 && u < .5 ? (Math.sin(u * 90) * N) : 0; bitmap(k, PUNHO, x + sh, y, q.esc, q.P, q.flip, uf(u));
+    const a = Math.min(1, u / .22), e = 1 - Math.pow(1 - a, 3), x = q.x0 + (q.x - q.x0) * e, y = q.y0 + (q.y - q.y0) * e, sh = u > .22 && u < .5 ? (Math.sin(u * 90) * N) : 0; punho(k, x + sh, y, q.esc, q.P, q.flip, uf(u));
   },
   jaw(k, q, u) {
-    const cT = q.cT, p = cl(q.t / cT, 0, 1), gap = q.gap * (1 - p * p) - q.th * .5 * p * p, ud = u > .66 ? .5 + .5 * (u - .66) / .34 : 0, sh = q.t > cT && q.t < cT + .12 ? Math.round(Math.sin(q.t * 120) * N) : 0;
-    const n = q.n, tw = q.w / n, x0 = q.x - q.w / 2 + sh, P = q.P, rows = Math.max(2, Math.round(q.th / N)), gx = Math.round(x0 / N) * N, gw = Math.round(q.w / N) * N;
-    for (const sg of [-1, 1]) {
-      const base = q.y + sg * gap / 2 + sg * q.th, by = Math.round(base / N) * N, gy = sg < 0 ? by - 3 * N : by;
-      k.fillStyle = P[3]; k.fillRect(gx - N, gy - (sg < 0 ? 0 : 0), gw + 2 * N, 3 * N); k.fillStyle = P[2]; k.fillRect(gx, gy + N * (sg < 0 ? 0 : 1), gw, 2 * N);
-      for (const pass of [0, 1]) for (let i = 0; i < n; i++) { const xc = x0 + tw * (i + .5) + (sg > 0 ? tw / 2 : 0); if (sg > 0 && i === n - 1) continue;
-        for (let j = 0; j < rows; j++) { const f = j / rows, w = Math.max(N, Math.round((tw * .9 * (1 - f)) / N) * N) + (pass ? 0 : 2 * N), yy = sg < 0 ? by + j * N : by - (j + 1) * N, xx = Math.round((xc - w / 2) / N) * N; if (!vis(Math.round(xx / N), Math.round(yy / N), ud)) continue; k.fillStyle = pass ? q.tc : P[3]; k.fillRect(xx, yy, w, N); } }
+    const cT = q.cT, p = cl(q.t / cT, 0, 1), gap = q.gap * (1 - p * p) - q.th * .5 * p * p, ud = u > .66 ? .5 + .5 * (u - .66) / .34 : 0, sh = q.t > cT && q.t < cT + .12 ? Math.sin(q.t * 60) * N * .8 : 0;
+    const n = q.n, tw = q.w / n, x0 = q.x - q.w / 2 + sh, P = q.P;
+    for (const sg of [-1, 1]) { const by = q.y + sg * gap / 2 + sg * q.th, h = q.th * 1.05;
+      pinta(k, ud, () => { for (const [c, m] of [[P[3], 3.5], [P[2], 0]]) { k.fillStyle = c; k.beginPath(); k.moveTo(x0 - 4 - m, by - sg * (2 + m)); k.quadraticCurveTo(q.x + sh, by - sg * (2 + m), x0 + q.w + 4 + m, by - sg * (2 + m)); k.quadraticCurveTo(q.x + sh, by + sg * (N * 5 + m * 1.6), x0 - 4 - m, by - sg * (2 + m)); k.fill(); }
+        for (let i = 0; i < n; i++) { if (sg > 0 && i === n - 1) continue; const xc = x0 + tw * (i + .5) + (sg > 0 ? tw / 2 : 0); for (const [c, m] of [[P[3], 3], [q.tc, 0]]) { const w = tw * .43 + m, l = h + m * 1.8; k.fillStyle = c; k.beginPath(); k.moveTo(xc - w, by - sg * -m * .6); k.quadraticCurveTo(xc - w * .55, by - sg * l * .55, xc, by - sg * l); k.quadraticCurveTo(xc + w * .55, by - sg * l * .55, xc + w, by - sg * -m * .6); k.fill(); } k.fillStyle = 'rgba(20,16,40,.16)'; k.beginPath(); k.moveTo(xc, by - sg * h); k.quadraticCurveTo(xc + tw * .24, by - sg * h * .5, xc + tw * .43, by); k.lineTo(xc + tw * .12, by); k.fill(); } });
     }
   },
 };
@@ -419,11 +398,11 @@ function update(dt, L) {
 
 // ---------------------------------------------------------------------------------------------------------------- desenho
 function nuvem(k, q, u) {   // Play Rough: nuvem de briga que balança
-  const ud = uf(u), P = q.P, H = q.H, j = () => Math.round(Math.sin(q.t * 70 + 1) * 4);
+  const ud = uf(u), P = q.P, H = q.H, j = () => Math.sin(q.t * 34 + 1) * 4;
   for (const [dx, dy, r] of [[0, 0, .55], [-.45, .1, .38], [.45, -.05, .4], [-.15, -.4, .34], [.2, .4, .36], [-.4, .42, .3], [.5, .38, .28]]) { const x = q.x + dx * H + j() * (dx > 0 ? 1 : -1), y = q.y + dy * H + (dy > 0 ? 1 : -1) * j() * .5; disco(k, x, y, r * H + N, P[3], ud); disco(k, x, y, r * H, P[2], ud); disco(k, x - r * H * .12, y - r * H * .14, r * H * .84, P[1], ud); disco(k, x - r * H * .3, y - r * H * .3, r * H * .4, P[0], ud); }
 }
 function pontoMarca(k, x, y, R, P, u, fase) {   // zona que vai ser atingida (telegrafo do golpe)
-  const ry = R * .62, pul = Math.sin(L0.t * 16) > 0; elipse(k, x, y, R, ry, FUMO[3], .83); aneis(k, x, y, R, ry, 3, P[3], 0); aneis(k, x, y, R, ry, 1, pul || fase ? P[0] : P[1], 0);
+  const ry = R * .62, pul = .5 + .5 * Math.sin(L0.t * 9); elipse(k, x, y, R, ry, FUMO[3], .83); aneis(k, x, y, R, ry, 3, P[3], 0); aneis(k, x, y, R, ry, 1, P[1], 0); if (fase) pul = 1; k.save(); k.globalAlpha *= pul; aneis(k, x, y, R, ry, 1, P[0], 0); k.restore();
   const r2 = R * (1 - u * .75); aneis(k, x, y, r2, r2 * .62, 2, P[3], 0); aneis(k, x, y, r2, r2 * .62, 1, P[0], 0);
 }
 function dinamico(k, cam) {
@@ -435,16 +414,16 @@ function dinamico(k, cam) {
       const c = f.cava;
       if (c && c.modo === 'voo' && c.g && COBRE.has(c.g.forma)) { const P = pal(c.g.t); if (c.fase === 1 || c.fase === 2) { pontoMarca(k, f.x, f.y, 100, P, c.fase === 2 ? cl(c.t / .35, 0, 1) : .2, c.fase === 2 && Math.floor(c.t * 14) % 2 === 0); } else if (c.fase === 3) pontoMarca(k, f.x, f.y, 100, P, 1, 1); }
       if (c && c.modo === 'sombra' && c.fase === 1 && c.dx !== undefined) { const u = cl(c.t / .6, 0, 1), P = PAL.GHOST; elipse(k, c.dx, c.dy, H * (.25 + .45 * u), H * (.14 + .22 * u), P[3], .5); elipse(k, c.dx, c.dy, H * (.2 + .35 * u), H * (.1 + .17 * u), P[2], .75); aneis(k, c.dx, c.dy, H * .8 * (1 - u * .4), H * .4 * (1 - u * .4), 1, P[0], 0.6);
-        if (Math.floor(c.t * 5) % 2 === 0) { k.fillStyle = '#FFFFFF'; k.fillRect(Math.round((c.dx - H * .12) / N) * N, Math.round((c.dy - H * .1) / N) * N, N * 2, N * 2); k.fillRect(Math.round((c.dx + H * .08) / N) * N, Math.round((c.dy - H * .1) / N) * N, N * 2, N * 2); } }
+        const ab = Math.sin(c.t * 5) > -.8 ? 1 : .15; for (const s of [-1, 1]) elipse(k, c.dx + s * H * .1, c.dy - H * .07, H * .055, H * .06 * ab, '#FFFFFF'); }
     }
     if (cam === 'atras' && f.cava && !f.cava.modo && f.sub) {   // montinho de terra (ou ondas) onde o cavador está
-      const ag = f.cava.agua, P = ag ? PAL.WATER : PAL.GROUND, x = f.x, y = f.y - H * .04, wob = Math.round(Math.sin(L0.t * 30) * N * .5);
+      const ag = f.cava.agua, P = ag ? PAL.WATER : PAL.GROUND, x = f.x, y = f.y - H * .04, wob = Math.sin(L0.t * 22) * 1.6;
       if (!ag) { elipse(k, x, y + wob, H * .42 + N, H * .24 + N, P[3]); elipse(k, x, y + wob, H * .42, H * .24, P[2]); elipse(k, x - 4, y - 4 + wob, H * .34, H * .18, P[1]); elipse(k, x - 10, y - 8 + wob, H * .16, H * .08, P[0]); }
       else { aneis(k, x, y, H * .5, H * .28, 3, P[3], 0); aneis(k, x, y, H * .5, H * .28, 1, P[0], 0); aneis(k, x, y, H * .32, H * .18, 2, P[1], 0); }
     }
     if (f.preso && bandas.has(f) && (cam === 'atras' || cam === 'frente')) {
       const b = bandas.get(f), rx = H * .36, fy = f.y - (f.z || 0), ph = L0.t * 5, nn = Math.ceil(H * .95 / (N * 1.2));
-      for (const [th, col] of [[4, CORDA[3]], [2, CORDA[1]]]) for (let i = 0; i <= nn; i++) { const s = i / nn, a = s * TAU * 2.3 + ph, fr = Math.sin(a) > 0; if ((cam === 'frente') !== fr) continue; bloco(k, f.x + Math.cos(a) * rx * (.92 + .08 * Math.sin(s * 5)), fy - s * H * .95, th, col, 0); }
+      k.save(); k.lineCap = 'round'; for (const [w, col] of [[13, CORDA[3]], [7.5, CORDA[1]], [2.4, CORDA[0]]]) { k.strokeStyle = col; k.lineWidth = w; k.beginPath(); let on = false; for (let i = 0; i <= nn * 3; i++) { const s = i / nn / 3, a = s * TAU * 2.3 + ph, fr = Math.sin(a) > 0; if ((cam === 'frente') !== fr) { on = false; continue; } const X = f.x + Math.cos(a) * rx * (.92 + .08 * Math.sin(s * 5)), Y = fy - s * H * .95 - (w < 3 ? 1.8 : 0); on ? k.lineTo(X, Y) : k.moveTo(X, Y); on = true; } k.stroke(); } k.restore();
       void b;
     } else if (!f.preso && bandas.has(f)) bandas.delete(f);
   }

@@ -1,5 +1,6 @@
 // Sprites animados (PMD) do Fire Ash: meta.txt = "Nome fw fh dirs dur1,dur2,... ax ay ..."
 // linhas de direção: 0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima, 5 cima-esq, 6 esq, 7 baixo-esq. Duração em quadros de 60 Hz.
+import {peca,adianta} from './liso.js';
 const cache = new Map();   // folhas dos Pokémon, da mais antiga para a mais recente
 const PRONTAS = new Set(['Idle', 'Walk', 'Hurt', 'Attack']);   // v172: decodificadas antes da luta (no Safari o primeiro golpe engasgava); as outras só quando usadas, por causa da memória
 function lerMeta(txt){const m={};for(const l of txt.split('\n')){const a=l.trim().split(/\s+/);if(a.length>6)
@@ -29,15 +30,16 @@ export function direcao(dx,dy){if(!dx&&!dy)return 0;const a=Math.atan2(dy,dx);//
 export function quadro(sp,nome,t,loop=true){const a=sp.meta[nome];let k=Math.floor(t*60);k=loop?k%a.total:Math.min(k,a.total-1);
   let f=0;for(;f<a.dur.length;f++){if(k<a.dur[f])break;k-=a.dur[f]}return Math.min(f,a.dur.length-1)}
 export function duracao(sp,nome){return sp.meta[nome].total/60}
+// a última pose pronta deste Pokémon (mesmo lugar, há menos de 0,15 s): fica no lugar da que a oficina ainda está alisando, para nada piscar
+export function ultima(sp,ch,x,y,novo){const L=sp[ch]||(sp[ch]=[]),g=performance.now();let u=L.find(q=>Math.abs(q.x-x)+Math.abs(q.y-y)<90);if(novo){if(!u){if(L.length>5)L.shift();L.push(u={})}Object.assign(u,novo);u.x=x;u.y=y;u.g=g;return u}return u&&g-u.g<150?u:null}
 export function desenhar(c,sp,nome,dir,t,x,y,S,loop=true,alfa=1,tinta=null){
-  const a=sp.meta[nome],f=quadro(sp,nome,t,loop),row=Math.min(dir,a.dirs-1);
-  c.save();c.globalAlpha=alfa;c.imageSmoothingEnabled=false;
-  const k=desenhar.cam,z=k?k.z:1;   // arredonda na grade da TELA: com a câmera aproximada o pixel do sprite continua inteiro
-  const dx=k?(Math.round(z*(x-a.ax*S)+k.tx)-k.tx)/z:Math.round(x-a.ax*S),dy=k?(Math.round(z*(y-a.ay*S)+k.ty)-k.ty)/z:Math.round(y-a.ay*S);
-  if(!tinta){c.drawImage(sp.im[nome],f*a.fw,row*a.fh,a.fw,a.fh,dx,dy,a.fw*S,a.fh*S)}
-  else{const o=desenhar.off||(desenhar.off=document.createElement('canvas'));o.width=a.fw;o.height=a.fh;const oc=o.getContext('2d');
-    oc.drawImage(sp.im[nome],f*a.fw,row*a.fh,a.fw,a.fh,0,0,a.fw,a.fh);oc.globalCompositeOperation='source-atop';oc.fillStyle=tinta;oc.fillRect(0,0,a.fw,a.fh);
-    c.drawImage(sp.im[nome],f*a.fw,row*a.fh,a.fw,a.fh,dx,dy,a.fw*S,a.fh*S);c.drawImage(o,dx,dy,a.fw*S,a.fh*S)}
+  let a=sp.meta[nome];const f=quadro(sp,nome,t,loop),row=Math.min(dir,a.dirs-1);
+  c.save();c.globalAlpha=alfa;c.imageSmoothingEnabled=true;const im=sp.im[nome],K=S>6?8:4;let q=peca(im,f*a.fw,row*a.fh,a.fw,a.fh,K),qx=0,qy=0,qw=a.fw*K,qh=a.fh*K;
+  const n0=a.dur.length,y0=row*a.fh,w0=a.fw,h0=a.fh;if(q)ultima(sp,'_u'+K,x,y,{q,a});else{const u=ultima(sp,'_u'+K,x,y);if(u){q=u.q;a=u.a;qw=a.fw*K;qh=a.fh*K}else{q=im;qx=f*a.fw;qy=row*a.fh;qw=a.fw;qh=a.fh}}const vez=nome+row+'@'+K;if(sp._vez!==vez){sp._vez=vez;adianta(im,y0,w0,h0,n0,K)}   // v175: quadro alisado (liso.js); por isso anda em fração de pixel, sem tranco
+  const dx=x-a.ax*S,dy=y-a.ay*S;
+  if(!tinta)c.drawImage(q,qx,qy,qw,qh,dx,dy,a.fw*S,a.fh*S);
+  else{const o=desenhar.off||(desenhar.off=document.createElement('canvas'));o.width=qw;o.height=qh;const oc=o.getContext('2d');
+    oc.drawImage(q,qx,qy,qw,qh,0,0,qw,qh);oc.globalCompositeOperation='source-atop';oc.fillStyle=tinta;oc.fillRect(0,0,o.width,o.height);c.drawImage(o,dx,dy,a.fw*S,a.fh*S)}
   c.restore();
 }
 // 13/12 v109: altura real do corpo acima dos pés (em pixels do sprite). O quadro do PMD tem muito espaço vazio em cima,

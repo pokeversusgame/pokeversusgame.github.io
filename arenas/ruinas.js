@@ -1,6 +1,6 @@
 // Haunted Ruins (mapa grande, v106) — pedido dele 13/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = pátio de pedra pintado (cena/ruins.png, 1067x600). Colunas, gárgulas, lápides, muros, braseiros e árvores secas
-// são figuras soltas (cena/ruins/*.png): quebram e deixam o entulho no lugar.
+// Fundo = pátio de pedra pintado (hd/ruins.webp, 1067x600). Colunas, gárgulas, lápides, muros, braseiros e árvores secas
+// são figuras soltas (hd/ruins/*.webp): quebram e deixam o entulho no lugar.
 // REGRA MANTIDA: NÉVOA (duas manchas, esquerda e direita): Fantasma e Sombrio somem da vista do rival dentro dela
 //  (menos se o rival está colado ou na mesma névoa) e andam 15% mais rápido. Os outros tipos não sofrem nada.
 // REAÇÃO: FOGO acende um braseiro por 25 s; a luz dele revela quem estiver escondido por perto (alcance 320).
@@ -11,7 +11,7 @@ const SOMBRA = ['GHOST','DARK'];
 const tem = (f,l)=>l.some(t=>f.tipos.includes(t));
 const VISAO = 220, VEL = 1.15, LUZ = 320, ACESO = 25;
 const NEVOA = [{x:560,y:900,rx:480,ry:400},{x:2640,y:900,rx:480,ry:400}];
-const W=3200,H=1800,S='cena/ruins/';
+const W=3200,H=1800,S='hd/ruins/';
 
 const col=(x,y)=>({x,y,r:40,s:'coluna',q:'coluna_q',hpMax:240,alto:true});
 const gar=(x,y)=>({x,y,r:48,s:'gargula',q:'gargula_q',hpMax:300,alto:true});
@@ -33,17 +33,17 @@ const MK=marcas({nome:'FALLING RUBBLE',txt:'CRUSHED!',cor:'#B8A8F0',anim:'Rock S
 const livre=(L)=>(x,y)=>!L.pedras.some(p=>p.estado<2&&hyp(p.x-x,p.y-y)<p.r+50);
 
 export const RUINAS = {
-  nome:'Haunted Ruins', W, H, fundo:'cena/ruins.png',
+  nome:'Haunted Ruins', W, H, fundo:'hd/ruins.webp',
   regra:'BIG MAP · FOG HIDES GHOST & DARK · FIRE LIGHTS BRAZIERS · FALLING RUBBLE', evento:'nenhum',
   limite:{x0:220, y0:210, x1:2980, y1:1590},
   alto:[], penhasco:[], rampas:[],
   sprites:{
-    coluna:{src:S+'coluna.png',w:190,ay:.9,alto:true}, coluna_q:{src:S+'coluna_q.png',w:350,ay:.8},
-    gargula:{src:S+'gargula.png',w:230,ay:.9,alto:true}, gargula_q:{src:S+'gargula_q.png',w:270,ay:.85},
-    lapide:{src:S+'lapide.png',w:190,ay:.9,alto:true}, lapide_q:{src:S+'lapide_q.png',w:241,ay:.85},
-    muro:{src:S+'muro.png',w:400,ay:.75,alto:true}, muro_q:{src:S+'muro_q.png',w:460,ay:.7},
-    braseiro:{src:S+'braseiro.png',w:150,ay:.85}, braseiro_q:{src:S+'braseiro_q.png',w:270,ay:.75},
-    arvore_seca:{src:S+'arvore_seca.png',w:330,ay:.92,alto:true}, arvore_seca_q:{src:S+'arvore_seca_q.png',w:335,ay:.85},
+    coluna:{src:S+'coluna.webp',w:190,ay:.9,alto:true}, coluna_q:{src:S+'coluna_q.webp',w:350,ay:.8},
+    gargula:{src:S+'gargula.webp',w:230,ay:.9,alto:true}, gargula_q:{src:S+'gargula_q.webp',w:270,ay:.85},
+    lapide:{src:S+'lapide.webp',w:190,ay:.9,alto:true}, lapide_q:{src:S+'lapide_q.webp',w:241,ay:.85},
+    muro:{src:S+'muro.webp',w:400,ay:.75,alto:true}, muro_q:{src:S+'muro_q.webp',w:460,ay:.7},
+    braseiro:{src:S+'braseiro.webp',w:150,ay:.85}, braseiro_q:{src:S+'braseiro_q.webp',w:270,ay:.75},
+    arvore_seca:{src:S+'arvore_seca.webp',w:330,ay:.92,alto:true}, arvore_seca_q:{src:S+'arvore_seca_q.webp',w:335,ay:.85},
   },
   pedras:PED,
   zonas:NEVOA.map(e=>({tipo:'nevoa', elip:e})),

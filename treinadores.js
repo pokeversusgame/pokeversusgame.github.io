@@ -36,7 +36,7 @@ export const COR_HEX = {red: '#E0483C', yellow: '#E8C23A', green: '#3FB950', tea
 export const COM_COR = new Set(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6']);
 export const corValida = c => c == null || CORES.includes(c);
 const comCor = (id, cor) => cor && COM_COR.has(id) && CORES.includes(cor);
-export const src = (id, cor) => 'treinadores/' + (comCor(id, cor) ? 'cor/' + id + '_' + cor : id) + '.png';
+export const src = (id, cor) => 'hd/ret/' + (comCor(id, cor) ? id + '_' + cor : id) + '.webp';
 export const srcCostas = (id, cor) => 'treinadores/costas/' + id + (comCor(id, cor) ? '_' + cor : '') + '.png';
 // títulos: os primeiros são livres; os de liga abrem com o número de líderes vencidos
 export const TITULOS = [{id: 'trainer', txt: 'TRAINER'}, {id: 'rookie', txt: 'ROOKIE'}, {id: 'ace', txt: 'ACE TRAINER'}, {id: 'ranger', txt: 'POKÉMON RANGER'},

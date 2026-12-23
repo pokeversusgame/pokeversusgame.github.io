@@ -10,9 +10,9 @@ let anel = [], reserva = [], acum = 0, tempo = 0, tKo = null, viva = null;
 export function limparReplay() { reserva.push(...anel.map(q => q.cv)); anel = []; acum = 0; tempo = 0; tKo = null; if (reserva.length > MAX) reserva.length = MAX; }
 export function gravar(dt, cv, cam, foco, ko) {
   tempo += dt; if (ko && tKo == null) tKo = tempo; acum += dt; if (acum < HZ) return; acum = Math.min(acum - HZ, HZ);
-  const w = cv.width >> 1, h = Math.min(cv.height, 1600) >> 1, x = Math.round(cl(foco.x * cam.z + cam.tx - w / 2, 0, cv.width - w)), y = Math.round(cl(foco.y * cam.z + cam.ty - h * .55, 0, cv.height - h));
+  const VW = cv._w || cv.width, VH = cv._h || cv.height, R = cv.width / VW, w = VW >> 1, h = Math.min(VH, 1600) >> 1, x = Math.round(cl(foco.x * cam.z + cam.tx - w / 2, 0, VW - w)), y = Math.round(cl(foco.y * cam.z + cam.ty - h * .55, 0, VH - h));
   let q = anel.length >= MAX ? anel.shift().cv : reserva.pop(); if (!q) q = document.createElement('canvas');
-  if (q.width !== w || q.height !== h) { q.width = w; q.height = h; } const c = q.getContext('2d'); c.clearRect(0, 0, w, h); c.drawImage(cv, x, y, w, h, 0, 0, w, h);
+  if (q.width !== w || q.height !== h) { q.width = w; q.height = h; } const c = q.getContext('2d'); c.clearRect(0, 0, w, h); c.drawImage(cv, x * R, y * R, w * R, h * R, 0, 0, w, h);
   anel.push({cv: q, t: tempo, z: cam.z, tx: cam.tx - x, ty: cam.ty - y});
 }
 export const temReplay = () => tKo != null && anel.filter(q => q.t < tKo).length > 10;
@@ -21,7 +21,7 @@ export const temReplay = () => tKo != null && anel.filter(q => q.t < tKo).length
 function abrir(w, h, passo, fim) {
   if (viva) viva.fechar();
   const el = document.createElement('div'); el.id = 'cena'; el.innerHTML = '<canvas></canvas>'; document.getElementById('palco').appendChild(el);
-  const cv = el.firstChild; cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+  const cv = el.firstChild; cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   let t0 = performance.now(), t = 0, fechado = false; const eu = {el, c, w, h, trava: false, fechar(pulou) { if (fechado) return; fechado = true; removeEventListener('keydown', tec, true); el.remove(); if (viva === eu) viva = null; fim(pulou); }};
   const pula = e => { e.preventDefault(); e.stopPropagation(); if (!eu.trava) eu.pular ? eu.pular() : eu.fechar(true); }, tec = e => { if (['Tab', 'Meta', 'Alt', 'Control', 'Shift'].includes(e.key)) return; pula(e); };
   setTimeout(() => { if (!fechado) { el.addEventListener('click', e => { if (!eu.trava || e.target === cv) pula(e); }); addEventListener('keydown', tec, true); } }, 350);
@@ -42,24 +42,30 @@ export function tocarReplay(fundo, mw, mh, fim) {
 }
 
 // ---------- captura ----------
-const BOLA = ['....kkkkk....', '..kkrrrrrkk..', '.krrwwrrrrrk.', '.krwwrrrrrrk.', 'krrwrrrrrrrDk', 'krrrrkkkrrrDk', 'kkkkkwwwkkkkk', 'kwwwkwwwkwwgk', 'kwwwwkkkwwwgk', '.kwwwwwwwwgk.', '.kwwwwwwwggk.', '..kkwwgggkk..', '....kkkkk....'], CB = {k: '#1A1622', r: '#E8323E', D: '#A81E30', w: '#FFFFFF', g: '#C4CCDC'};
-function bola(c, x, y, p, rot = 0, abre = 0, escuro = 0) { c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(rot); for (let j = 0; j < 13; j++) for (let i = 0; i < 13; i++) { const k = BOLA[j][i]; if (k === '.') continue; c.fillStyle = CB[k]; c.fillRect((i - 6.5) * p, (j - 6.5) * p - (j < 7 ? abre * p * 5 : 0), p + .5, p + .5); if (escuro) { c.globalAlpha = escuro; c.fillStyle = '#1A1622'; c.fillRect((i - 6.5) * p, (j - 6.5) * p, p + .5, p + .5); c.globalAlpha = 1; } } c.restore(); }
-const anelP = (c, x, y, R, cor, al, ry = 1) => { if (al <= 0) return; c.save(); c.globalAlpha = al; c.fillStyle = cor; const n = Math.max(12, Math.round(R * .5)); for (let i = 0; i < n; i++) { const a = i / n * TAU; c.fillRect(q3(x + Math.cos(a) * R), q3(y + Math.sin(a) * R * ry), 6, 6); } c.restore(); };
-const estrela = (c, x, y, p, cor, al) => { c.save(); c.globalAlpha = al; c.fillStyle = cor; for (const [i, j, w, h] of [[-.5, -2.5, 1, 5], [-2.5, -.5, 5, 1], [-1.5, -1.5, 3, 3]]) c.fillRect(x + i * p, y + j * p, w * p, h * p); c.restore(); };
+function bola(c, x, y, p, rot = 0, abre = 0, escuro = 0) {   // Pokébola lisa, 13p de largura
+  const R = 6.3 * p, ab = abre * p * 5; c.save(); c.translate(x, y); c.rotate(rot); c.lineWidth = p * 1.05; c.strokeStyle = '#1A1622';
+  if (ab) { c.fillStyle = '#3A2A40'; c.beginPath(); c.ellipse(0, -ab * .35, R * .9, ab * .5 + p, 0, 0, TAU); c.fill(); }
+  const meia = (dy, a0, a1, cores, lx) => { const g = c.createRadialGradient(lx, dy - R * .4, R * .1, 0, dy, R * 1.15); cores.forEach((k, i) => g.addColorStop(i / (cores.length - 1), k)); c.fillStyle = g; c.beginPath(); c.arc(0, dy, R - p * .5, a0, a1); c.closePath(); c.fill(); c.stroke(); };
+  meia(0, 0, Math.PI, ['#FFFFFF', '#F2F5FA', '#AEB8CC'], -R * .3); meia(-ab, Math.PI, TAU, ['#FF8088', '#E8323E', '#A21C2C'], -R * .35);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(-R * .42, -R * .5 - ab, R * .2, R * .13, -.7, 0, TAU); c.fill();
+  c.fillStyle = '#1A1622'; c.fillRect(-R + p * .5, -p * .7 - ab * .5, (R - p * .5) * 2, p * 1.4); c.beginPath(); c.arc(0, -ab * .5, p * 2.3, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, -ab * .5, p * 1.45, 0, TAU); c.fill(); c.strokeStyle = '#C4CCDC'; c.lineWidth = p * .3; c.beginPath(); c.arc(0, -ab * .5, p * .85, 0, TAU); c.stroke();
+  if (escuro) { c.globalAlpha = escuro; c.fillStyle = '#1A1622'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); } c.restore(); }
+const anelP = (c, x, y, R, cor, al, ry = 1) => { if (al <= 0) return; c.save(); c.globalAlpha = al; c.strokeStyle = cor; c.lineWidth = 6; c.beginPath(); c.ellipse(x, y, R, R * ry, 0, 0, TAU); c.stroke(); c.restore(); };
+const estrela = (c, x, y, p, cor, al) => { c.save(); c.globalAlpha = al; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = p * (i % 2 ? 1.35 : 3); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.strokeStyle = '#8A5A10'; c.lineWidth = p * .7; c.stroke(); c.fillStyle = cor; c.fill(); c.restore(); };
 
 // o: {sp, dex, dir, fundo, mw, mh, x, y, som, lv, golpes, retrato, W, H}
 export function capturar(o, fim) {
   const W = o.W, H = o.H, cx = W / 2, chao = H * (o.retrato ? .46 : .6), S = Math.max(6, Math.min(11, Math.round(210 / altCorpo(o.sp, 'Idle')))), alt = Math.max(110, altCorpo(o.sp, 'Idle') * S), feito = new Set(), uma = (k, f) => { if (!feito.has(k)) { feito.add(k); f(); } }, soa = (n, v, r) => o.som('anim/se/PRSFX- ' + n + '.wav', v, r), pt = [];
   const Z = 2.4, bx = cl(cx - o.x * Z, W - o.mw * Z, 0), by = cl(chao - o.y * Z, H - o.mh * Z, 0), T = {joga: .25, bate: .85, abre: 1.05, some: 1.75, cai: 2.0, chao: 2.3, fim: 4.75}, BAL = [2.75, 3.4, 4.05];
-  const e = abrir(W, H, (eu, t, dt) => { const {c} = eu; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#10131F'; c.fillRect(0, 0, W, H);
+  const e = abrir(W, H, (eu, t, dt) => { const {c} = eu; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#10131F'; c.fillRect(0, 0, W, H);
     if (o.fundo && o.fundo.complete && o.fundo.naturalWidth) c.drawImage(o.fundo, bx, by, o.mw * Z, o.mh * Z); c.fillStyle = 'rgba(8,12,30,.34)'; c.fillRect(0, 0, W, H);
     const p = 7, bAr = {x: cx - 10, y: chao - alt * 1.05 - 90}, corpo = (al, tinta) => desenhar(c, o.sp, anim(o.sp, 'Idle'), o.dir, t < T.bate ? t : T.bate, cx, chao, S, true, al, tinta);
     const sombra = (x, r) => { c.save(); c.globalAlpha = .32; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, chao + 6, r, r * .3, 0, 0, TAU); c.fill(); c.restore(); };
     if (t < T.bate) { sombra(cx, alt * .42); corpo(1); }
-    if (t >= T.joga && t < T.bate) { uma('j', () => soa('Agility', .4, 1.1)); const u = (t - T.joga) / (T.bate - T.joga), pos = v => [-60 + (cx + 60) * v, H * .86 + (chao - alt * .55 - H * .86) * v - Math.sin(Math.PI * v) * H * .34]; for (let k = 6; k > 0; k--) { const v = u - k * .04; if (v < 0) continue; const [x, y] = pos(v); c.globalAlpha = .5 - k * .07; c.fillStyle = '#FFFFFF'; const s = 24 - k * 3; c.fillRect(q3(x - s / 2), q3(y - s / 2), s, s); } c.globalAlpha = 1; const [x, y] = pos(u); bola(c, x, y, p, u * 15); }
+    if (t >= T.joga && t < T.bate) { uma('j', () => soa('Agility', .4, 1.1)); const u = (t - T.joga) / (T.bate - T.joga), pos = v => [-60 + (cx + 60) * v, H * .86 + (chao - alt * .55 - H * .86) * v - Math.sin(Math.PI * v) * H * .34]; for (let k = 6; k > 0; k--) { const v = u - k * .04; if (v < 0) continue; const [x, y] = pos(v); c.globalAlpha = .5 - k * .07; c.fillStyle = '#FFFFFF'; const s = 24 - k * 3; c.beginPath(); c.arc(x, y, s / 2, 0, TAU); c.fill(); } c.globalAlpha = 1; const [x, y] = pos(u); bola(c, x, y, p, u * 15); }
     if (t >= T.bate && t < T.some + .1) { uma('b', () => soa('Light Screen', .4, 1.2)); const u = cl((t - T.bate) / (T.abre - T.bate)), x = cx + (bAr.x - cx) * u, y = chao - alt * .55 + (bAr.y - chao + alt * .55) * (1 - (1 - u) ** 2), v = cl((t - T.abre) / (T.some - T.abre - .1));
       if (t < T.some) { sombra(cx, alt * .42 * (1 - v)); if (v < 1) { const topo = chao - alt * 1.5, corte = topo + alt * 1.5 * v; c.save(); c.beginPath(); c.rect(0, 0, W, chao + 60 - (corte - topo)); c.clip(); corpo(1, `rgba(255,60,80,${cl(u * .5 + v * 2, 0, .95)})`); c.restore(); if (v > 0) { const yb = chao + 60 - (corte - topo); for (let i = 0; i < 3; i++) pt.push({x: cx + (Math.random() - .5) * alt * .8, y: yb, t: 0, d: .3 + Math.random() * .2, x0: 0}); } } }
-      for (const q of pt) { q.t += dt; const k = cl(q.t / q.d), s = k < .5 ? 12 : 6; if (k >= 1) continue; c.fillStyle = k < .4 ? '#FFFFFF' : '#FF5C6E'; c.fillRect(q3(q.x + (bAr.x - q.x) * k * k), q3(q.y + (bAr.y - q.y) * k), s, s); }
+      for (const q of pt) { q.t += dt; const k = cl(q.t / q.d), s = 6.5 - 4 * k; if (k >= 1) continue; c.fillStyle = k < .4 ? '#FFFFFF' : '#FF5C6E'; c.beginPath(); c.arc(q.x + (bAr.x - q.x) * k * k, q.y + (bAr.y - q.y) * k, s, 0, TAU); c.fill(); }
       anelP(c, bAr.x, bAr.y, 40 + 90 * v, '#FF8A98', u < 1 ? 0 : .8 * (1 - v)); bola(c, x, y, p, 0, u < 1 ? 0 : v < .92 ? 1 : 0); }
     if (t >= T.some + .1) { let y = bAr.y, rot = 0, yf = chao - 6.5 * p + 6; if (t < T.chao) { const u = cl((t - T.cai) / (T.chao - T.cai)); y = bAr.y + (yf - bAr.y) * u * u; } else { const k = t - T.chao; y = yf - (k < .3 ? Math.sin(k / .3 * Math.PI) * 46 : k < .45 ? Math.sin((k - .3) / .15 * Math.PI) * 14 : 0); uma('q', () => soa('Pound', .35, 1.5)); }
       BAL.forEach((b, i) => { if (t >= b && t < b + .42) { uma('s' + i, () => soa('Tackle', .22, 1.9)); rot = Math.sin((t - b) / .42 * TAU) * .42 * (i % 2 ? -1 : 1); } });
@@ -68,7 +74,7 @@ export function capturar(o, fim) {
     if (t > T.fim + .75) uma('c', cartao);
   }, fim);
   const cartao = () => { const d = o.dex, E = ESPECIES[d], NM = ['HP', 'ATK', 'DEF', 'SP.A', 'SP.D', 'SPD']; e.trava = true; e.pular = null;
-    e.el.insertAdjacentHTML('beforeend', `<div class="cnCart glass"><div class="cnTopo" style="--c:${COR_TIPO[E.tipos[0]]};--d:${COR_TIPO[E.tipos[1] || E.tipos[0]]}"><img src="home_m/${E.home || d}.webp" alt=""></div><div class="cnTx"><h2>${E.nome}</h2><div class="cnTp">${E.tipos.map(t => `<span style="background:${COR_TIPO[t]}">${t}</span>`).join('')}</div>
+    e.el.insertAdjacentHTML('beforeend', `<div class="cnCart glass"><div class="cnTopo" style="--c:${COR_TIPO[E.tipos[0]]};--d:${COR_TIPO[E.tipos[1] || E.tipos[0]]}"><img src="hd/home/${E.home || d}.webp" alt=""></div><div class="cnTx"><h2>${E.nome}</h2><div class="cnTp">${E.tipos.map(t => `<span style="background:${COR_TIPO[t]}">${t}</span>`).join('')}</div>
       <div class="cnSt">${E.st.map((v, i) => `<div><small>${NM[i]}</small><b>${v}</b><i><u style="width:${cl(v / 160) * 100}%"></u></i></div>`).join('')}</div><div class="cnGo">${o.golpes.map(g => `<span style="--c:${COR_TIPO[g.t]}">${g.nome}</span>`).join('')}</div><div class="btn volt" id="cnOk">Continue</div></div></div>`);
     e.el.querySelector('#cnOk').onclick = ev => { ev.stopPropagation(); e.fechar(); }; e.pular = () => e.fechar(); e.travaTec = true; };
   e.pular = () => { if (!feito.has('c')) { feito.add('c'); cartao(); } else e.fechar(); };

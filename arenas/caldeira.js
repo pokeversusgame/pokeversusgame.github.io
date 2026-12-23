@@ -1,14 +1,14 @@
-// Caldera (mapa grande, v106). Mundo 3200x1800, câmera segue a luta. Fundo = chão pintado (cena/caldera.png, 1067x600);
-// espinhos de obsidiana, basaltos, árvores queimadas, cristais, magma e fumarolas são figuras soltas (cena/caldera/*.png): quebradas, deixam o entulho.
+// Caldera (mapa grande, v106). Mundo 3200x1800, câmera segue a luta. Fundo = chão pintado (hd/caldera.webp, 1067x600);
+// espinhos de obsidiana, basaltos, árvores queimadas, cristais, magma e fumarolas são figuras soltas (hd/caldera/*.webp): quebradas, deixam o entulho.
 // LAVA lida da cor da pintura (máscara); as duas pontes de pedra ficam fora dela. Lava queima (3% da vida a cada 0,5 s e 3% de chance de queimar);
 // Fogo é imune e mais rápido nela (regra do motor). EVENTO: erupção (bombas de lava, poças que viram crosta).
 // REAÇÕES: ÁGUA ou GELO resfria uma mancha de lava (~220 px) por 10 s, que vira crosta andável; FOGO numa fumarola ou no magma a faz estourar e ferir em volta
 // (também estoura se for quebrada por qualquer golpe).
 import {mascara,naMasc} from '../mapa.js';
-import {camada,pixelado,ferir,aviso,img,hyp,noChao,mancha} from './vivo.js';
+import {camada,pintaCam,pixelado,ferir,aviso,img,hyp,noChao,mancha} from './vivo.js';
 
 const LAVA=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA8P//AgAAAAAAAAAAAAAAAAAA/gAAAAAAAOAf/wMAAAAAAAAAAAAAAAAAkP8HAAAAAADgf/4HAAAAAAAAAAAAAAAAAMD/HwAAAAAAwP//BwAAAAAAAAAAAAAAAAD8/38AAAAAAID//wcAAAAAAAAAAAAAAAAA////AAAAAACA//sOAAAAAAAAAAAAAAAAAP3//wAAAAAAAP3/GQAAAAAAAAAAAAAAAAD///8AAAAAAAD//x8AAAAAAAAAAAAAAAAA////AQAAAAAAzv8fAAAAAAAAAAAAAAAAgP///wEAAAAAAP7/PwAAAAAAAAAAAAAAAID///8DAAAAAAD+/x8AAAAAAAAAAAAAAACA////AQAAAAAAzP8fAAAAAAAAAAAAAAAA4P///wMAAAAAAPz/HwAAAAAAAAAAAAAAAOD///8BAAAAAAD8/w8AAAAAAAAAAAAAAADg////AQAAAAAA/P8PAAAAAAAAAAAAAAAAwP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAID///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA//9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P8PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/zEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/PwAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP3/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAID/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/38AAAAAAAAAAAAAAAAAAAAAAAAAAAAAQP9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD3PwAAAAAAAAAAAAAAAAAAAAAAAAAAAACA+T8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAoPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPD/HwAAAAAAAAAAAAAAAAAAAAAAAAAAAABw/A8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAuP8HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAADO/wMAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7v8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP7/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAIA//wEAAAAAAAAAAAAAAAAAAAAAAAAAAACA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/38AAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAID//wAAAAAAAAAAAAAAAAAAAAAAAAAAAACA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAID//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP7/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAADE9wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAODvPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/f8AAAAAAAAAAAAAAAAAmP8fAAAAAAAA/v//AAAAAAAAAAAAAAAAAID/PwAAAAAAAP///wAAAAAAAAAAAAAAAAD4//8AAAAAAAD+//8BAAAAAAAAAAAAAAAA8P98AAAAAAAA////AwAAAAAAAAAAAAAAAPj/PwAAAAAAgP///wcAAAAAAAAAAAAAAADw//8AAAAAAID///8PAAAAAAAAAAAAAAAA8P//AQAAAACA////BwAAAAAAAAAAAAAAAOD//wcAAAAAwP///wcAAAAAAAAAAAAAAADg//8HAAAAAMD///8HAAAAAAAAAAAAAAAAwP//BwAAAADg////AwAAAAAAAAAAAAAAAED//wsAAAAA4P///wMAAAAAAAAAAAAAAACA//8PAAAAAMD///8BAAAAAAAAAAAAAAAAAP//HwAAAACA////AQAAAAAAAAAAAAAAAAD//y8AAAAAAP///wAAAAAAAAAAAAAAAAAA/v9/AAAAAAD+//8AAAAAAAAAAAAAAAAAAP7//wAAAAAA/v8/AAAAAAAAAAAAAAAAAAD6//8BAAAAAPj/PwAAAAAAAAAAAAAAAAAA+P//AQAAAAD4/x8AAAAAAAAAAAAAAAAAAPD//wMAAAAA4P8HAAAAAAAAAAAAAAAAAADw//8HAAAAAAD/AAAAAAAAAAAAAAAAAAAA8P//DwAAAAAAAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAAAAAAAAAAAAAAAAAAAABA//8fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
-const W=3200,H=1800,FUNDO=img('cena/caldera.png');
+const W=3200,H=1800,FUNDO=img('hd/caldera.webp');
 const regraLava=(r,g,b)=>r>180&&g>40&&g<215&&b<75&&r-b>130;
 const corpoLava=(x,y)=>naMasc(LAVA,x,y)?0:-1;
 // referência à luta corrente (o motor chama lava.frio(x,y) sem passar a luta); o estado em si fica em L.arena
@@ -16,7 +16,7 @@ let LC=null;
 const RFRIO=110,DUR_FRIO=10,MAX_FRIO=8;
 const frio=(x,y)=>{const A=LC&&LC.arena;if(!A||!A.crosta)return false;const t=LC.t;return A.crosta.some(c=>c.ate>t&&hyp(c.x-x,c.y-y)<c.r)};
 
-const S='cena/caldera/';
+const S='hd/caldera/';
 const esp=(x,y)=>({x,y,r:44,s:'espinho',q:'espinho_q',hpMax:360,alto:true});
 const bas=(x,y)=>({x,y,r:68,s:'basalto',q:'basalto_q',hpMax:320});
 const arv=(x,y)=>({x,y,r:38,s:'arvore',q:'arvore_q',hpMax:240,alto:true});
@@ -36,15 +36,15 @@ function estoura(L,p){const R=165;L.emit({tipo:'lavaCai',x:p.x,y:p.y,R});L.emit(
   for(const q of L.pedras)if(q!==p&&q.estado<2&&q.parte==null&&hyp(q.x-p.x,q.y-p.y)<R+q.r)L.danoPedra(q,90)}
 
 export const CALDEIRA = {
-  nome:'The Caldera', W, H, cavavel:true, fundo:'cena/caldera.png',
+  nome:'The Caldera', W, H, cavavel:true, fundo:'hd/caldera.webp',
   regra:'BIG MAP · LAVA BURNS · WATER OR ICE CRUSTS LAVA · FIRE BLOWS VENTS · ERUPTIONS', evento:'erupcao',
   limite:{x0:230, y0:150, x1:2990, y1:1600},
   alto:[], penhasco:[], rampas:[],
   lava:{masc:LAVA, frio},
-  sprites:{espinho:{src:S+'espinho.png',w:230,ay:.9,alto:true},basalto:{src:S+'basalto.png',w:240,ay:.78},arvore:{src:S+'arvore.png',w:250,ay:.93,alto:true},
-    cristal:{src:S+'cristal.png',w:210,ay:.85},magma:{src:S+'magma.png',w:240,ay:.78},fumarola:{src:S+'fumarola.png',w:200,ay:.88,alto:true},
-    espinho_q:{src:S+'espinho_q.png',w:290,ay:.72},basalto_q:{src:S+'basalto_q.png',w:290,ay:.72},arvore_q:{src:S+'arvore_q.png',w:270,ay:.72},
-    cristal_q:{src:S+'cristal_q.png',w:270,ay:.72},magma_q:{src:S+'magma_q.png',w:290,ay:.72},fumarola_q:{src:S+'fumarola_q.png',w:260,ay:.72}},
+  sprites:{espinho:{src:S+'espinho.webp',w:230,ay:.9,alto:true},basalto:{src:S+'basalto.webp',w:240,ay:.78},arvore:{src:S+'arvore.webp',w:250,ay:.93,alto:true},
+    cristal:{src:S+'cristal.webp',w:210,ay:.85},magma:{src:S+'magma.webp',w:240,ay:.78},fumarola:{src:S+'fumarola.webp',w:200,ay:.88,alto:true},
+    espinho_q:{src:S+'espinho_q.webp',w:290,ay:.72},basalto_q:{src:S+'basalto_q.webp',w:290,ay:.72},arvore_q:{src:S+'arvore_q.webp',w:270,ay:.72},
+    cristal_q:{src:S+'cristal_q.webp',w:270,ay:.72},magma_q:{src:S+'magma_q.webp',w:290,ay:.72},fumarola_q:{src:S+'fumarola_q.webp',w:260,ay:.72}},
   pedras:PED,
   iniciar(L){LC=L;L.arena={crosta:[],est:[]}},
   aoGolpe(L,g,x,y,por,R){const A=L.arena;if(!A)return;
@@ -62,7 +62,7 @@ export const CALDEIRA = {
   desenharChao(c,L){const A=L.arena;if(!A||!A.crosta||!A.crosta.length)return;
     for(const m of A.crosta){const r=m.ate-L.t;if(r<=0)continue;const cam=camada(FUNDO,'caldera',W,H,regraLava,corpoLava,0);if(!cam)continue;
       const ga=Math.min(1,(L.t-m.t0)*3)*Math.min(1,r/1.5)*.92;
-      pixelado(c,m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r,k=>mancha(k,m.x,m.y,m.r,m.r,'#FFB040',k=>{k.globalAlpha=ga;k.drawImage(cam,0,0,W,H)}))}},
+      pixelado(c,m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r,k=>mancha(k,m.x,m.y,m.r,m.r,'#FFB040',k=>{k.globalAlpha=ga;pintaCam(k,cam,W,H)}))}},
   inicio:[{x:1100,y:900},{x:1950,y:900}],
   entrada:[{x:1120,y:900},{x:1930,y:900}],
 };

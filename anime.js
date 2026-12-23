@@ -99,28 +99,29 @@ export class Anime {
     for (let i = 0; i < q; i++) { const a = ang + (rnd() - .5) * 2.8 + (rnd() < .3 ? Math.PI : 0), v = (240 + rnd() * 460) * vel, s = rnd() < .25 ? 12 * Math.min(esc, 1.5) : rnd() < .6 ? 8 : 4;
       this.ps.push({ k: 'chip', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 - 90, g: 900, t: 0, d: .3 + rnd() * .3, s: Math.round(s / 4) * 4 || 4, c: [C[0], C[1], '#FFFFFF'][i % 3] }); }
   }
-  _pont(u) { return u < .68 || (u < .85 ? (this.t * 30 | 0) % 2 === 0 : (this.t * 30 | 0) % 3 === 0); }   // some por pontilhado, não por transparência
+  _pont(u, c) { c.globalAlpha = u < .6 ? 1 : Math.max(0, 1 - (u - .6) / .4); return true; }   // v175: some por transparência (antes piscava)
   _pixDesenhar(c) {
     const DK = '#1A1420';
     for (const f of this.pix) { const u = f.t / f.d; if (u < 0 || u > 1) continue; const C = f.c;
-      if (f.k === 'flash') { if (OPC.calmo || !this._pont(u)) continue; const r = f.r * (1 - .35 * u); c.fillStyle = C[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(f.x, f.y, r * .72, 0, TAU); c.fill(); }
-      else if (f.k === 'estrela') { if (!this._pont(u)) continue; const s = u < .22 ? 1.2 * e3(u / .22) : 1.2 - .35 * (u - .22) / .78, R = f.r * s;
+      if (f.k === 'flash') { if (OPC.calmo || !this._pont(u, c)) continue; const r = f.r * (1 - .35 * u); c.fillStyle = C[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(f.x, f.y, r * .72, 0, TAU); c.fill(); }
+      else if (f.k === 'estrela') { if (!this._pont(u, c)) continue; const s = u < .22 ? 1.2 * e3(u / .22) : 1.2 - .35 * (u - .22) / .78, R = f.r * s;
         const poly = (rad, rot) => { c.beginPath(); for (let i = 0; i < f.n * 2; i++) { const b = rot + i / (f.n * 2) * TAU, q = i % 2 ? rad * .3 : rad * f.rr[i >> 1]; i ? c.lineTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q) : c.moveTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q); } c.closePath(); c.fill(); };
         if (f.dbl) { c.fillStyle = DK; poly(R * 1.1, f.rot); c.fillStyle = C[2]; poly(R, f.rot); continue; }
         c.fillStyle = DK; poly(R * 1.13, f.rot); c.fillStyle = C[2]; poly(R, f.rot); c.fillStyle = C[1]; poly(R * .82, f.rot + .05); c.fillStyle = '#FFFFFF'; poly(R * .5, f.rot + .12); }
-      else if (f.k === 'linhas') { if (!this._pont(u)) continue; const dr = f.r1 - f.r0;
+      else if (f.k === 'linhas') { if (!this._pont(u, c)) continue; const dr = f.r1 - f.r0;
         for (let pass = 0; pass < 2; pass++) { c.fillStyle = pass ? '#FFFFFF' : C[1];
           for (const l of f.L) { const out = f.r0 + dr * l.l * e3(Math.min(1, u * 1.7)), inn = f.r0 + (out - f.r0) * Math.max(0, (u - .15) / .85) * .85, w = l.w * (pass ? 1 : 1.9);
             if (out - inn < 6) continue; const cb = Math.cos(l.b), sb = Math.sin(l.b);
             c.beginPath(); c.moveTo(f.x + Math.cos(l.b - w) * inn, f.y + Math.sin(l.b - w) * inn); c.lineTo(f.x + cb * out, f.y + sb * out); c.lineTo(f.x + Math.cos(l.b + w) * inn, f.y + Math.sin(l.b + w) * inn); c.closePath(); c.fill(); } } }
-      else if (f.k === 'aro') { if (!this._pont(u)) continue; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u));
+      else if (f.k === 'aro') { if (!this._pont(u, c)) continue; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u));
         c.save(); c.translate(f.x, f.y); c.rotate(f.rot); c.lineJoin = 'round';
         for (const [lw, col] of [[w + 8, DK], [w, C[1]], [Math.max(4, w * .35), '#FFFFFF']]) { if (lw === Math.max(4, w * .35) && u > .6) continue; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(0, 0, r * .5, r, 0, 0, TAU); c.stroke(); }
         c.restore(); } }
-    for (const p of this.ps) { if (p.k !== 'chip') continue; const u = p.t / p.d; if (!this._pont(u)) continue; const s = p.s * (u > .6 ? 1 - (u - .6) * 1.2 : 1);
-      c.fillStyle = DK; c.fillRect(p.x - s / 2 - 3, p.y - s / 2 - 3, s + 6, s + 6); c.fillStyle = p.c; c.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+    for (const p of this.ps) { if (p.k !== 'chip') continue; const u = p.t / p.d; if (!this._pont(u, c)) continue; const s = p.s * (u > .6 ? 1 - (u - .6) * 1.2 : 1);
+      c.fillStyle = DK; c.beginPath(); c.arc(p.x, p.y, s * .52 + 2.4, 0, 7); c.fill(); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, s * .52, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
   }
-  _anelChao(c, f) { const u = f.t / f.d; if (u < 0 || u > 1 || !this._pont(u)) return; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u)); c.lineJoin = 'round';
+  _anelChao(c, f) { const u = f.t / f.d; if (u < 0 || u > 1 || !this._pont(u, c)) return; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u)); c.lineJoin = 'round';
     for (const [lw, col] of [[w + 8, '#1A1420'], [w, f.c[1]], [Math.max(4, w * .35), '#FFFFFF']]) { if (lw === Math.max(4, w * .35) && u > .55) continue; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(f.x, f.y, r, r * .42, 0, 0, TAU); c.stroke(); } }
 
   elemento(x, y, gy, R, t, C, ang, choque, contato = false) {
@@ -188,7 +189,7 @@ export class Anime {
     const c = Pix.abrir(c0);
     c.save();
     for (const f of this.chao) { const u = f.t / f.d;
-      if (f.k === 'anelPx') { c.globalCompositeOperation = 'source-over'; this._anelChao(c, f); continue; }
+      if (f.k === 'anelPx') { c.globalCompositeOperation = 'source-over'; this._anelChao(c, f); c.globalAlpha = 1; continue; }
       if (f.k === 'fuligem') { const a = .32 * (1 - Math.max(0, u - .6) / .4); this._mancha(c, f.x, f.y, f.r, `rgba(20,10,6,${a})`); continue; }
       if (f.k === 'molhado') { const a = .3 * (1 - Math.max(0, u - .5) / .5); this._mancha(c, f.x, f.y, f.r, `rgba(30,40,70,${a})`); continue; }
       if (f.k === 'geada') { const a = .4 * (1 - Math.max(0, u - .5) / .5); this._mancha(c, f.x, f.y, f.r, `rgba(220,245,255,${a})`); continue; }

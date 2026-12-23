@@ -60,12 +60,8 @@ const cap = (k, P, ci, fn, o = 3) => { k.fillStyle = P[0]; fn(o); k.fillStyle = 
 function traco(k, pts, w, cor) { k.strokeStyle = cor; k.lineWidth = w; k.lineJoin = 'round'; k.lineCap = 'round'; k.beginPath(); pts.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.stroke(); }
 function tracoCam(k, P, pts, w) { traco(k, pts, w + OUT * 2, P[0]); traco(k, pts, w, P[2]); traco(k, pts, w * .55, P[3]); traco(k, pts, w * .22, P[4]); }
 function zz(x0, y0, x1, y1, n, amp) { const pts = [[x0, y0]], dx = x1 - x0, dy = y1 - y0, L = hyp(dx, dy) || 1, nx = -dy / L, ny = dx / L; for (let i = 1; i < n; i++) { const u = i / n, a = amp * (.5 + .5 * sin(u * PI)); pts.push([x0 + dx * u + nx * rr(-a, a), y0 + dy * u + ny * rr(-a, a)]); } pts.push([x1, y1]); return pts; }
-// elipse/disco pontilhado: remove a fração 'rem' das células da grade do mundo (fade por pontilhado, não por transparência)
-function ditEl(k, x, y, rx, ry, rem, sd = 0) {
-  if (rx < 1 || ry < 1 || rem >= 1) return; const x0 = Math.floor((x - rx) / G), x1 = Math.ceil((x + rx) / G), y0 = Math.floor((y - ry) / G), y1 = Math.ceil((y + ry) / G); k.beginPath();
-  for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const dx = ((i + .5) * G - x) / rx, dy = ((j + .5) * G - y) / ry; if (dx * dx + dy * dy <= 1 && hs(i + sd, j) >= rem) k.rect(i * G, j * G, G, G); }
-  k.fill();
-}
+// elipse que some por transparência (v175; antes era por pontilhado)
+function ditEl(k, x, y, rx, ry, rem) { if (rx < 1 || ry < 1 || rem >= 1) return; const g = k.globalAlpha; k.globalAlpha = g * (1 - Math.max(0, rem)); k.beginPath(); k.ellipse(x, y, rx, ry, 0, 0, TAU); k.fill(); k.globalAlpha = g; }
 
 // ---------------------------------------------------------------- estado
 const PT = [], FX = [], CG = [], M = new Map(); let T = 0, LL = null;
@@ -216,7 +212,7 @@ function drawPt(k, p) {
   const u = p.t / p.d, P = p.P || PAL.NORMAL, o = 3; let s = p.s; if (u > .72) s *= 1 - (u - .72) / .28; if (s < 2) return;
   const x = p.x, y = p.y, ci = ci1(p.ci);
   switch (p.k) {
-    case 'q': { const q = max(G, Math.round(s / G) * G); k.fillStyle = P[0]; k.fillRect(x - q / 2 - 3, y - q / 2 - 3, q + 6, q + 6); k.fillStyle = P[ci]; k.fillRect(x - q / 2, y - q / 2, q, q); break; }
+    case 'q': { const r = max(2, s * .52); k.fillStyle = P[0]; disco(k, x, y, r + 2.4); k.fillStyle = P[ci]; disco(k, x, y, r); break; }
     case 'gota': { const a = atan(p.vy, p.vx); k.fillStyle = P[0]; gota(k, x, y, a, s * 1.9 + o, s * .6 + o); k.fillStyle = P[ci]; gota(k, x, y, a, s * 1.9, s * .6); k.fillStyle = P[4]; gota(k, x - cos(a) * s * .1, y - sin(a) * s * .15, a, s * .7, s * .2); break; }
     case 'chama': { const a = -PI / 2 + sin(p.t * 17 + p.x) * .25, c = u < .22 ? 4 : u < .45 ? 3 : u < .7 ? 2 : 1; k.fillStyle = P[0]; gota(k, x, y, a, s * 2.1 + o, s * .62 + o); k.fillStyle = P[c]; gota(k, x, y, a, s * 2.1, s * .62); if (u < .6) { k.fillStyle = P[min(4, c + 1)]; gota(k, x, y, a, s * 1.1, s * .3); } break; }
     case 'fum': { const r = p.s * (.45 + u * 1.1), rem = u < .3 ? 0 : (u - .3) / .7; if (rem <= 0) { k.fillStyle = P[ci]; disco(k, x, y, r); } else { k.fillStyle = P[ci]; ditEl(k, x, y, r, r, rem, p.vs || 0); } break; }

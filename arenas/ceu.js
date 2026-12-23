@@ -1,7 +1,7 @@
 // Sky Platform (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida, faltam obstáculos e interações".
-// Mundo 3200x1800, câmera segue a luta. Fundo = plataforma de mármore pintada (cena/sky.png, 1067x600).
+// Mundo 3200x1800, câmera segue a luta. Fundo = plataforma de mármore pintada (hd/sky.webp, 1067x600).
 // A borda da plataforma é parede (limite): ninguém cai. Colunas, estátuas, urnas, para-raios e o santuário são figuras soltas
-// (cena/sky/*.png) que quebram e deixam o entulho.
+// (hd/sky/*.webp) que quebram e deixam o entulho.
 // REGRA ANTIGA (preservada): RAJADAS de vento aos 8 s e a cada 10 s (2,5 s de duração, esquerda ou direita, aviso 1 s antes) empurram
 // quem está no chão e não é Voador; VOADOR anda 20% mais rápido. Nuvens passam por cima (só visual).
 // ARMADILHA: RAIOS (a cada 16 s, aviso de 1,6 s). Com o PARA-RAIOS de pé, todos os raios caem nele: quem estiver perto leva o choque.
@@ -12,7 +12,7 @@ import {noChao,ferir,aviso,toca,hyp} from './vivo.js';
 const W=3200,H=1800;
 const T0=8, CICLO=10, DURA=2.5, EMPURRA=150, VEL_VOA=1.2;
 const RAIO_T0=16, RAIO_CICLO=16, RAIO_AV=1.6, R_PR=130, R_SOLTO=80, R_DESC=300, CARGA=4;
-const S='cena/sky/';
+const S='hd/sky/';
 const mk=(s,x,y,r,hpMax,extra={})=>({x,y,r,s,q:s+'_q',hpMax,...extra});
 const PED=[
   mk('coluna',520,400,40,260,{alto:true}),mk('coluna',2680,400,40,260,{alto:true}),mk('coluna',520,1380,40,260,{alto:true}),mk('coluna',2680,1380,40,260,{alto:true}),
@@ -51,17 +51,17 @@ function raios(L,dt){const A=L.arena,Lm=CEU.limite;if(L.t<RAIO_T0||L.fim)return;
     if(!m.pr)for(const p of L.pedras)if(p.estado<2&&hyp(p.x-m.x,p.y-m.y)<p.r+m.R*.6)L.danoPedra(p,90)}}   // o para-raios absorve o raio sem se machucar
 
 export const CEU = {
-  nome:'Sky Platform', W, H, cavavel:true, fundo:'cena/sky.png',
+  nome:'Sky Platform', W, H, cavavel:true, fundo:'hd/sky.webp',
   regra:'BIG MAP · WIND GUSTS PUSH · FLYING TYPES FAST · LIGHTNING HITS THE ROD', evento:'nenhum',
   limite:{x0:210, y0:150, x1:2990, y1:1590},
   alto:[], penhasco:[], rampas:[],
   sprites:{
-    coluna:{src:S+'coluna.png',w:158,ay:.88,alto:true},coluna_q:{src:S+'coluna_q.png',w:300,ay:.72},
-    estatua:{src:S+'estatua.png',w:250,ay:.88,alto:true},estatua_q:{src:S+'estatua_q.png',w:340,ay:.7},
-    para_raios:{src:S+'para_raios.png',w:176,ay:.88,alto:true},para_raios_q:{src:S+'para_raios_q.png',w:320,ay:.7},
-    urna:{src:S+'urna.png',w:130,ay:.88},urna_q:{src:S+'urna_q.png',w:150,ay:.65},
-    coluna_curta:{src:S+'coluna_curta.png',w:190,ay:.82},coluna_curta_q:{src:S+'coluna_curta_q.png',w:240,ay:.72},
-    santuario:{src:S+'santuario.png',w:340,ay:.82,alto:true},santuario_q:{src:S+'santuario_q.png',w:270,ay:.75},
+    coluna:{src:S+'coluna.webp',w:158,ay:.88,alto:true},coluna_q:{src:S+'coluna_q.webp',w:300,ay:.72},
+    estatua:{src:S+'estatua.webp',w:250,ay:.88,alto:true},estatua_q:{src:S+'estatua_q.webp',w:340,ay:.7},
+    para_raios:{src:S+'para_raios.webp',w:176,ay:.88,alto:true},para_raios_q:{src:S+'para_raios_q.webp',w:320,ay:.7},
+    urna:{src:S+'urna.webp',w:130,ay:.88},urna_q:{src:S+'urna_q.webp',w:150,ay:.65},
+    coluna_curta:{src:S+'coluna_curta.webp',w:190,ay:.82},coluna_curta_q:{src:S+'coluna_curta_q.webp',w:240,ay:.72},
+    santuario:{src:S+'santuario.webp',w:340,ay:.82,alto:true},santuario_q:{src:S+'santuario_q.webp',w:270,ay:.75},
   },
   pedras:PED,
   zonas:[{tipo:'ceu', ret:{x0:0,y0:0,x1:W,y1:H}}],

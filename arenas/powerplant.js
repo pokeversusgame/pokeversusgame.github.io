@@ -1,6 +1,6 @@
 // Power Plant (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida, faltam obstáculos e interações".
-// Mundo 3200x1800, câmera segue a luta. Fundo = piso metálico pintado (cena/powerplant.png, 1067x600);
-// geradores, transformadores, barris, caixas, bobinas e consoles são figuras soltas (cena/powerplant/*.png): quebram e deixam a sucata.
+// Mundo 3200x1800, câmera segue a luta. Fundo = piso metálico pintado (hd/powerplant.webp, 1067x600);
+// geradores, transformadores, barris, caixas, bobinas e consoles são figuras soltas (hd/powerplant/*.webp): quebram e deixam a sucata.
 // REGRA ANTIGA (preservada): PLACA ELÉTRICA paraliza quem não é Elétrico nem Terrestre; Elétrico recarrega 20% mais rápido nela.
 // SOMBRA (as duas faixas escuras dos lados): Fantasma e Sombrio ficam invisíveis parados dentro dela.
 // REAÇÕES NOVAS: ÁGUA numa placa dá CURTO (a placa apaga por 9 s e choca quem está em cima; Elétrico religa);
@@ -18,7 +18,7 @@ const imune=f=>f.tipos.includes('ELECTRIC')||f.tipos.includes('GROUND');
 const escuro=f=>f.tipos.includes('GHOST')||f.tipos.includes('DARK');
 const naPlaca=(x,y,r)=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1;
 
-const S='cena/powerplant/';
+const S='hd/powerplant/';
 // tipo de cada obstáculo: o resto do código acha os barris e as máquinas elétricas por aqui
 const mk=(tipo,x,y,r,hpMax,extra={})=>({x,y,r,s:tipo,q:tipo+'_q',hpMax,tipo,...extra});
 const PED=[
@@ -49,17 +49,17 @@ function curto(L,k,por){const A=L.arena,r=PLACAS[k];A.curto[k]=L.t+CURTO;A.cv[k]
   for(const f of L.f){if(!noChao(f)||imune(f)||!naPlaca(f.x,f.y,r))continue;ferir(L,f,.08,por);aviso(L,f,'SHOCKED!','#FFE14A');if(!f.cond&&L.rnd()<.4)L.condicao(f,'par',por)}}
 
 export const POWERPLANT = {
-  nome:'Power Plant', W, H, cavavel:true, fundo:'cena/powerplant.png',
+  nome:'Power Plant', W, H, cavavel:true, fundo:'hd/powerplant.webp',
   regra:'BIG MAP · LIVE PANELS PARALYZE · WATER SHORTS PANELS · EXPLOSIVE BARRELS · LIGHTNING', evento:'nenhum',
   limite:{x0:130, y0:210, x1:3070, y1:1540},
   alto:[], penhasco:[], rampas:[],
   sprites:{
-    gerador:{src:S+'gerador.png',w:270,ay:.8},gerador_q:{src:S+'gerador_q.png',w:170,ay:.75},
-    transformador:{src:S+'transformador.png',w:150,ay:.85,alto:true},transformador_q:{src:S+'transformador_q.png',w:220,ay:.75},
-    barril:{src:S+'barril.png',w:100,ay:.85},barril_q:{src:S+'barril_q.png',w:165,ay:.7},
-    caixas:{src:S+'caixas.png',w:210,ay:.8},caixas_q:{src:S+'caixas_q.png',w:225,ay:.75},
-    bobina:{src:S+'bobina.png',w:160,ay:.82},bobina_q:{src:S+'bobina_q.png',w:165,ay:.75},
-    console:{src:S+'console.png',w:190,ay:.85,alto:true},console_q:{src:S+'console_q.png',w:215,ay:.75},
+    gerador:{src:S+'gerador.webp',w:270,ay:.8},gerador_q:{src:S+'gerador_q.webp',w:170,ay:.75},
+    transformador:{src:S+'transformador.webp',w:150,ay:.85,alto:true},transformador_q:{src:S+'transformador_q.webp',w:220,ay:.75},
+    barril:{src:S+'barril.webp',w:100,ay:.85},barril_q:{src:S+'barril_q.webp',w:165,ay:.7},
+    caixas:{src:S+'caixas.webp',w:210,ay:.8},caixas_q:{src:S+'caixas_q.webp',w:225,ay:.75},
+    bobina:{src:S+'bobina.webp',w:160,ay:.82},bobina_q:{src:S+'bobina_q.webp',w:165,ay:.75},
+    console:{src:S+'console.webp',w:190,ay:.85,alto:true},console_q:{src:S+'console_q.webp',w:215,ay:.75},
   },
   pedras:PED,
   // a primeira zona da lista vence: placas antes das sombras

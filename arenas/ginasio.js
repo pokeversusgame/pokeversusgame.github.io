@@ -1,8 +1,8 @@
 // Gym (mapa grande, v106) — pedido dele 13/12: ginásio NORMAL, sem armadilha, sem terreno perigoso, sem reação de terreno.
-// Mundo 3200x1800, câmera segue a luta. Fundo = quadra pintada (cena/gym.png, 1067x600): madeira amarela, linhas brancas,
+// Mundo 3200x1800, câmera segue a luta. Fundo = quadra pintada (hd/gym.webp, 1067x600): madeira amarela, linhas brancas,
 // círculo central, tapete vermelho em cima e bancos nas laterais. Equipamento espalhado pela quadra (círculo central livre):
 // pilares, estátuas, bonecos de treino, colchões, racks de bolas e vasos. Tudo QUEBRA (vira a figura quebrada); mais nada acontece.
-const S='cena/gym/';
+const S='hd/gym/';
 const pil=(x,y)=>({x,y,r:40,s:'pilar',q:'pilar_q',hpMax:260,alto:true});
 const est=(x,y)=>({x,y,r:52,s:'estatua',q:'estatua_q',hpMax:320,alto:true});
 const bon=(x,y)=>({x,y,r:44,s:'boneco',q:'boneco_q',hpMax:200,alto:true});
@@ -11,17 +11,17 @@ const rak=(x,y)=>({x,y,r:60,s:'rack',q:'rack_q',hpMax:200,alto:false});
 const vas=(x,y)=>({x,y,r:42,s:'vaso',q:'vaso_q',hpMax:120,alto:false});
 
 export const GINASIO = {
-  nome:'Gym', W:3200, H:1800, fundo:'cena/gym.png',
+  nome:'Gym', W:3200, H:1800, fundo:'hd/gym.webp',
   regra:'BIG MAP · BREAK THE GYM EQUIPMENT · NO HAZARDS', evento:'nenhum',
   limite:{x0:250, y0:240, x1:2950, y1:1620},
   alto:[], penhasco:[], rampas:[],
   sprites:{
-    pilar:{src:S+'pilar.png',w:130,ay:.9,alto:true}, pilar_q:{src:S+'pilar_q.png',w:310,ay:.72},
-    estatua:{src:S+'estatua.png',w:190,ay:.9,alto:true}, estatua_q:{src:S+'estatua_q.png',w:324,ay:.78},
-    boneco:{src:S+'boneco.png',w:170,ay:.93,alto:true}, boneco_q:{src:S+'boneco_q.png',w:274,ay:.66},
-    colchoes:{src:S+'colchoes.png',w:230,ay:.62}, colchoes_q:{src:S+'colchoes_q.png',w:270,ay:.6},
-    rack:{src:S+'rack.png',w:200,ay:.72}, rack_q:{src:S+'rack_q.png',w:264,ay:.62},
-    vaso:{src:S+'vaso.png',w:170,ay:.88}, vaso_q:{src:S+'vaso_q.png',w:205,ay:.62},
+    pilar:{src:S+'pilar.webp',w:130,ay:.9,alto:true}, pilar_q:{src:S+'pilar_q.webp',w:310,ay:.72},
+    estatua:{src:S+'estatua.webp',w:190,ay:.9,alto:true}, estatua_q:{src:S+'estatua_q.webp',w:324,ay:.78},
+    boneco:{src:S+'boneco.webp',w:170,ay:.93,alto:true}, boneco_q:{src:S+'boneco_q.webp',w:274,ay:.66},
+    colchoes:{src:S+'colchoes.webp',w:230,ay:.62}, colchoes_q:{src:S+'colchoes_q.webp',w:270,ay:.6},
+    rack:{src:S+'rack.webp',w:200,ay:.72}, rack_q:{src:S+'rack_q.webp',w:264,ay:.62},
+    vaso:{src:S+'vaso.webp',w:170,ay:.88}, vaso_q:{src:S+'vaso_q.webp',w:205,ay:.62},
   },
   // espalhados pela quadra; o círculo central (1600,913, ~360x320) e os dois inícios ficam livres
   pedras:[

@@ -66,7 +66,7 @@ export {COR_TIPO};
 // window.__semPix = true desliga (comparação antes/depois).
 // ---------------------------------------------------------------------------------------------
 export const Pix = {
-  N: 4, W: 400, H: 225, ox: 0, oy: 0, off: null, k: null, off2: null, k2: null, ok: false, filtro: false, sujo: false,
+  liso: true, N: 4, W: 400, H: 225, ox: 0, oy: 0, off: null, k: null, off2: null, k2: null, ok: false, filtro: false, sujo: false,
   _init() {
     if (this.k) return;
     const mk = () => { const c = document.createElement('canvas'); c.width = this.W; c.height = this.H; return c; };
@@ -93,7 +93,7 @@ export const Pix = {
   },
   // abre o canvas pequeno com as coordenadas do mundo; devolve o contexto onde desenhar (ou o próprio c se desligado)
   abrir(c) {
-    if (typeof window !== 'undefined' && window.__semPix) return c;
+    if (this.liso) return c;   // v175: os golpes são desenhados direto na tela, na resolução dela, sem virar bloco
     this._init(); const k = this.k;
     k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.filter = 'none'; k.clearRect(0, 0, this.W, this.H);
     k.imageSmoothingEnabled = true; k.setTransform(1 / this.N, 0, 0, 1 / this.N, -this.ox / this.N, -this.oy / this.N); k._pix = true; return k;

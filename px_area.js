@@ -9,10 +9,8 @@ import { tem } from './px_modelo.js';   // v171: golpes com animação nova fica
 const N = 4, TAU = Math.PI * 2, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, YR = .8;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), ri = (a, b) => Math.floor(rr(a, b + 1));
-const sn = v => Math.round(v / N) * N;
-const BAY = [0, 2, 3, 1];
-const keep = (x, y, q) => q <= 0 || BAY[(((y / N) | 0) & 1) * 2 + (((x / N) | 0) & 1)] >= q;
-const stg = (u, a, b) => u <= a ? 0 : u >= b ? 4 : 1 + Math.floor((u - a) / (b - a) * 3);   // 0 sólido ... 4 sumiu (pontilhado de 2x2)
+const sn = v => v;
+const stg = (u, a, b) => u <= a ? 0 : u >= b ? 4 : (u - a) / (b - a) * 4;   // 0 sólido ... 4 sumiu (v175: por transparência)
 const hs = (i, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 // paletas [contorno, escuro, médio, claro, branco]
@@ -37,44 +35,17 @@ const FX = [], PUF = [], DEB = [], ESP = [];
 const CAP = { PUF: 60, DEB: 140, ESP: 110 };
 
 // ------------------------------------------------------------------ primitivas (tudo na grade de 4 px) ------------------------------------------------------------------
-function Q(k, x, y, w, h, c, q = 0) {
-  if (q >= 4) return;
-  const x0 = sn(x), y0 = sn(y); let x1 = sn(x + w), y1 = sn(y + h); if (x1 <= x0) x1 = x0 + N; if (y1 <= y0) y1 = y0 + N;
-  k.fillStyle = c;
-  if (q <= 0) { k.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
-  for (let yy = y0; yy < y1; yy += N) for (let xx = x0; xx < x1; xx += N) if (keep(xx, yy, q)) k.fillRect(xx, yy, N, N);
-}
-function E(k, cx, cy, rx, ry, c, q = 0) {   // elipse cheia em linhas de pixel
-  if (q >= 4 || rx <= 0 || ry <= 0) return; if (ry < N / 2) ry = N / 2;
-  const y0 = Math.floor((cy - ry) / N) * N, y1 = cy + ry;
-  for (let y = y0; y < y1; y += N) { const dy = (y + N / 2 - cy) / ry; if (dy < -1 || dy > 1) continue; const hw = rx * Math.sqrt(1 - dy * dy); let x0 = sn(cx - hw), x1 = sn(cx + hw); if (x1 <= x0) x1 = x0 + N; Q(k, x0, y, x1 - x0, N, c, q); }
-}
-function Rg(k, cx, cy, rx, ry, th, c, q = 0, a0 = 0, a1 = TAU) {   // anel (ou arco) de quadrados
-  if (q >= 4 || rx <= 0) return; const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) * Math.max(rx, ry) / (N * .8)));
-  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; Q(k, cx + cos(a) * rx - th / 2, cy + sin(a) * ry - th / 2, th, th, c, q); }
-}
-function Rg3(k, cx, cy, rx, ry, th, P, q = 0, a0 = 0, a1 = TAU) {   // anel com contorno escuro, corpo e topo claro
-  Rg(k, cx, cy, rx, ry, th + 2 * N, P[0], q, a0, a1); Rg(k, cx, cy, rx, ry, th, P[2], q, a0, a1);
-  const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) * Math.max(rx, ry) / (N * .8))), s = Math.max(N, th / 2);
-  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; if (sin(a) < -.2) Q(k, cx + cos(a) * rx - s / 2, cy + sin(a) * ry - th / 2, s, s, P[3], q); }
-}
-function Ln(k, x0, y0, x1, y1, th, c, q = 0) {
-  const d = hyp(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / (N * .75)));
-  for (let i = 0; i <= n; i++) { const u = i / n; Q(k, x0 + (x1 - x0) * u - th / 2, y0 + (y1 - y0) * u - th / 2, th, th, c, q); }
-}
-function Ln3(k, x0, y0, x1, y1, th, P, q = 0) { Ln(k, x0, y0, x1, y1, th + 2 * N, P[0], q); Ln(k, x0, y0, x1, y1, th, P[2], q); Ln(k, x0, y0, x1, y1, Math.max(N, th - 2 * N), P[4], q); }
-function Poly(k, pts, th, c, q = 0) { for (let i = 1; i < pts.length; i++) Ln(k, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], th, c, q); }
-function star4(k, x, y, s, c, q = 0, c2) { Q(k, x - N / 2, y - s, N, 2 * s, c, q); Q(k, x - s, y - N / 2, 2 * s, N, c, q); if (c2) Q(k, x - N, y - N, 2 * N, 2 * N, c2, q); }
-function Sec(k, ox, oy, ang, half, R, c, q = 0) {   // setor cheio (apex + abertura) por linhas, analítico
-  const d1x = cos(ang - half), d1y = sin(ang - half), d2x = cos(ang + half), d2y = sin(ang + half);
-  const y0 = Math.floor((oy - R) / N) * N;
-  for (let y = y0; y < oy + R; y += N) {
-    const dy = y + N / 2 - oy; if (Math.abs(dy) > R) continue; const hw = Math.sqrt(R * R - dy * dy); let xl = -hw, xr = hw, ok = true;
-    const con = (a, b) => { if (Math.abs(a) < 1e-6) { if (b < 0) ok = false; } else if (a > 0) xr = Math.min(xr, b / a); else xl = Math.max(xl, b / a); };
-    con(d1y, d1x * dy); con(-d2y, -d2x * dy);
-    if (!ok || xr <= xl) continue; Q(k, ox + xl, y, xr - xl, N, c, q);
-  }
-}
+const apaga = (k, q, fn) => { if (q >= 4) return; if (q <= 0) return fn(); const g = k.globalAlpha; k.globalAlpha = g * (1 - q / 4); fn(); k.globalAlpha = g; };
+function Q(k, x, y, w, h, c, q = 0) { apaga(k, q, () => { k.fillStyle = c; k.beginPath(); k.roundRect(x, y, Math.max(1, w), Math.max(1, h), Math.min(w, h) * .45); k.fill(); }); }
+function E(k, cx, cy, rx, ry, c, q = 0) { if (rx <= 0 || ry <= 0) return; apaga(k, q, () => { k.fillStyle = c; k.beginPath(); k.ellipse(cx, cy, rx, Math.max(1, ry), 0, 0, TAU); k.fill(); }); }
+function Rg(k, cx, cy, rx, ry, th, c, q = 0, a0 = 0, a1 = TAU) { if (rx <= 0 || ry <= 0) return; apaga(k, q, () => { k.strokeStyle = c; k.lineWidth = th; k.lineCap = 'round'; k.beginPath(); k.ellipse(cx, cy, rx, ry, 0, a0, a1); k.stroke(); }); }
+function Rg3(k, cx, cy, rx, ry, th, P, q = 0, a0 = 0, a1 = TAU) { Rg(k, cx, cy, rx, ry, th + 7, P[0], q, a0, a1); Rg(k, cx, cy, rx, ry, th, P[2], q, a0, a1); Rg(k, cx, cy - th * .14, rx, ry, Math.max(1.5, th * .36), P[3], q, a0, a1); }
+function Ln(k, x0, y0, x1, y1, th, c, q = 0) { Poly(k, [[x0, y0], [x1, y1]], th, c, q); }
+function Ln3(k, x0, y0, x1, y1, th, P, q = 0) { Ln(k, x0, y0, x1, y1, th + 7, P[0], q); Ln(k, x0, y0, x1, y1, th, P[2], q); Ln(k, x0, y0, x1, y1, Math.max(2, th * .4), P[4], q); }
+function Poly(k, pts, th, c, q = 0) { if (pts.length < 2) return; apaga(k, q, () => { k.strokeStyle = c; k.lineWidth = th; k.lineCap = k.lineJoin = 'round'; k.beginPath(); pts.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.stroke(); }); }
+function Fc(k, pts, c, q = 0) { if (pts.length < 3) return; apaga(k, q, () => { k.fillStyle = c; k.beginPath(); pts.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.closePath(); k.fill(); }); }
+function star4(k, x, y, s, c, q = 0, c2) { const e = l => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * TAU / 8, d = i % 2 ? l * .22 : l; return [x + cos(a) * d, y + sin(a) * d]; }); Fc(k, e(s * 1.15), c, q); if (c2) Fc(k, e(s * .6), c2, q); }
+function Sec(k, ox, oy, ang, half, R, c, q = 0) { apaga(k, q, () => { k.fillStyle = c; k.beginPath(); k.moveTo(ox, oy); k.arc(ox, oy, R, ang - half, ang + half); k.closePath(); k.fill(); }); }
 // quem está na frente de quem: objeto no chão em (x,y) fica na camada 'frente' se estiver à frente (y maior) de algum lutador próximo
 function capa(x, y, ext = 0) {
   if (LREF) for (const f of LREF.f) if (f && !f.fora && f.vivo !== false && y > f.y - 2 && Math.abs(x - f.x) < f.raio * 1.5 + ext) return 'frente';
@@ -97,7 +68,7 @@ function updPools(dt) {
 function drwPools(k, cam) {
   if (cam !== 'frente') return;
   for (const p of PUF) { const q = stg(p.t / p.l, .4, 1), P = p.P; if (q >= 4) continue; E(k, p.x + 2, p.y + 4, p.r, p.r * .85, P[1], q); E(k, p.x, p.y, p.r * .92, p.r * .8, P[2], q); E(k, p.x - p.r * .25, p.y - p.r * .3, p.r * .5, p.r * .4, P[3], q); }
-  for (const d of DEB) { const q = stg(d.t / d.l, .6, 1), x = d.x, y = d.y - d.z; if (d.s >= 8) Q(k, x - d.s / 2 - N, y - d.s / 2 - N, d.s + 2 * N, d.s + 2 * N, d.c0, q); Q(k, x - d.s / 2, y - d.s / 2, d.s, d.s, d.c, q); }
+  for (const d of DEB) { const q = stg(d.t / d.l, .6, 1), x = d.x, y = d.y - d.z; g = d.t * (d.vx > 0 ? 8 : -8) + d.l * 40, F = m => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = d.s * (.5 + .2 * hs(i, d.l)) + m; return [x + cos(a) * l, y + sin(a) * l * .9]; }); Fc(k, F(2.2), d.c0, q); Fc(k, F(0), d.c, q); }
   for (const s of ESP) {
     const q = stg(s.t / s.l, .55, 1), x = s.x, y = s.y; if (q >= 4) continue;
     if (s.k === 'e4') star4(k, x, y, s.s, s.c, q, '#ffffff'); else if (s.k === 'pt') Q(k, x - s.s / 2, y - s.s / 2, s.s, s.s, s.c, q);
@@ -110,17 +81,14 @@ function drwPools(k, cam) {
 // ------------------------------------------------------------------ espinho/pilar de pedra (usado por Stone Edge, Rock Tomb e Precipice Blades) ------------------------------------------------------------------
 // base em (x,y); vis = quanto já saiu do chão (0..1); p = afinamento (.85 ponta, .4 bloco rombudo)
 function espinho(k, x, y, w, H, vis, P, lean, p = .85, seed = 0, quebra = 0) {
-  if (vis <= .02) return; const tipY = y - H * vis;
-  for (let yy = Math.floor(tipY / N) * N, i = 0; yy < y; yy += N, i++) {
-    const fr = clamp((yy - tipY) / H, 0, 1), hw = Math.max(N, w / 2 * Math.pow(fr, p)), xc = x + lean * (1 - fr), xl = sn(xc - hw), xr = sn(xc + hw), a = sn(xc - hw * .25), b = sn(xc + hw * .2);
-    if (i === 0) Q(k, xl - N, yy - N, xr - xl + 2 * N, N, P[0]);
-    Q(k, xl - N, yy, N, N, P[0]); Q(k, xr, yy, N, N, P[0]);
-    Q(k, xl, yy, Math.max(N, a - xl), N, P[3]); if (b > a) Q(k, a, yy, b - a, N, P[2]); if (xr > b) Q(k, b, yy, xr - b, N, P[1]);
-    if (fr > .12) Q(k, xl, yy, N, N, P[4]);
-    if (((i * 7 + seed) % 9) === 0 && fr > .2) Q(k, xc - N, yy, N * 2, N, P[0]);   // lasca/rachadura
-    if (((i * 5 + seed) % 13) === 3 && fr > .3) Q(k, xc + hw * .45, yy, N, N, P[2]);
-  }
-  if (quebra) { for (let j = 0; j < 3; j++) { const yy = y - H * vis * (.25 + .22 * j); Ln(k, x - w * .3 + j * 6, yy, x + w * .15 + j * 4, yy - 18, N, P[0]); } }
+  if (vis <= .02) return; const h = H * vis, n = 7, esq = [], dir = [], meio = [], luz = [];
+  for (let i = 0; i <= n; i++) { const fr = i / n, dente = i && i < n ? (hs(i, seed) - .5) * w * .1 : 0, hw = Math.max(1.5, w / 2 * Math.pow(fr, p)), xc = x + lean * (1 - fr), yy = y - h + h * fr; esq.push([xc - hw + dente, yy]); dir.push([xc + hw + (hs(i, seed + 7) - .5) * w * .1 * (i && i < n ? 1 : 0), yy]); meio.push([xc + hw * (.12 + .16 * hs(i, seed + 3)), yy]); luz.push([xc - hw * (.3 + .2 * hs(i, seed + 5)), yy]); }
+  const pe = [x, y + w * .1], borda = [...esq, pe, ...dir.slice().reverse()];
+  k.save(); k.lineJoin = 'round'; k.strokeStyle = P[0]; k.lineWidth = 7; k.beginPath(); borda.forEach((q, i) => i ? k.lineTo(q[0], q[1]) : k.moveTo(q[0], q[1])); k.closePath(); k.stroke();
+  Fc(k, borda, P[2]); Fc(k, [...meio, pe, ...dir.slice().reverse()], P[1]); Fc(k, [...esq, ...luz.slice().reverse()], P[3]);
+  k.strokeStyle = P[4]; k.lineWidth = 2; k.lineCap = 'round'; k.beginPath(); esq.slice(0, 5).forEach((q, i) => i ? k.lineTo(q[0] + 2.5, q[1]) : k.moveTo(q[0] + 1, q[1] + 3)); k.stroke();
+  k.strokeStyle = P[0]; k.lineWidth = 1.8; k.globalAlpha *= .55; for (let j = 0; j < 3; j++) { const i = 2 + j * 2, a = luz[Math.min(i, n)], b = meio[Math.min(i, n)]; k.beginPath(); k.moveTo(a[0], a[1]); k.lineTo((a[0] + b[0]) / 2, a[1] + 7); k.lineTo(b[0], b[1] + 2); k.stroke(); } k.restore();
+  if (quebra) for (let j = 0; j < 3; j++) { const yy = y - h * (.25 + .22 * j); Poly(k, [[x - w * .3 + j * 6, yy], [x - w * .06 + j * 5, yy - 5], [x + w * .15 + j * 4, yy - 18]], 3, P[0]); }
 }
 
 // ------------------------------------------------------------------ efeitos ------------------------------------------------------------------

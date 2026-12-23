@@ -85,11 +85,11 @@ function liga(arg) {
   if (iDe(ligaSel) < 0 || !P.ligaAberta(iDe(ligaSel))) ligaSel = LG[P.ligaAtual()].id;
   const x = LG[iDe(ligaSel)], [w, h] = TRN.TAM[x.roupa] || [80, 140], venc = P.ligaVenceu(x.id), nV = prog.liga.venc.length;
   const carta = (y, j) => { const ab = P.ligaAberta(j), v = P.ligaVenceu(y.id);
-    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(cena/mini/${y.arena}.webp);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
+    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(hd/mini/${y.arena}.webp);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
   const sec = (t, ...cl) => `<div class="sub">${t}</div><div class="lgG n${cl.length > 1 ? 5 : 4}">${LG.map((y, j) => cl.includes(y.classe) ? carta(y, j) : '').join('')}</div>`;
-  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(cena/mini/${x.arena}.webp)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(hd/mini/${x.arena}.webp)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
     <div class="h trNm">${x.nome}</div><div class="mut"><span class="chip" style="background:${COR_TIPO[x.tipo]}">${x.tipo}</span> ${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv}</div>
-    <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
+    <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
     <div class="trMo">${venc ? `${x.ins.toUpperCase()} · REMATCH <b class="cMo">${TRN.LIGA_REVANCHE}</b>` : `<b class="cMo">${x.moedas.toLocaleString('en')}</b> COINS + OUTFIT`}</div>
     <div class="acoes"><div class="btn volt" id="lgVai">${venc ? 'Rematch' : 'Challenge'}</div><div class="btn vid mini" id="lgVolta">Back to home</div></div></div>
     <div class="trDir">${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR · CHAMPION', 'ELITE FOUR', 'CHAMPION')}</div>`;
@@ -107,7 +107,7 @@ function treinador() {
     <div class="btn vid mini" id="trVolta">Back to home</div></div>
     <div class="trDir">${TRN.COM_COR.has(t.roupa) ? `<div class="sub">OUTFIT COLOR</div><div class="trCores"><div class="trCor ${t.cor ? '' : 'on'}" data-c="" title="Original"><i class="orig"></i></div>${TRN.CORES.map(k => `<div class="trCor ${t.cor === k ? 'on' : ''}" data-c="${k}" title="${k}"><i style="background:${TRN.COR_HEX[k]}"></i></div>`).join('')}</div>` : ''}
     <div class="sub" style="margin-top:14px">TITLE</div><div class="trChips">${TRN.TITULOS.map(x => { const tem = P.temTitulo(x.id); return `<div class="trChip ${t.titulo === x.id ? 'on' : ''} ${tem ? '' : 'trava'}" data-t="${x.id}">${x.txt}${tem ? '' : ` · ${x.liga} BADGES`}</div>`; }).join('')}</div>
-    <div class="sub" style="margin-top:14px">FAVOURITE POKÉMON</div><div class="trFav" id="trFav">${P.favorito() ? `<img src="home_m/${P.favorito()}.webp" alt="" draggable="false"><b>${ESPECIES[P.favorito()].nome}</b>` : ''}<span class="btn vid mini">Change</span></div>
+    <div class="sub" style="margin-top:14px">FAVOURITE POKÉMON</div><div class="trFav" id="trFav">${P.favorito() ? `<img src="hd/home/${P.favorito()}.webp" alt="" draggable="false"><b>${ESPECIES[P.favorito()].nome}</b>` : ''}<span class="btn vid mini">Change</span></div>
     <div class="sub" style="margin-top:14px">VICTORY POSE</div><div class="trChips">${TRN.POSES.map(x => `<div class="trChip ${t.pose === x.id ? 'on' : ''}" data-p="${x.id}">${x.nome}</div>`).join('')}</div>
     <div class="sub" style="margin-top:18px">OUTFITS</div><div class="trGrade">${TRN.ROUPAS.filter(r => !r.preco && !r.liga).map(carta).join('')}</div>
     <div class="sub" style="margin-top:18px">LEAGUE OUTFITS · BEAT THEM IN THE TRAINER LEAGUE</div><div class="trGrade">${TRN.ROUPAS.filter(r => r.liga).map(carta).join('')}</div>
@@ -205,7 +205,7 @@ export function meuCartao() {
 export function cartaoTreinador(x) {
   const n = v => Math.max(0, Math.min(1e6, Math.floor(+v || 0))), pts = n(x.pontos), fx = P.faixaDe(pts), v = n(x.v), d = n(x.d), tot = v + d, fav = ESPECIES[x.fav] ? +x.fav : 0, ins = Array.isArray(x.ins) ? x.ins : [];
   const roupa = TRN.roupaValida(x.roupa) ? x.roupa : 'm0', cor = TRN.corValida(x.cor) ? x.cor : null, tit = TRN.tituloValido(x.titulo) ? TRN.tituloTxt(x.titulo) : '';
-  return `<div class="cT" style="--c:${fx.cor}"><div class="cTcena" style="--g:${fav ? grad(ESPECIES[fav].tipos[0]) : 'linear-gradient(#5B8DEF,#3657C9)'}"><img class="cTtr" src="${TRN.src(roupa, cor)}" alt="" draggable="false">${fav ? `<img class="cTfav" src="home_m/${fav}.webp" alt="" title="${ESPECIES[fav].nome}" draggable="false">` : ''}</div>
+  return `<div class="cT" style="--c:${fx.cor}"><div class="cTcena" style="--g:${fav ? grad(ESPECIES[fav].tipos[0]) : 'linear-gradient(#5B8DEF,#3657C9)'}"><img class="cTtr" src="${TRN.src(roupa, cor)}" alt="" draggable="false">${fav ? `<img class="cTfav" src="hd/home/${fav}.webp" alt="" title="${ESPECIES[fav].nome}" draggable="false">` : ''}</div>
     <div class="cTnm h">${esc(x.nick || 'Trainer')}</div>${tit ? `<div class="cTit">${tit}</div>` : ''}
     <div class="cTrk"><b>${fx.n}</b><span>${pts.toLocaleString('en')} PTS</span></div>
     <div class="cTins">${TRN.LIGA.map(y => `<i class="${ins.includes(y.id) ? 'on' : ''}" style="--t:${COR_TIPO[y.tipo] || '#fff'}" title="${y.ins}"></i>`).join('')}</div>
@@ -228,7 +228,7 @@ async function podio(net, top) {
   for (const r of tr) (r.uid === net.uid ? Promise.resolve(prog.treinador) : net.perfilDe(r.uid)).then(p => { const im = [...el.querySelectorAll('.podP')].find(x => x.dataset.u === r.uid); if (im && p && TRN.roupaValida(p.roupa)) im.querySelector('img').src = TRN.src(p.roupa, TRN.corValida(p.cor) ? p.cor : null); }).catch(() => {});
 }
 function escolherFav() {
-  const grade = q => P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q)).map(d => `<div class="oP ${d === P.favorito() ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${ESPECIES[d].nome}</span></div>`).join('') || '<span class="mut">Nothing here</span>';
+  const grade = q => P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q)).map(d => `<div class="oP ${d === P.favorito() ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="hd/home/${d}.webp"><span>${ESPECIES[d].nome}</span></div>`).join('') || '<span class="mut">Nothing here</span>';
   const f = modal(`<div class="h tit">Favourite Pokémon</div><input class="busca" id="fvB" placeholder="Search" autocomplete="off"><div class="oGrade fvG" id="fvG"></div>`, m => {
     const g = m.querySelector('#fvG'), pinta = q => { g.innerHTML = grade(q); for (const b of g.querySelectorAll('[data-d]')) b.onclick = () => { P.usarFav(+b.dataset.d); f(); refazer('treinador'); }; };
     pinta(''); m.querySelector('#fvB').oninput = e => pinta(e.target.value.trim().toUpperCase()); });
@@ -242,21 +242,21 @@ function casa() {
   const ms = P.missoesHoje(), msF = ms.filter(m => m.pego).length, msP = ms.filter(m => m.n >= (P.MISSOES.find(x => x.id === m.id) || {}).alvo && !m.pego).length;
   const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego;
   const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length, lgFim = lgN >= TRN.LIGA.length, arP = localStorage.getItem('alvArenaMapa') || 'random';
-  const foto = (k, cl, ir, html, id) => `<div class="kF ${cl}" ${ir ? `data-ir="${ir}"` : ''} ${id ? `id="${id}"` : ''} style="--f:url(cena/mini/${k}.webp)">${html}</div>`;
+  const foto = (k, cl, ir, html, id) => `<div class="kF ${cl}" ${ir ? `data-ir="${ir}"` : ''} ${id ? `id="${id}"` : ''} style="--f:url(hd/mini/${k}.webp)">${html}</div>`;
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">${cartaoTreinador(meuCartao())}
     <div class="cTbar"><div class="bar"><i style="width:${pct}%;background:${fx.cor}"></i></div><small>${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} PTS TO ${prox.n} · NEW POKÉMON` : 'TOP RANK REACHED'}</small></div>
     ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}<div class="btn vid mini" id="hTrE">Edit trainer</div></div>
   <div class="hMeio">
     ${foto(lgX.arena, 'kLiga', 'liga', `<img class="kTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false"><div class="kTx"><small>TRAINER LEAGUE · ${lgN} / ${TRN.LIGA.length}</small><b>${lgFim ? 'You are the Champion' : lgX.classe + ' ' + lgX.nome}</b></div>
-      <div class="kPk">${lgX.time.map(d => `<img src="home_m/${d}.webp" alt="" draggable="false">`).join('')}</div><div class="btn volt">${lgFim ? 'Rematch' : 'Challenge'}</div>`)}
+      <div class="kPk">${lgX.time.map(d => `<img src="hd/home/${d}.webp" alt="" draggable="false">`).join('')}</div><div class="btn volt">${lgFim ? 'Rematch' : 'Challenge'}</div>`)}
     <div class="kLinha">
-      <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
+      <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="hd/it/${P.SEGURA[P.itemDe(d)].img}.webp">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
       <div class="kJogar">${foto('gym', 'kOn', '', '<b>Online battle</b>', 'hOn')}${foto(arP === 'random' ? 'quarry' : arP, 'kAr', '', '<b>Arena</b>', 'hLuta')}</div></div>
     <div class="kLinha tres">
       ${foto('meadow', 'kMs', 'missoes', `<b>Missions</b><div class="kBarras">${ms.map(m => { const al = (P.MISSOES.find(x => x.id === m.id) || {}).alvo || m.alvo || 1; return `<i class="${m.pego ? 'ok' : m.n >= al ? 'pr' : ''}"><u style="width:${Math.min(100, m.n / al * 100)}%"></u></i>`; }).join('')}</div><small>${msP ? `${msP} REWARD${msP > 1 ? 'S' : ''} TO CLAIM` : `${msF} / ${ms.length} CLAIMED`}</small>`)}
-      ${foto('forest', 'kCap', 'missoes', `${cap.dex ? `<img class="kSil ${cap.pego ? 'visto' : ''}" src="home_m/${cap.dex}.webp" alt="" draggable="false">` : ''}<b>Capture</b><small>${cap.dex ? cap.pego ? 'CAUGHT TODAY' : 'TODAY' : 'NONE TODAY'}</small>`)}
-      ${foto('ruins', 'kRaid', 'missoes', `${rd.dex ? `<img class="kSil ${rd.pego ? 'visto' : ''}" src="home_m/${rd.dex}.webp" alt="" draggable="false">` : ''}<b>Legendary raid</b><small>${rd.pego ? 'CAUGHT THIS WEEK' : rdOn ? `${P.RAID_TENTATIVAS - rd.tent} TRIES LEFT` : 'OPENS SATURDAY'}</small>`)}</div>
+      ${foto('forest', 'kCap', 'missoes', `${cap.dex ? `<img class="kSil ${cap.pego ? 'visto' : ''}" src="hd/home/${cap.dex}.webp" alt="" draggable="false">` : ''}<b>Capture</b><small>${cap.dex ? cap.pego ? 'CAUGHT TODAY' : 'TODAY' : 'NONE TODAY'}</small>`)}
+      ${foto('ruins', 'kRaid', 'missoes', `${rd.dex ? `<img class="kSil ${rd.pego ? 'visto' : ''}" src="hd/home/${rd.dex}.webp" alt="" draggable="false">` : ''}<b>Legendary raid</b><small>${rd.pego ? 'CAUGHT THIS WEEK' : rdOn ? `${P.RAID_TENTATIVAS - rd.tent} TRIES LEFT` : 'OPENS SATURDAY'}</small>`)}</div>
   </div>`;
   const C = $('metaCorpo');
   for (const b of C.querySelectorAll('[data-ir]')) b.onclick = () => abrir(b.dataset.ir);
@@ -296,12 +296,12 @@ async function online() {
   function pintaSlots() { $('oTimeTit').textContent = `YOUR TEAM · ${time.length}/${n}`;
     $('oSlots').className = 'oSlots n' + n;
     $('oSlots').innerHTML = Array.from({length: n}, (_, i) => { const d = time[i]; if (!d) return `<div class="oSl vazio"><b>${i + 1}</b></div>`;
-      return `<div class="oSl" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}" title="Remove"><img src="home_m/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="itens/${P.SEGURA[P.itemDe(d)].img}.png">` : ''}<span>${ESPECIES[d].nome}</span><i>×</i></div>`; }).join('');
+      return `<div class="oSl" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}" title="Remove"><img src="hd/home/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="hd/it/${P.SEGURA[P.itemDe(d)].img}.webp">` : ''}<span>${ESPECIES[d].nome}</span><i>×</i></div>`; }).join('');
     for (const b of $('oSlots').querySelectorAll('[data-d]')) b.onclick = () => tirar(+b.dataset.d); }
   function pintaGrade() { const q = busca.trim().toUpperCase();
     const l = P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q) || ESPECIES[d].tipos.some(t => t.startsWith(q)));
     $('oGrade').innerHTML = l.map(d => { const i = time.indexOf(d);
-      return `<div class="oP ${i >= 0 ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${ESPECIES[d].nome}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}${P.fav(d) ? '<i class="oFav">★</i>' : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
+      return `<div class="oP ${i >= 0 ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="hd/home/${d}.webp"><span>${ESPECIES[d].nome}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}${P.fav(d) ? '<i class="oFav">★</i>' : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
     for (const b of $('oGrade').querySelectorAll('[data-d]')) b.onclick = () => { const d = +b.dataset.d; time.includes(d) ? tirar(d) : por(d); }; }
   function por(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); if (time.length >= n) return aviso('TEAM IS FULL · TAP ONE IN YOUR TEAM TO REMOVE IT'); time.push(d); guarda(); pintaTudo(); }
   function tirar(d) { if (buscaOn) return aviso('CANCEL THE SEARCH TO CHANGE YOUR TEAM'); time = time.filter(x => x !== d); guarda(); pintaTudo(); }
@@ -444,14 +444,14 @@ function abrirTroca(con) {
     : S.okEle && !S.okEu ? `${nome} CONFIRMED` : 'BOTH PICKED · CONFIRM TO TRADE';
   function pintaEsq() { if (S.morto && S.fase !== 'feito') return; const e = $('trcEsq'); if (!e) return;
     if (S.fase === 'feito') { const g = S.ganhou;
-      e.innerHTML = `<div class="sub">TRADE · ${nome}</div><div class="trcFeito"><img src="home_m/${g}.webp"><div class="h">Trade complete</div><div class="mut">${nm(g).toUpperCase()} JOINED YOUR COLLECTION</div></div>
+      e.innerHTML = `<div class="sub">TRADE · ${nome}</div><div class="trcFeito"><img src="hd/home/${g}.webp"><div class="h">Trade complete</div><div class="mut">${nm(g).toUpperCase()} JOINED YOUR COLLECTION</div></div>
         <div class="trcBts"><div class="btn ${S.morto ? 'vid desl' : 'volt'}" id="trcDeNovo">Trade again</div><div class="btn vid" id="trcSai">Done</div></div>`;
       $('trcDeNovo').onclick = () => { if (S.morto) return; S.fase = 'escolha'; pintaEsq(); pintaGrade(); };
       $('trcSai').onclick = () => { fecharTroca(); abrir('online'); }; return; }
     const meuF = S.meu ? P.fichaTroca(S.meu) : null, jaTem = S.dele && P.tem(S.dele), pode = S.meu && S.dele && !jaTem && S.fase === 'escolha' && !S.okEu;
     e.innerHTML = `<div class="sub">TRADE · ${nome}</div><div class="trcPar">
-      <div class="trcSlot ${S.okEu ? 'ok' : ''}"><div class="sub">YOU GIVE</div>${S.meu ? `<img src="home_m/${S.meu}.webp"><b>${nm(S.meu)}</b>${info(meuF)}` : '<span class="mut">Pick one below</span>'}</div>
-      <div class="trcSlot ${S.okEle ? 'ok' : ''}"><div class="sub">YOU GET</div>${S.dele ? `<img src="home_m/${S.dele}.webp"><b>${nm(S.dele)}</b>${jaTem ? '<em class="ruim">ALREADY YOURS</em>' : info(S.ficha)}` : `<span class="mut">${nome} is choosing</span>`}</div></div>
+      <div class="trcSlot ${S.okEu ? 'ok' : ''}"><div class="sub">YOU GIVE</div>${S.meu ? `<img src="hd/home/${S.meu}.webp"><b>${nm(S.meu)}</b>${info(meuF)}` : '<span class="mut">Pick one below</span>'}</div>
+      <div class="trcSlot ${S.okEle ? 'ok' : ''}"><div class="sub">YOU GET</div>${S.dele ? `<img src="hd/home/${S.dele}.webp"><b>${nm(S.dele)}</b>${jaTem ? '<em class="ruim">ALREADY YOURS</em>' : info(S.ficha)}` : `<span class="mut">${nome} is choosing</span>`}</div></div>
       <div class="mut trcEst">${estado()}</div>
       <div class="trcBts"><div class="btn ${pode ? 'volt' : 'vid desl'}" id="trcOk">${S.okEu ? 'Confirmed' : 'Confirm trade'}</div><div class="btn vid" id="trcSai">Leave</div></div>`;
     $('trcOk').onclick = () => { if (!(S.meu && S.dele && !P.tem(S.dele) && S.fase === 'escolha' && !S.okEu) || P.motivoTroca(S.meu)) return;
@@ -462,7 +462,7 @@ function abrirTroca(con) {
     const b = S.busca.toLowerCase(), l = P.donos().sort((a, c) => a - c).filter(d => !b || nm(d).toLowerCase().includes(b));
     g.classList.toggle('desl', S.okEu);
     g.innerHTML = l.map(d => { const m = P.motivoTroca(d) || (S.donosDele && S.donosDele.has(d) ? 'THEY HAVE IT' : null);
-      return `<div class="trcP ${m ? 'desl' : ''} ${S.meu === d ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="home_m/${d}.webp"><span>${nm(d)}</span>${m ? `<em>${m}</em>` : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
+      return `<div class="trcP ${m ? 'desl' : ''} ${S.meu === d ? 'sel' : ''}" data-d="${d}"><img loading="lazy" src="hd/home/${d}.webp"><span>${nm(d)}</span>${m ? `<em>${m}</em>` : ''}</div>`; }).join('') || '<span class="mut">Nothing here</span>';
     for (const c of g.querySelectorAll('.trcP:not(.desl)')) c.onclick = () => escolher(+c.dataset.d); }
   function escolher(d) { if (S.fase !== 'escolha' || S.okEu || P.motivoTroca(d)) return; S.meu = d; S.okEu = S.okEle = false;
     enviar({k: 'tpick', d, p: P.fichaTroca(d)}); pintaEsq(); pintaGrade(); }
@@ -514,11 +514,11 @@ function dica(d) {
 }
 function cartaCol(d) {
   const e = ESPECIES[d], t = P.tem(d), r = prog.reg[d];
-  if (!t && !r) { const [h, c] = dica(d); return `<div class="cc falta" data-d="${d}"><img src="home_m/${d}.webp" loading="lazy" draggable="false"><div class="nm">???</div><div class="nr">#${pad(d)}</div><div class="st" style="color:${c}">${h}</div></div>`; }
-  if (!t) return `<div class="cc ev" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="home_m/${d}.webp" loading="lazy" draggable="false"><div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">EVOLVED</div></div>`;
+  if (!t && !r) { const [h, c] = dica(d); return `<div class="cc falta" data-d="${d}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false"><div class="nm">???</div><div class="nr">#${pad(d)}</div><div class="st" style="color:${c}">${h}</div></div>`; }
+  if (!t) return `<div class="cc ev" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false"><div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">EVOLVED</div></div>`;
   const ds = P.descansa(d), rz = P.resumoEvo(d);
   const st = ds ? `<span style="color:#FF7A9A">RESTING · ${mmss(ds)}</span>` : rz.pronto ? `<span style="color:var(--volt)">${rz.txt}</span>` : rz.txt;
-  return `<div class="cc ${ds ? 'resta' : ''}" data-d="${d}" style="--g:${grad(e.tipos[0])}"><b class="fav ${P.fav(d) ? 'on' : ''}" data-fav="${d}" title="Favorite">★</b><img src="home_m/${d}.webp" loading="lazy" draggable="false">
+  return `<div class="cc ${ds ? 'resta' : ''}" data-d="${d}" style="--g:${grad(e.tipos[0])}"><b class="fav ${P.fav(d) ? 'on' : ''}" data-fav="${d}" title="Favorite">★</b><img src="hd/home/${d}.webp" loading="lazy" draggable="false">
     <div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">${st}</div>${rz.pct != null ? `<div class="bar"><i style="width:${Math.min(100, rz.pct * 100)}%"></i></div>` : ''}</div>`;
 }
 let colPos = null;
@@ -618,7 +618,7 @@ async function ficha(d) {
   const rz = P.resumoEvo(d), ds = P.descansa(d);
   const known = (A.APRENDE[d] || []).filter(n => GOLPES[n]);
   $('metaCorpo').innerHTML = `
-  <div class="fEsq" style="--g:${grad(e.tipos[0])}"><b class="fav grande ${P.fav(d) ? 'on' : ''}" id="fFav" title="Favorite">★</b><img src="home/${d}.png" draggable="false"><div class="fNome">${e.nome}</div><div class="nr">#${pad(d)}</div>
+  <div class="fEsq" style="--g:${grad(e.tipos[0])}"><b class="fav grande ${P.fav(d) ? 'on' : ''}" id="fFav" title="Favorite">★</b><img src="hd/home/${d}.webp" draggable="false"><div class="fNome">${e.nome}</div><div class="nr">#${pad(d)}</div>
     <div class="tp">${chips(e.tipos)}</div>
     <div class="mut fRes">${p.lutas} battles · ${p.v} wins · ${p.ko} KOs · ${rz.txt.toLowerCase()}</div></div>
   <div class="fMeio">
@@ -668,7 +668,7 @@ function modal(html, ligacoes, fixo) {
   ligacoes(m); return () => m.classList.remove('on', 'fixo');
 }
 // ---------- v99: árvore de evolução da família ----------
-const icoEvo = k => k === 'cabo' ? '<em class="icoCabo"></em>' : `<img class="icoEvo" src="itens/evo/${k}.png" alt="">`;
+const icoEvo = k => k === 'cabo' ? '<em class="icoCabo"></em>' : `<img class="icoEvo" src="hd/it/evo/${k}.webp" alt="">`;
 function linhaReq(d, r, minha) {
   const ps = P.partesEvo(d, r), ls = ps.map(x => `<div class="rq ${minha && x.ok ? 'ok' : ''}">${x.k === 'p' || x.k === 'i' ? icoEvo(r[x.k]) : x.k === 't' ? icoEvo('cabo') : ''}<span>${x.txt}</span>${minha && x.meta ? `<b>${x.cur}/${x.meta}</b>` : ''}${minha && x.ok ? '<i>✓</i>' : ''}</div>`);
   if (r.ou) { const b = Math.min(prog.batalhas[d] || 0, r.ou); ls.push(`<div class="rq ou ${minha && b >= r.ou ? 'ok' : ''}"><span>or battle ${r.ou} times</span>${minha ? `<b>${b}/${r.ou}</b>` : ''}</div>`); }
@@ -685,7 +685,7 @@ function noEvo(x, d, seta) {
     else { const g = ps.find(q => q.compra && q.compra.seg); if (g) acao = `<div class="btn vid mini" data-dar="${x}|${g.compra.k}">Give ${g.compra.nome} · ${g.compra.m}</div>`; }
     if (dono) acao = '';
   }
-  return `<div class="nEvo ${eu ? 'eu' : ''} ${minha ? 'minha' : ''}" style="--g:${grad(e.tipos[0])}"><img src="home_m/${x}.webp" alt=""><div class="nm">${e.nome}</div>
+  return `<div class="nEvo ${eu ? 'eu' : ''} ${minha ? 'minha' : ''}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${x}.webp" alt=""><div class="nm">${e.nome}</div>
     ${eu ? '<div class="tag">THIS ONE</div>' : dono ? '<div class="tag dono">OWNED</div>' : ''}${seta ? `<div class="rqs">${linhaReq(d, seta.r, minha)}</div>` : ''}${acao}</div>`;
 }
 function arvoreEvo(d) {
@@ -711,7 +711,7 @@ function escolherGolpe(d, i, known) {
      ok.onclick = () => { if (!sel) return; const r = P.trocarGolpe(d, i, sel); f(); if (r) aviso(r); else aviso('MOVE LEARNED', 1); abrir('ficha', d); };
      const obs = new MutationObserver(() => { if (m.classList.contains('on') && m.contains(cv)) return; obs.disconnect(); if (!document.querySelector('.pvG')?.isConnected || !m.classList.contains('on')) J.previaGolpe && J.previaGolpe(); }); obs.observe(m, {attributes: true, attributeFilter: ['class'], childList: true}); });
 }
-const imgIt = k => `<img class="itIco" src="itens/${P.SEGURA[k].img}.png" alt="">`;
+const imgIt = k => `<img class="itIco" src="hd/it/${P.SEGURA[k].img}.webp" alt="">`;
 function itemFicha(d) {
   const k = P.itemDe(d);
   return `<div class="itF" id="bItem">${k ? `${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small>${megaInfo(k)}</div>` : `<div><b>None</b><small>${Object.keys(prog.segura).length ? 'Tap to give an item' : 'Buy held items in the Shop'}</small></div>`}<span class="trc">CHANGE</span></div>`;
@@ -745,8 +745,8 @@ let treinoSel = null, alvoSel = 202;
 function treino(d) {
   const gm = $('metaCorpo').querySelector('.gradeMini'), y = gm ? gm.scrollTop : 0; if (d) treinoSel = d; const ds = P.donos(); if (!ds.includes(treinoSel)) treinoSel = ds[0];
   $('metaCorpo').innerHTML = `<div class="cab"><h1>Training</h1></div>
-   <div class="gradeMini">${ds.map(x => `<div class="mn ${x === treinoSel ? 'on' : ''}" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="home_m/${x}.webp" loading="lazy"><b>${ESPECIES[x].nome}</b></div>`).join('')}</div>
-   <div class="glass barraTreino"><span class="h btT">Target</span>${ALVOS.filter(a => ESPECIES[a]).map(a => `<div class="alvo ${a === alvoSel ? 'on' : ''}" data-a="${a}"><img src="home_m/${a}.webp"><b>${ESPECIES[a].nome}</b></div>`).join('')}
+   <div class="gradeMini">${ds.map(x => `<div class="mn ${x === treinoSel ? 'on' : ''}" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="hd/home/${x}.webp" loading="lazy"><b>${ESPECIES[x].nome}</b></div>`).join('')}</div>
+   <div class="glass barraTreino"><span class="h btT">Target</span>${ALVOS.filter(a => ESPECIES[a]).map(a => `<div class="alvo ${a === alvoSel ? 'on' : ''}" data-a="${a}"><img src="hd/home/${a}.webp"><b>${ESPECIES[a].nome}</b></div>`).join('')}
     <div class="mut btG">${ESPECIES[treinoSel].nome} · ${P.golpesDe(treinoSel).join(' · ')}</div><div class="btn volt" id="bTr">Start training</div></div>`;
   for (const c of $('metaCorpo').querySelectorAll('[data-d]')) c.onclick = () => treino(+c.dataset.d);
   for (const c of $('metaCorpo').querySelectorAll('[data-a]')) c.onclick = () => { alvoSel = +c.dataset.a; treino(); };
@@ -759,10 +759,10 @@ function centro() {
   const r = P.donos().filter(P.descansa).sort((a, b) => P.descansa(a) - P.descansa(b));
   $('metaCorpo').innerHTML = `<div class="cab"><h1>Poké Center</h1><span class="mut cnt">HEAL NOW · ${P.MOEDAS_CURA} COINS</span>
     ${r.length > 1 ? `<div class="btn vid mini" id="bTudo">Heal all · ${P.MOEDAS_CURA * r.length}</div>` : ''}</div>
-   <div class="listaCentro">${r.map(d => { const u = prog.poke[d].ult || {}; return `<div class="glass cent" data-d="${d}"><img src="home_m/${d}.webp"><div class="ci">
+   <div class="listaCentro">${r.map(d => { const u = prog.poke[d].ult || {}; return `<div class="glass cent" data-d="${d}"><img src="hd/home/${d}.webp"><div class="ci">
      <div class="h nm">${ESPECIES[d].nome}</div><div class="tempo" data-t="${d}">${mmss(P.descansa(d))}</div><div class="mut">UNTIL READY</div>
      <div class="ult"><span><b>${u.t != null ? mmss(u.t * 1000) : '—'}</b>IN COMBAT</span><span><b>${u.dano ?? '—'}</b>DAMAGE</span><span><b>${u.por || '—'}</b>KNOCKED OUT BY</span></div>
-     <div class="btn vid mini" data-c="${d}">Heal · ${P.MOEDAS_CURA}</div></div></div>`; }).join('') || `<div class="vazio glass ctOk"><img src="home_m/113.webp" alt="" draggable="false"><div class="h">Everyone is ready to fight</div><div class="mut">Pokémon that faint in battle come here to rest.</div><div class="btn volt" id="ctVai">Go to the Arena</div></div>`}</div>`;
+     <div class="btn vid mini" data-c="${d}">Heal · ${P.MOEDAS_CURA}</div></div></div>`; }).join('') || `<div class="vazio glass ctOk"><img src="hd/home/113.webp" alt="" draggable="false"><div class="h">Everyone is ready to fight</div><div class="mut">Pokémon that faint in battle come here to rest.</div><div class="btn volt" id="ctVai">Go to the Arena</div></div>`}</div>`;
   if ($('ctVai')) $('ctVai').onclick = () => J.irArena();
   for (const b of $('metaCorpo').querySelectorAll('[data-c]')) b.onclick = () => { const e = P.curar(+b.dataset.c); if (e) aviso(e); else aviso('HEALED', 1); abrir('centro'); };
   if ($('bTudo')) $('bTudo').onclick = () => { if (prog.moedas < P.MOEDAS_CURA * r.length) return aviso('NOT ENOUGH COINS'); for (const d of r) P.curar(d); aviso('ALL HEALED', 1); abrir('centro'); };
@@ -783,7 +783,7 @@ function inicio() {
     <div class="btn vid mini" id="iAleat">Random team</div><div class="btn volt" id="iOk">Start</div></div>`;
   const marcar = () => {
     $('iCnt').textContent = iniSel.length;
-    $('iSl').innerHTML = iniSel.map(d => `<img src="home_m/${d}.webp" data-x="${d}" title="${ESPECIES[d].nome}">`).join('');
+    $('iSl').innerHTML = iniSel.map(d => `<img src="hd/home/${d}.webp" data-x="${d}" title="${ESPECIES[d].nome}">`).join('');
     for (const i of $('iSl').querySelectorAll('[data-x]')) i.onclick = () => { iniSel = iniSel.filter(d => d !== +i.dataset.x); marcar(); };
     for (const c of $('gIni').querySelectorAll('.cc')) c.classList.toggle('sel', iniSel.includes(+c.dataset.d));
     $('iOk').classList.toggle('desl', iniSel.length !== N);
@@ -791,7 +791,7 @@ function inicio() {
   const montar = () => {
     const q = iniBusca.trim().toUpperCase();
     const l = pool.filter(d => (!iniTipo || ESPECIES[d].tipos.includes(iniTipo)) && (!q || ESPECIES[d].nome.toUpperCase().includes(q) || String(d) === q));
-    $('gIni').innerHTML = l.map(d => { const e = ESPECIES[d]; return `<div class="cc" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="home_m/${d}.webp" loading="lazy" draggable="false">
+    $('gIni').innerHTML = l.map(d => { const e = ESPECIES[d]; return `<div class="cc" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false">
       <div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="tp">${chips(e.tipos)}</div></div>`; }).join('') || '<div class="mut vazio">No Pokémon found.</div>';
     $('gIni').onclick = ev => { const c = ev.target.closest('.cc'); if (!c) return;
       const d = +c.dataset.d; if (iniSel.includes(d)) iniSel = iniSel.filter(x => x !== d); else if (iniSel.length >= N) return aviso(`ALREADY ${N} PICKED`); else iniSel.push(d); marcar(); };
@@ -813,7 +813,7 @@ function loja() {
   const todas = Object.entries(P.SEGURA).filter(([, it]) => it.mega), pedras = todas.filter(([k, it]) => P.tem(it.mega) && !P.temSegura(k)), pedrasFora = todas.filter(([k, it]) => !P.tem(it.mega) && !P.temSegura(k)).length;
   const ofs = l.of.filter(d => !l.vendido.includes(d) && !P.tem(d)), itens = Object.entries(P.SEGURA).filter(([k, it]) => !it.mega && !P.temSegura(k));
   $('metaCorpo').innerHTML = `<div class="cab"><h1>Shop</h1><span class="mut cnt">${ofs.length} POKÉMON TODAY</span><div class="btn vid mini" id="bRenova" style="margin-left:auto"><span class="mo"></span>${P.MOEDAS_RENOVA} · New offers</div></div>
-   <div class="ofertas">${ofs.map(d => { const e = ESPECIES[d], cap = prog.reg && prog.reg[d]; return `<div class="of" style="--g:${grad(e.tipos[0])}">${cap ? '<i class="jaCap" title="Caught before"></i>' : ''}<img src="home_m/${d}.webp"><div class="nm h">${e.nome}</div><div class="tp">${chips(e.tipos)}</div>
+   <div class="ofertas">${ofs.map(d => { const e = ESPECIES[d], cap = prog.reg && prog.reg[d]; return `<div class="of" style="--g:${grad(e.tipos[0])}">${cap ? '<i class="jaCap" title="Caught before"></i>' : ''}<img src="hd/home/${d}.webp"><div class="nm h">${e.nome}</div><div class="tp">${chips(e.tipos)}</div>
      <div class="btn volt" data-b="${d}"><span class="mo"></span>${P.preco(d).toLocaleString('en')}</div></div>`; }).join('') || '<div class="mut vazio">You bought every offer today. Tap New offers for more.</div>'}</div>
    <div class="sub" style="margin:22px 0 10px">HELD ITEMS <span class="mut">· BUY ONCE, ANY POKÉMON CAN HOLD IT</span></div>
    <div class="segura">${itens.map(([k, it]) => `<div class="glass sg" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn volt mini"><span class="mo"></span>${it.m.toLocaleString('en')}</div></div>`).join('') || '<div class="mut">You own every held item.</div>'}</div>
@@ -829,7 +829,7 @@ function loja() {
     const k = b.dataset.i;
     if (k === 'tp1' || k === 'tp2') { const it = P.ITENS[k]; return confirmar(`Buy ${it.nome} for ${it.m} coins?`, () => { const r = P.usarItem(k); if (r) aviso(r); else aviso(it.txt.toUpperCase(), 1); abrir('loja'); }); }
     const l2 = P.donos().filter(d => P.caminhos(d).some(c => c.r.b || c.r.ou));
-    const f = modal(`<div class="h tit">Give a Rare Candy to…</div><div class="gradeMini">${l2.map(x => `<div class="mn" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="home_m/${x}.webp"><b>${ESPECIES[x].nome}</b></div>`).join('') || '<div class="mut">No Pokémon that can evolve.</div>'}</div>`,
+    const f = modal(`<div class="h tit">Give a Rare Candy to…</div><div class="gradeMini">${l2.map(x => `<div class="mn" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="hd/home/${x}.webp"><b>${ESPECIES[x].nome}</b></div>`).join('') || '<div class="mut">No Pokémon that can evolve.</div>'}</div>`,
       m => { for (const c of m.querySelectorAll('[data-d]')) c.onclick = () => { const r = P.usarItem('doce', +c.dataset.d); f(); if (r) aviso(r); else aviso('+1 BATTLE', 1); if (prog.fila.length) seguirFila(); else abrir('loja'); }; });
   };
 }
@@ -855,7 +855,7 @@ function missoes() {
          ${u ? `<div class="mut" style="width:100%;font-size:12px">LAST SEASON (${u.mes}): ${u.faixa} · +${u.moedas} COINS</div>` : ''}</div>`; })()}
      ${(() => { const r = P.resumoArena(20); return r.n ? `<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div class="mut">ARENA · LAST ${r.n}: <b style="color:var(--voltT)">${r.v}W</b> <b style="color:var(--coral)">${r.d}L</b>${r.e ? ` ${r.e}D` : ''} · ${Math.round(r.v / r.n * 100)}%</div><div class="btn vid mini" id="bLog" style="margin-left:auto">Copy log</div></div>` : ''; })()}</div>
 </div>
-   <div class="capt glass">${P.raidAberto() && !P.raidSemana().pego && P.raidSemana().dex ? raidHtml(true) : ''}${cd ? `<div class="sub" style="color:var(--coral)">CAPTURE CHALLENGE · TODAY</div><img src="home_m/${cap.dex}.webp" class="${cap.pego ? '' : 'sil'}">
+   <div class="capt glass">${P.raidAberto() && !P.raidSemana().pego && P.raidSemana().dex ? raidHtml(true) : ''}${cd ? `<div class="sub" style="color:var(--coral)">CAPTURE CHALLENGE · TODAY</div><img src="hd/home/${cap.dex}.webp" class="${cap.pego ? '' : 'sil'}">
      <div class="h nm">${cap.pego ? cd.nome : '???'}</div><div class="tp">${chips(cd.tipos)}</div>
      <div class="mut">${cap.pego ? 'Caught! A new challenge comes tomorrow.' : `A wild boss with ${P.CHEFE_HP}× HP. Beat it 1v1 to catch it.`}</div>
      ${cap.pego ? '' : `<div class="btn volt" id="bCap">Fight with ${ESPECIES[capLutador()].nome}</div><div class="mut" style="font-size:12px">Uses the first Pokémon of your Arena team</div>`}` : '<div class="mut">No challenge today.</div>'}
@@ -864,7 +864,7 @@ function missoes() {
   if ($('bRaid')) $('bRaid').onclick = () => { const d = capLutador(), x = P.raidSemana(); if (P.descansa(d)) return aviso(`${ESPECIES[d].nome.toUpperCase()} IS RESTING`);
     if (!P.usarTentativaRaid()) return aviso('NO TRIES LEFT'); J.iniciar([d], [x.dex], {chefe: x.dex, raid: true}); };
   if ($('bFrag')) $('bFrag').onclick = () => { const op = P.opcoesLendario();
-    const f = modal(`<div class="h tit">Choose a legendary</div><div class="mut" style="margin:-4px 0 14px">${P.FRAG_META} shards</div><div class="gradeMini lendOp">${op.map(d => `<div class="mn" data-l="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp"><b>${ESPECIES[d].nome}</b></div>`).join('')}</div>`, m => {
+    const f = modal(`<div class="h tit">Choose a legendary</div><div class="mut" style="margin:-4px 0 14px">${P.FRAG_META} shards</div><div class="gradeMini lendOp">${op.map(d => `<div class="mn" data-l="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp"><b>${ESPECIES[d].nome}</b></div>`).join('')}</div>`, m => {
       for (const b of m.querySelectorAll('[data-l]')) b.onclick = () => confirmar(`Take ${ESPECIES[b.dataset.l].nome}?`, () => { const r = P.trocarFragmentos(b.dataset.l); if (r) return aviso(r); f(); aviso(`${ESPECIES[b.dataset.l].nome.toUpperCase()} JOINED YOUR TEAM`, 1); abrir('missoes'); });
     }); };
   if ($('bLog')) $('bLog').onclick = () => { const txt = JSON.stringify({v: 1, pontos: prog.pontos, hist: prog.hist || []});   // v124: para mandar o histórico da Arena
@@ -878,7 +878,7 @@ function raidHtml(topo) {
     : !ab ? '<div class="mut">Opens Saturday and Sunday · 3 tries</div>'
     : resta <= 0 ? '<div class="mut">No tries left · a new raid comes next weekend</div>'
     : `<div class="mut">A legendary boss with ${P.RAID_HP}× HP. Beat it 1v1 to catch it.</div><div class="btn volt" id="bRaid">Fight with ${ESPECIES[capLutador()].nome} · ${resta}/${P.RAID_TENTATIVAS}</div>`;
-  return `<div class="raid${topo ? ' topo' : ''}"><div class="sub" style="color:var(--gold)">LEGENDARY RAID · THIS WEEKEND</div><img src="home_m/${x.dex}.webp" class="${x.pego || ab ? '' : 'sil'}">
+  return `<div class="raid${topo ? ' topo' : ''}"><div class="sub" style="color:var(--gold)">LEGENDARY RAID · THIS WEEKEND</div><img src="hd/home/${x.dex}.webp" class="${x.pego || ab ? '' : 'sil'}">
    <div class="h nm">${x.pego || ab ? d.nome : '???'}</div><div class="tp">${chips(d.tipos)}</div>${corpo}</div>`;
 }
 function capLutador() { const tm = JSON.parse(localStorage.getItem(P.K_TIME) || '[]').filter(P.tem); const l = tm.length ? tm : P.donos(); return l.find(d => !P.descansa(d)) || l[0]; }
@@ -898,14 +898,14 @@ function premio(i, item) {
   if (!op.length) { prog.tp += 100; P.salvar(); aviso(item ? `+100 TP · ${P.SEGURA[item].nome.toUpperCase()}` : '+100 TP', 1); return seguirFila(); }
   const s = $('evo'); s.innerHTML = `<div class="bg" style="background-image:url(fundos/estadio.jpg);filter:blur(5px) brightness(.45)"></div>
    <div class="prem"><div class="mut h" style="font-size:22px">NEW RANK REACHED</div><h1 style="color:${f.cor};font-size:96px">${f.n}</h1>${item && P.SEGURA[item] ? `<div class="itGanho" style="justify-content:center;margin:0 0 18px">${imgIt(item)}BONUS HELD ITEM · ${P.SEGURA[item].nome.toUpperCase()}</div>` : ''}<div class="h" style="font-size:30px;margin-bottom:28px">Choose 1 Pokémon</div>
-   <div class="ofertas">${op.map(d => `<div class="of pk" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp"><div class="nm h">${ESPECIES[d].nome}</div><div class="tp">${chips(ESPECIES[d].tipos)}</div></div>`).join('')}</div></div>`;
+   <div class="ofertas">${op.map(d => `<div class="of pk" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp"><div class="nm h">${ESPECIES[d].nome}</div><div class="tp">${chips(ESPECIES[d].tipos)}</div></div>`).join('')}</div></div>`;
   telaEvo();
   for (const c of s.querySelectorAll('[data-d]')) c.onclick = () => { P.ganhar(+c.dataset.d); P.salvar(); aviso(`${ESPECIES[+c.dataset.d].nome.toUpperCase()} JOINED YOUR TEAM`, 1); seguirFila(); };
 }
 function evolucao(d, t) {
   const e = ESPECIES[d], n = ESPECIES[t], s = $('evo');
   s.innerHTML = `<div class="bg" style="background-image:url(fundos/evolucao.jpg)"></div><div class="veu" style="background:radial-gradient(circle at 50% 45%,transparent 20%,rgba(4,6,12,.7))"></div>
-   <div class="evoPalco"><img id="eA" src="home/${d}.png"><img id="eB" src="home/${t}.png"><div class="brilho"></div></div>
+   <div class="evoPalco"><img id="eA" src="hd/home/${d}.webp"><img id="eB" src="hd/home/${t}.webp"><div class="brilho"></div></div>
    <div class="evoTxt glass" id="eTxt"><span class="h">What? ${e.nome} is evolving!</span><div class="btn vid mini" id="eParar">Stop</div></div>`;
   telaEvo(); s.classList.add('anda'); s.classList.remove('feito');
   const fim = setTimeout(() => {

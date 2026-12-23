@@ -1,12 +1,12 @@
-// Quarry (mapa grande, v106). Mundo 3200x1800, câmera segue a luta. Fundo = chão pintado (cena/quarry.png, 1067x600);
-// rochas, vagonetes, caixas de TNT, andaimes e blocos são figuras soltas (cena/quarry/*.png): quebradas, deixam o entulho (a TNT deixa a cratera).
+// Quarry (mapa grande, v106). Mundo 3200x1800, câmera segue a luta. Fundo = chão pintado (hd/quarry.webp, 1067x600);
+// rochas, vagonetes, caixas de TNT, andaimes e blocos são figuras soltas (hd/quarry/*.webp): quebradas, deixam o entulho (a TNT deixa a cratera).
 // TERRENO: platô elevado no alto, no meio (alto), face do penhasco proibida (penhasco) e duas rampas ligando o chão ao platô (rampas).
 // EVENTO: desmoronamento de pedras (padrão do motor). REAÇÕES: FOGO ou qualquer golpe que quebre uma caixa de TNT a faz explodir em área
 // (fere quem está perto e racha os obstáculos vizinhos, inclusive outras TNT). ARMADILHA: pedra rolando pelo chão da pedreira (faixa).
 import {faixa,ferir,aviso,noChao,hyp} from './vivo.js';
 
-const W=3200,H=1800,S='cena/quarry/';
-const TR=faixa({nome:'BOULDER!',txt:'BOULDER!',cor:'#E0B070',src:S+'pedra_rola.png',w:200,h:200,estilo:'gira',t0:14,ciclo:24,av:3,vel:650,frac:.12,chave:'pr'});
+const W=3200,H=1800,S='hd/quarry/';
+const TR=faixa({nome:'BOULDER!',txt:'BOULDER!',cor:'#E0B070',src:S+'pedra_rola.webp',w:200,h:200,estilo:'gira',t0:14,ciclo:24,av:3,vel:650,frac:.12,chave:'pr'});
 const roc=(x,y,s='rocha')=>({x,y,r:s==='rocha'?76:54,s,q:s+'_q',hpMax:s==='rocha'?320:230});
 const car=(x,y)=>({x,y,r:60,s:'carrinho',q:'carrinho_q',hpMax:240});
 const tnt=(x,y)=>({x,y,r:50,s:'tnt',q:'tnt_q',hpMax:90,alto:true});
@@ -31,7 +31,7 @@ function explode(L,p){const R=230;L.emit({tipo:'lavaCai',x:p.x,y:p.y,R});L.emit(
   for(const q of L.pedras)if(q!==p&&q.estado<2&&q.parte==null){const d=hyp(q.x-p.x,q.y-p.y);if(d<R+q.r)L.danoPedra(q,EXPL.has(q.s)?q.hpMax:q.hpMax*(d<R*.6?.7:.4))}}
 
 export const PEDREIRA = {
-  nome:'The Quarry', W, H, cavavel:true, fundo:'cena/quarry.png',
+  nome:'The Quarry', W, H, cavavel:true, fundo:'hd/quarry.webp',
   regra:'BIG MAP · FIRE DETONATES TNT · ROLLING BOULDERS · HIGH GROUND',
   limite:{x0:160, y0:215, x1:3040, y1:1630},
   // platô (terreno alto), sentido horário
@@ -41,10 +41,10 @@ export const PEDREIRA = {
   // rampas diagonais (degraus de retângulos ao longo de cada faixa pintada)
   rampas:[{x0:720,y0:300,x1:860,y1:500},{x0:600,y0:350,x1:730,y1:540},{x0:480,y0:400,x1:610,y1:590},{x0:360,y0:450,x1:490,y1:650},
           {x0:2320,y0:300,x1:2450,y1:500},{x0:2440,y0:350,x1:2580,y1:540},{x0:2570,y0:400,x1:2700,y1:590},{x0:2690,y0:450,x1:2830,y1:650}],
-  sprites:{rocha:{src:S+'rocha.png',w:240,ay:.8},rocha2:{src:S+'rocha2.png',w:170,ay:.8},carrinho:{src:S+'carrinho.png',w:220,ay:.82},tnt:{src:S+'tnt.png',w:190,ay:.82,alto:true},
-    andaime:{src:S+'andaime.png',w:190,ay:.93,alto:true},blocos:{src:S+'blocos.png',w:220,ay:.82},
-    rocha_q:{src:S+'rocha_q.png',w:290,ay:.72},rocha2_q:{src:S+'rocha2_q.png',w:220,ay:.72},carrinho_q:{src:S+'carrinho_q.png',w:280,ay:.72},tnt_q:{src:S+'tnt_q.png',w:270,ay:.6,semSombra:true},
-    andaime_q:{src:S+'andaime_q.png',w:260,ay:.72},blocos_q:{src:S+'blocos_q.png',w:270,ay:.72}},
+  sprites:{rocha:{src:S+'rocha.webp',w:240,ay:.8},rocha2:{src:S+'rocha2.webp',w:170,ay:.8},carrinho:{src:S+'carrinho.webp',w:220,ay:.82},tnt:{src:S+'tnt.webp',w:190,ay:.82,alto:true},
+    andaime:{src:S+'andaime.webp',w:190,ay:.93,alto:true},blocos:{src:S+'blocos.webp',w:220,ay:.82},
+    rocha_q:{src:S+'rocha_q.webp',w:290,ay:.72},rocha2_q:{src:S+'rocha2_q.webp',w:220,ay:.72},carrinho_q:{src:S+'carrinho_q.webp',w:280,ay:.72},tnt_q:{src:S+'tnt_q.webp',w:270,ay:.6,semSombra:true},
+    andaime_q:{src:S+'andaime_q.webp',w:260,ay:.72},blocos_q:{src:S+'blocos_q.webp',w:270,ay:.72}},
   pedras:PED,
   iniciar(L){L.arena={bum:[]};TR.iniciar(L.arena)},
   aoGolpe(L,g,x,y,por,R){if(g.t!=='FIRE')return;for(const p of L.pedras)if(p.estado<2&&EXPL.has(p.s)&&hyp(p.x-x,p.y-y)<p.r+R*.8)L.danoPedra(p,p.hpMax)},

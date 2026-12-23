@@ -1,5 +1,5 @@
 // Swamp (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida". Mundo 3200x1800, câmera segue a luta.
-// Fundo = pintura limpa (cena/swamp.png, 1067x600). Árvores mortas, pedras, tocos e troncos são figuras soltas (cena/swamp/*.png):
+// Fundo = pintura limpa (hd/swamp.webp, 1067x600). Árvores mortas, pedras, tocos e troncos são figuras soltas (hd/swamp/*.webp):
 // ficam em pé na frente/atrás dos lutadores e, quebradas, deixam o resto no lugar. Lama e veneno vêm de máscaras lidas da cor da pintura.
 // TERRENO (mantido do mapa antigo): LAMA = -40% de velocidade e sem pular (menos Terra, Água e Veneno); POÇAS TÓXICAS = 10% de chance de envenenar
 // a cada 0,5 s (menos Veneno e Aço; Veneno anda 20% mais rápido); JUNCOS = moitas onde quem fica parado some da vista; Planta cura 1%/s.
@@ -13,7 +13,7 @@ const TOX=mascara('AAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAAAAAMD/////HwAAAAAAA
 const W=3200,H=1800;
 const IMUNE_LAMA=['GROUND','WATER','POISON'], IMUNE_TOX=['POISON','STEEL'];
 const LAMA_VEL=.6, TOX_CHANCE=.10, TOX_TICK=.5, TOX_VEL_VENENO=1.2;
-const S='cena/swamp/';
+const S='hd/swamp/';
 // elipses em volta de cada poça tóxica: a explosão de gás alcança quem está aí dentro
 const POCAS=[{x:1560,y:150,rx:520,ry:300},{x:1600,y:1650,rx:520,ry:290}];
 const poca=(x,y)=>naMasc(TOX,x,y)?(y<900?0:1):-1;
@@ -36,17 +36,17 @@ const GAS=marcas({nome:'TOXIC GAS',txt:'GAS!',cor:'#B070FF',anim:'Smog',t0:14,ci
 const zonaDe=(x,y)=>naMasc(TOX,x,y)?'toxico':naMasc(LAMA,x,y)?'lama':null;
 
 export const SWAMP = {
-  nome:'Swamp', W, H, cavavel:true, fundo:'cena/swamp.png',
+  nome:'Swamp', W, H, cavavel:true, fundo:'hd/swamp.webp',
   regra:'BIG MAP · MUD SLOWS · TOXIC POOLS · FIRE IGNITES GAS · REEDS HIDE', evento:'nenhum',
   limite:{x0:170, y0:140, x1:3030, y1:1650},
   alto:[], penhasco:[], rampas:[],
-  sprites:{arvore_morta:{src:S+'arvore_morta.png',w:330,ay:.95,alto:true},arvore_morta2:{src:S+'arvore_morta2.png',w:290,ay:.95,alto:true},
-    pedra_musgo:{src:S+'pedra_musgo.png',w:260,ay:.8},pedra_cogumelo:{src:S+'pedra_cogumelo.png',w:220,ay:.8},
-    toco_oco:{src:S+'toco_oco.png',w:240,ay:.85,alto:true},tronco_podre:{src:S+'tronco_podre.png',w:340,ay:.72},
-    q_arvore_morta:{src:S+'q_arvore_morta.png',w:280,ay:.85},q_arvore_morta2:{src:S+'q_arvore_morta2.png',w:240,ay:.85},
-    q_pedra_musgo:{src:S+'q_pedra_musgo.png',w:290,ay:.75},q_pedra_cogumelo:{src:S+'q_pedra_cogumelo.png',w:260,ay:.75},
-    q_toco_oco:{src:S+'q_toco_oco.png',w:260,ay:.8},q_tronco_podre:{src:S+'q_tronco_podre.png',w:340,ay:.7},
-    ...Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['junco'+i,{src:S+'junco'+i+'.png',w:150,ay:.92}]))},
+  sprites:{arvore_morta:{src:S+'arvore_morta.webp',w:330,ay:.95,alto:true},arvore_morta2:{src:S+'arvore_morta2.webp',w:290,ay:.95,alto:true},
+    pedra_musgo:{src:S+'pedra_musgo.webp',w:260,ay:.8},pedra_cogumelo:{src:S+'pedra_cogumelo.webp',w:220,ay:.8},
+    toco_oco:{src:S+'toco_oco.webp',w:240,ay:.85,alto:true},tronco_podre:{src:S+'tronco_podre.webp',w:340,ay:.72},
+    q_arvore_morta:{src:S+'q_arvore_morta.webp',w:280,ay:.85},q_arvore_morta2:{src:S+'q_arvore_morta2.webp',w:240,ay:.85},
+    q_pedra_musgo:{src:S+'q_pedra_musgo.webp',w:290,ay:.75},q_pedra_cogumelo:{src:S+'q_pedra_cogumelo.webp',w:260,ay:.75},
+    q_toco_oco:{src:S+'q_toco_oco.webp',w:260,ay:.8},q_tronco_podre:{src:S+'q_tronco_podre.webp',w:340,ay:.7},
+    ...Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['junco'+i,{src:S+'junco'+i+'.webp',w:150,ay:.92}]))},
   pedras:PED,
   // a primeira que casar vence: poças primeiro, depois lama, depois juncos
   zonas:[{tipo:'toxico',masc:TOX},{tipo:'lama',masc:LAMA},...MT.moitas.map(e=>({tipo:'mato',elip:e}))],

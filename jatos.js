@@ -34,7 +34,9 @@ function losango(c, x, y, a, comp, larg) {
   c.lineTo(x - ca * comp, y - sa * comp); c.lineTo(x + sa * larg, y - ca * larg); c.closePath(); c.fill();
 }
 function bola(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(.5, r), 0, TAU); c.fill(); }
-function quad(c, x, y, s, cor, borda, cb) { if (s < 1) return; if (borda) { c.fillStyle = cb; c.fillRect(x - s / 2 - borda, y - s / 2 - borda, s + borda * 2, s + borda * 2); } c.fillStyle = cor; c.fillRect(x - s / 2, y - s / 2, s, s); }
+function floco(c, x, y, r, a, cor) { c.strokeStyle = cor; c.lineCap = 'round'; c.lineWidth = Math.max(1.4, r * .34); c.beginPath(); for (let i = 0; i < 3; i++) { const g = a + i * Math.PI / 3, X = Math.cos(g) * r, Y = Math.sin(g) * r; c.moveTo(x - X, y - Y); c.lineTo(x + X, y + Y); } c.stroke(); }
+function brilho4(c, x, y, r) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? r * .26 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.fill(); }
+function quad(c, x, y, s, cor, borda, cb) { if (s < 1) return; const r = s * .55; if (borda) { c.fillStyle = cb; c.beginPath(); c.arc(x, y, r + borda * .8, 0, 7); c.fill(); } c.fillStyle = cor; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 function anel(c, x, y, ang, rx, ry, cor, lw) { c.save(); c.translate(x, y); c.rotate(ang); c.strokeStyle = cor; c.lineWidth = lw; c.beginPath(); c.ellipse(0, 0, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU); c.stroke(); c.restore(); }
 function estrela(c, x, y, r, n, rot, fund) { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * TAU, q = i % 2 ? r * fund : r; i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
 // aglomerado de bolas com 4 tons (contorno, corpo, claro, miolo): fogo, fumaça, espuma. L = [[x,y,r],...]
@@ -178,7 +180,7 @@ function corpoCristal(X) {
   }
   // flocos
   prt(14, t, .7, 4, (i, ph, r1, r2, r3) => { const u = .1 + .88 * r1; if (!X.dentro(u)) return; const [x0, y0, nx, ny] = eixo(G, u, 0), d = (base(u) * X.mod(u) + 6 + ph * 30) * (r2 < .5 ? 1 : -1), x = x0 + nx * d, y = y0 + ny * d + ph * 20, s = 3 + 2 * r3;
-    c.fillStyle = P.c; c.fillRect(x - s / 2, y - s * 1.5, s, s * 3); c.fillRect(x - s * 1.5, y - s / 2, s * 3, s); });
+    floco(c, x, y, s * 1.5, t * 2 + i, P.c); });
 }
 function fitaSeg(X, off, pad, cor, lw, f) {   // fita de espessura que oscila (hélice): traços curtos de largura variável
   const { c, G } = X, L = G.len2, n = Math.ceil(L / 8); c.strokeStyle = cor; c.lineCap = 'round';
@@ -227,7 +229,7 @@ function corpoLuz(X) {
     c.strokeStyle = P.c; c.lineWidth = 4; c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, yb); c.stroke(); }
   if (S.aneis) for (let k = 0; k < Math.ceil(L / 90) + 1; k++) { const s = (k * 90 + t * 520) % L, u = s / L; if (!X.dentro(u)) continue; const [x, y] = eixo(G, u, 0), r = W * (.5 + .25 * u) * X.mod(u); anel(c, x, y, G.ang, r * .2, r, P.o, 9); anel(c, x, y, G.ang, r * .2, r, P.c, 5); }
   if (S.brilho) prt(12, t, .9, 6, (i, ph, r1, r2) => { const u = .1 + .88 * r1; if (!X.dentro(u)) return; const [x0, y0, nx, ny] = eixo(G, u, 0), d = (base(u) * X.mod(u) + 4 + ph * 30) * (r2 < .5 ? 1 : -1), x = x0 + nx * d, y = y0 + ny * d - ph * 24, s = (1 - ph) * 5 + 2;
-    c.fillStyle = P.o; c.fillRect(x - s * 1.5 - 2, y - s / 2 - 2, s * 3 + 4, s + 4); c.fillRect(x - s / 2 - 2, y - s * 1.5 - 2, s + 4, s * 3 + 4); c.fillStyle = P.c; c.fillRect(x - s * 1.5, y - s / 2, s * 3, s); c.fillRect(x - s / 2, y - s * 1.5, s, s * 3); });
+    c.fillStyle = P.o; brilho4(c, x, y, s * 1.9 + 4); c.fillStyle = P.c; brilho4(c, x, y, s * 1.9); });
   if (S.duro) prt(8, t, .5, 8, (i, ph, r1, r2) => { const u = .1 + .85 * r1; if (!X.dentro(u)) return; const [x0, y0, nx, ny] = eixo(G, u, 0), d = (base(u) * X.mod(u) + ph * 36) * (r2 < .5 ? 1 : -1); quad(c, x0 + nx * d + Math.cos(G.ang) * ph * 50, y0 + ny * d, (1 - ph) * 7 + 1, ph < .5 ? P.c : P.l, 2, P.o); });
 }
 function corpoRaio(X) {

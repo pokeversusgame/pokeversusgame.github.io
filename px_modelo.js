@@ -62,11 +62,8 @@ function lanca(k, x, y, a, len, w, P) {
   const L = local(x, y, a), c = (o) => [L(len + o * 1.6, 0), L(len * .35, -w - o), L(-len * .7 - o, -w * .45 - o * .6), L(-len * .55, 0), L(-len * .8 - o, w * .5 + o * .6), L(len * .35, w + o)];
   k.fillStyle = P[0]; poli(k, c(OUT)); k.fillStyle = P[2]; poli(k, c(0)); k.fillStyle = P[3]; poli(k, [L(len, 0), L(len * .35, -w), L(-len * .7, -w * .45), L(-len * .55, 0)]); k.fillStyle = P[4]; poli(k, [L(len * .85, -w * .12), L(len * .35, -w * .62), L(-len * .2, -w * .35)]);
 }
-// disco que some por pontilhado na grade do mundo
-function pontilhado(k, x, y, rx, ry, falta, sd = 0) {
-  if (rx < 2 || ry < 2 || falta >= 1) return; const x0 = Math.floor((x - rx) / G), x1 = Math.ceil((x + rx) / G), y0 = Math.floor((y - ry) / G), y1 = Math.ceil((y + ry) / G); k.beginPath();
-  for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const dx = ((i + .5) * G - x) / rx, dy = ((j + .5) * G - y) / ry; if (dx * dx + dy * dy <= 1 && hs(i + sd, j) >= falta) k.rect(i * G, j * G, G, G); } k.fill();
-}
+// disco que some por transparência (v175; antes era por pontilhado)
+function pontilhado(k, x, y, rx, ry, falta) { if (rx < 2 || ry < 2 || falta >= 1) return; const g = k.globalAlpha; k.globalAlpha = g * (1 - max(0, falta)); k.beginPath(); k.ellipse(x, y, rx, ry, 0, 0, TAU); k.fill(); k.globalAlpha = g; }
 // caminho em ziguezague de verdade: os vértices alternam de lado (não é tremido ao acaso)
 function zigue(x0, y0, x1, y1, passo, amp) {
   const dx = x1 - x0, dy = y1 - y0, L = hyp(dx, dy) || 1, n = clamp(Math.round(L / passo) || 3, 3, 60), nx = -dy / L, ny = dx / L, s0 = rnd() < .5 ? 1 : -1, p = [[x0, y0]];
@@ -176,7 +173,7 @@ export const tem = g => !!g && Object.prototype.hasOwnProperty.call(MODELOS, g.n
 
 // ---------------------------------------------------------------- desenho das peças (u = idade de 0 a 1)
 const FORMA = {
-  bloco(k, p, s) { const q = max(G, Math.round(s / G) * G); k.fillStyle = p.P[0]; k.fillRect(p.x - q / 2 - 3, p.y - q / 2 - 3, q + 6, q + 6); k.fillStyle = p.P[p.ci]; k.fillRect(p.x - q / 2, p.y - q / 2, q, q); },
+  bloco(k, p, s) { const r = max(2, s * .52); k.fillStyle = p.P[0]; disco(k, p.x, p.y, r + 2.4); k.fillStyle = p.P[p.ci]; disco(k, p.x, p.y, r); k.fillStyle = p.P[4]; disco(k, p.x - r * .3, p.y - r * .32, max(.8, r * .3)); },
   faisca(k, p, s) { const a = atan(p.vy, p.vx), f = [[p.x, p.y], [p.x - cos(a) * s * .5 - sin(a) * 5, p.y - sin(a) * s * .5 + cos(a) * 5], [p.x - cos(a) * s, p.y - sin(a) * s]]; traco(k, f, 11, p.P[0]); traco(k, f, 5, p.P[p.ci]); },
   folha(k, p, s) { folha(k, p.x, p.y, p.rot, s, p.P, p.ci); },
   caco(k, p, s) { const L = local(p.x, p.y, p.rot), c = o => [L(s + o * 1.5, 0), L(-s * .3, -s * .42 - o), L(-s * .7 - o, s * .1), L(-s * .1, s * .45 + o)]; k.fillStyle = p.P[0]; poli(k, c(4)); k.fillStyle = p.P[p.ci]; poli(k, c(0)); k.fillStyle = p.P[4]; poli(k, [L(s * .8, 0), L(-s * .2, -s * .3), L(-s * .1, 0)]); },

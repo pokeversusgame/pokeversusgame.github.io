@@ -1,6 +1,6 @@
 // Crystal Cave (mapa grande, v135) — arena nova aprovada na maquete em 14/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = chão de caverna com veios de cristal (cena/crystal.png). Ametistas, quartzos, rochas com cristal, estalagmites,
-// cogumelos e a vagoneta são figuras soltas (cena/crystal/*.png): quebram e deixam os cacos no lugar.
+// Fundo = chão de caverna com veios de cristal (hd/crystal.webp). Ametistas, quartzos, rochas com cristal, estalagmites,
+// cogumelos e a vagoneta são figuras soltas (hd/crystal/*.webp): quebram e deixam os cacos no lugar.
 // RICOCHETE: feixe (Flamethrower, Hyper Beam…) que bate num CRISTAL de pé quica e segue até o rival (motor.js, pedra.reflete).
 // ESCURECE: os cristais e os cogumelos iluminam a caverna; cada cristal quebrado apaga uma luz e a caverna vai ficando escura
 //  (só visual: quem luta continua com a própria luz em volta).
@@ -8,7 +8,7 @@
 // ARMADILHA: estalactites caindo (círculos de aviso, depois Rock Slide), de 20 em 20 s.
 import {marcas,hyp} from './vivo.js';
 
-const W=3200,H=1800,S='cena/crystal/',FORTE=['ROCK','GROUND'],MULT=1.2;
+const W=3200,H=1800,S='hd/crystal/',FORTE=['ROCK','GROUND'],MULT=1.2;
 const mk=(s,x,y,r,hpMax,extra={})=>({x,y,r,s,q:s+'_q',hpMax,...extra});
 const cr=(s,x,y,r,hp)=>mk(s,x,y,r,hp,{alto:true,reflete:1,luz:250});
 const PED=[cr('ametista',620,450,46,260),cr('ametista',2580,1350,46,260),cr('quartzo',1600,400,42,240),cr('quartzo',1600,1420,42,240),
@@ -18,7 +18,7 @@ const PED=[cr('ametista',620,450,46,260),cr('ametista',2580,1350,46,260),cr('qua
   mk('vagoneta',2250,1500,46,200,{alto:false}),mk('vagoneta',430,1450,46,200,{alto:false})];
 const LUZ=PED.map((p,i)=>p.luz?i:-1).filter(i=>i>=0);
 const CRIST=PED.filter(p=>p.reflete).length;
-const sp=(n,w,ay,alto)=>({[n]:{src:S+n+'.png',w,ay,alto}});
+const sp=(n,w,ay,alto)=>({[n]:{src:S+n+'.webp',w,ay,alto}});
 const MK=marcas({nome:'FALLING STALACTITES',txt:'CRUSHED!',cor:'#9FE8FF',anim:'Rock Slide',t0:15,ciclo:20,n:3,av:1.6,R:80,frac:.1});
 const livre=L=>(x,y)=>!L.pedras.some(p=>p.estado<2&&hyp(p.x-x,p.y-y)<p.r+50);
 
@@ -36,7 +36,7 @@ function escuro(c,L){if(typeof document==='undefined')return;const q=8;if(!ESC){
   c.save();c.imageSmoothingEnabled=true;c.drawImage(ESC,0,0,W,ESC.height*q);c.restore()}
 
 export const CRISTAL = {
-  nome:'Crystal Cave', W, H, fundo:'cena/crystal.png',
+  nome:'Crystal Cave', W, H, fundo:'hd/crystal.webp',
   regra:'BIG MAP · BEAMS RICOCHET OFF CRYSTALS · BROKEN CRYSTALS DARKEN THE CAVE · ROCK & GROUND +20% · FALLING STALACTITES', evento:'nenhum',
   limite:{x0:200, y0:180, x1:3000, y1:1610},
   alto:[], penhasco:[], rampas:[],

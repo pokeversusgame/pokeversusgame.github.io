@@ -307,11 +307,11 @@ function pintarCel(ctx, atlas, m) {
 // células de tela desenhadas à parte e recortadas num disco de borda suave (sem quina de retângulo na arena)
 let auxM = null;
 function pintarMascarado(ctx, lista) {
-  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const W = ctx.canvas.width, H = ctx.canvas.height, res = W / (ctx.canvas._w || W);
   if (!auxM || auxM.width !== W || auxM.height !== H) auxM = mkCanvas(W, H);
   const a = auxM.getContext('2d'), T = ctx.getTransform();
   a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.globalAlpha = 1; a.clearRect(0, 0, W, H);
-  a.setTransform(T);
+  a.setTransform(T.a * res, T.b * res, T.c * res, T.d * res, T.e * res, T.f * res);
   for (const m of lista) pintarCel(a, m.cv, { ...m, bl: m.bl === 2 ? 0 : m.bl });
   const [cx, cy, r] = lista[0].mask;
   a.globalCompositeOperation = 'destination-in'; a.globalAlpha = 1;
@@ -321,7 +321,7 @@ function pintarMascarado(ctx, lista) {
   a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over';
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = lista.every(m => m.bl === 1) ? 'lighter' : 'source-over';
-  ctx.drawImage(auxM, 0, 0); ctx.restore();
+  ctx.drawImage(auxM, 0, 0, W / res, H / res); ctx.restore();
 }
 
 // disco suave (luz/sombra local): gradiente radial com a mesma queda (1-d)^1.6 do Ruby
