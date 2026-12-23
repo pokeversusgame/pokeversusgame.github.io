@@ -27,7 +27,7 @@ const CLIMA_TXT={chuva:'IT STARTED TO RAIN',sol:'THE SUNLIGHT TURNED HARSH',arei
 import * as P from './progresso.js';
 import * as T from './telas.js';
 import {joy,ligarToque,ligarGolpes} from './toque.js';
-import * as CO from './corpo.js';
+import * as CO from './corpo.js';import * as AR from './arremesso.js';
 import * as RD from './rede.js';
 import * as TRN from './treinadores.js';
 import {abrirAchou} from './achou.js';
@@ -219,7 +219,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   MAPA=ARENAS[arenaSel];if(fundoImg.src.indexOf(MAPA.fundo)<0){fundoImg.src=MAPA.fundo}
   const on=opts.online;
   L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:LG?rivais.map(d=>P.buildLiga(d,LG.lv,LG.ia,LG.q)):rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio))});
-  for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
+  for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:AR.ENT0[i],d:AR.ENT_D});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
   // 13/12 Mega: o sprite da forma já vem carregado no começo da luta (nos dois aparelhos), para a troca ser instantânea
   for(const t of L.times)for(const f of t)if(f.espOk){const m=MEGAS[f.item];if(m&&sprForma[m.sprite]===undefined){sprForma[m.sprite]=null;carregarSprite(m.sprite).then(sp=>{sprForma[m.sprite]=sp}).catch(()=>{})}}const dex=time[0],rival=rivais[0];
   CEN.fecharCena();CEN.limparReplay();L.previa=!!opts.previa;
@@ -228,90 +228,26 @@ async function iniciar(meu,rivalFixo,opts={}){
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
   CO.limpar();TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());
-  vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
+  vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,aq:3,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent='';
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
   $('relRot').textContent=L.modo==='online'?nomeModo(on.R.con)+' · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):LG?`${LG.classe} ${LG.nome} · `+(NOME_FMT[L.formato]||'1V1 DUEL'):'ARENA '+(NOME_FMT[L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
   const pt=prog.treinador,rv=on&&on.R.rival||{};   // v138: cor, título e pose (de listas fixas; o do rival online é conferido ao chegar)
   L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
     on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
-  tcNovo();montarHud();if(!opts.previa){tela('luta');if(!on)introTreinadores();if(!on){setTimeout(()=>grito(dex),900);setTimeout(()=>grito(rival),2150)}}   // v119: o grito sai quando cada um acende
-  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await animOk;AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
+  if(!opts.previa)AR.novo(L,arenaSel,MAPA);else AR.novo({},arenaSel,MAPA);montarHud();if(!opts.previa){tela('luta');if(!on&&L.trn[0]&&L.trn[1]){vis.inicio+=VS_T;L.f.forEach(f=>f._ent.t-=VS_T)}}   // v174: antes da primeira bola, os dois treinadores frente a frente (VS)
+  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega()]);if(!L)return;if(!on&&!opts.previa)introTreinadores();AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
 }
-// v132: apresentação dos treinadores na entrada (o seu com o seu Pokémon, o rival quando o dele entra), sem tapar o meio da arena
-let trT=[];
+// v174: abertura. Os dois treinadores frente a frente (VS, só fora do online: lá a tela de adversário encontrado já faz isso) e, em seguida,
+// cada um arremessa a Pokébola do próprio lado do campo. Os treinadores no campo e a bola estão em arremesso.js.
+let trT=[];const VS_T=.95;
 function introTreinadores(){for(const t of trT)clearTimeout(t);trT=[];let el=$('trIntro');if(!el){el=document.createElement('div');el.id='trIntro';$('luta').appendChild(el)}
-  if(!L||!L.trn){el.innerHTML='';return}
-  const card=(t,lado,quem)=>{if(!t)return'';const [w,h]=TRN.TAM[t.id]||[80,140];return `<div class="tC ${lado}"><img src="${TRN.src(t.id,t.cor)}" width="${w*2}" height="${h*2}" alt=""><div class="tx"><small>${t.classe}</small><b>${t.nome.replace(/[<>&"]/g,'')}</b><em>${quem}</em></div></div>`};
-  const n=f=>f&&f.nome?f.nome.toUpperCase():'';
-  el.innerHTML=card(L.trn[0],'e','GO! '+n(L.f[0])+'!')+card(L.trn[1],'d',L.modo==='online'?'GO! '+n(L.f[1])+'!':'WANTS TO BATTLE!');
-  const [a,b]=el.querySelectorAll('.tC'),liga=(x,on,ms)=>x&&trT.push(setTimeout(()=>x.classList.toggle('on',on),ms));
-  if(L.trn[0]){liga(a,true,40);liga(a,false,1250)}const B=L.trn[0]?b:a;if(L.trn[1]){liga(B,true,1250);liga(B,false,2500)}}
-// ---------- v136 TREINADOR NO CAMPO (pedido dele 14/12) ----------
-// O seu (de costas, folha de 5 quadros do Fire Ash: segura a bola, prepara, arremessa, aponta, solta) e o rival (de frente) ficam
-// nas margens da tela que a câmera não usa (a faixa da luta é x 170..1430), a luta inteira, fora do mundo: nada colide nem vai pela rede.
-// Reagem ao que os dois aparelhos já recebem (eventos 'golpe', 'acerto', 'ko', 'mega', 'esquiva' e o fim da luta). A bola da entrada
-// sai da mão dele. Treinador sem folha de costas (roupas de campeão) e o rival mexem o corpo inteiro (pulo, tremor), sem esticar o desenho.
-const TRIMG={};function trImg(src){let i=TRIMG[src];if(!i){i=TRIMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
-const temCostas=id=>/^[mf][0-7]$/.test(id),TR_CW=163,TR_CH=140;
-let TC=[null,null];
-function tcNovo(){TC=[0,1].map(()=>({a:'parado',t:0,d:0,b:null,ap:-9,bt:-9,fim:0}))}
-function trSlot(l){const ep=document.body.classList.contains('retrato'),tq=document.body.classList.contains('toque');
-  if(ep)return l===0?{x:64,y:CAM_FAIXA.y1-8,s:.62}:{x:VW-60,y:CAM_FAIXA.y0+250,s:.68};   // em pé: o rival fica abaixo do botão de pausa
-  if(tq)return l===0?{x:92+PALCO_L*.6,y:600,s:.82}:{x:VW-92-PALCO_R*.6,y:282,s:.76};   // v139: deitado, o rival sobe para o vão entre o placar e o botão de troca (antes ficava atrás dos golpes)
-  return l===0?{x:96,y:742,s:.95}:{x:VW-92,y:318,s:.92}}
-function tcAcao(l,a,txt){const s=TC[l];if(!s||!L||!L.trn||!L.trn[l]||s.a==='vence'||s.a==='perde')return;
-  if(a==='aponta'){if(s.a!=='parado'||L.t-s.ap<2.2)return;s.ap=L.t}
-  s.a=a;s.t=0;s.d={joga:.8,aponta:.6,vibra:.95,abala:.75}[a]||.6;
-  if(txt&&L.t-s.bt>1.6){s.b={txt,t:0};s.bt=L.t}}
-function tcEvento(e){if(!L||!TC[0])return;switch(e.tipo){
-  case 'golpe':if(e.f)tcAcao(e.f.lado,'aponta');break;
-  case 'acerto':if(!e.evento&&e.alvo&&e.f&&(e.crit||e.ef>1||e.pesado)){tcAcao(e.f.lado,'vibra',e.crit?'CRITICAL!':e.ef>1?'NICE!':'GREAT HIT!');tcAcao(e.alvo.lado,'abala','HANG ON!')}break;
-  case 'ko':if(e.f){tcAcao(e.f.lado,'abala','NO!');tcAcao(1-e.f.lado,'vibra','YES!')}break;
-  case 'mega':if(e.f)tcAcao(e.f.lado,'vibra','MEGA EVOLVE!');break;
-  case 'tera':if(e.f)tcAcao(e.f.lado,'vibra','TERASTALLIZE!');break;
-  case 'esquiva':if(e.perfeita&&e.f)tcAcao(e.f.lado,'vibra','NICE DODGE!');break}}
-// mão de quem joga, em coordenadas do mundo (para a bola da entrada sair dela)
-function trMao(l){if(!L||!L.trn||!L.trn[l]||!TC[l])return null;if(MAPA.tecnicos){const q=MAPA.tecnicos[l];return{x:q.x+(l?-30:30),y:q.y-70}}const S=trSlot(l),z=CAM.zE||1,sx=S.x+(l===0?40:-30)*S.s,sy=S.y-(l===0?104:96)*S.s;return{x:(sx-CAM.tx)/z,y:(sy-CAM.ty)/z}}
-// v172: nas arenas com área técnica (MAPA.tecnicos) os dois treinadores ficam de pé na beira do campo, em pixel art do mundo, e reagem à luta
-function tecnicos(){if(!L||!L.trn||!MAPA.tecnicos)return;c.save();c.imageSmoothingEnabled=false;for(let l=0;l<2;l++){const T0=L.trn[l],q=MAPA.tecnicos[l],st=TC[l];if(!T0||!q)continue;const im=trImg(TRN.src(T0.id,T0.cor));if(!im)continue;
-  const k=im.naturalHeight>110?1.5:im.naturalHeight>70?2:3,w=im.naturalWidth*k,h=im.naturalHeight*k,u=st?st.t:9,a=st?st.a:'parado';let dy=Math.sin(L.t*2.1+l*1.7)>.4?-3:0,dx=0;
-  if(a==='vibra'||a==='vence')dy=-Math.abs(Math.sin(u*6.6))*18;else if(a==='abala'&&u<.75)dx=Math.sin(u*42)*4;else if(a==='aponta')dx=(l?-1:1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*3)*3;
-  const cor=l===0?'#19D3FF':'#FF3D6E';CO.elipse(c,q.x,q.y,48,15,'#120E1C',.9);CO.elipse(c,q.x,q.y,48,15,cor,.9,true);c.drawImage(im,Math.round((q.x-w/2+dx)/3)*3,Math.round((q.y+3-h+dy)/3)*3,w,h)}c.restore()}
-function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
-  for(let l=0;l<2;l++){const T0=L.trn[l],st=TC[l];if(!T0||!st)continue;st.t+=dt;
-    if(L.fim&&!st.fim){st.fim=1;const v=L.fim.venc;if(v===l){st.a='vence';st.t=0;st.b={txt:l===0?'WE WON!':'TOO EASY!',t:0}}else if(v===1-l){st.a='perde';st.t=0;st.b={txt:'NO WAY...',t:0}}}
-    if(st.d&&st.t>st.d&&st.a!=='vence'&&st.a!=='perde'){st.a='parado';st.t=0;st.d=0}
-    {const quer=st.a==='joga'||!!L.fim||L.t<2.4;st.vis=Math.max(0,Math.min(1,(st.vis??1)+(quer?dt/.2:-dt/.45)));if(st.vis<=0){st.b=null;continue}}   // v148 (pedido dele): durante a luta o treinador some; aparece no arremesso da bola (entrada e troca) e no fim
-    if(MAPA.tecnicos){st.b=null;continue}
-    const S=trSlot(l),u=st.t,costas=l===0&&temCostas(T0.id);let gira=false,q=0,dx=0,dy=Math.round(Math.sin(L.t*2.1+l*1.7)*1.5),al=1;
-    if(st.a==='joga'){q=u<.1?0:u<.2?1:u<.32?2:u<.55?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*8)}}
-    else if(st.a==='aponta'){q=u<.08?2:3;if(!costas)dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*6)}
-    else if(st.a==='vibra'){q=3;dy-=Math.round(Math.abs(Math.sin(u/.95*Math.PI*2))*16)}
-    else if(st.a==='abala'){q=0;dx=Math.round(Math.sin(u*42)*4*(1-u/.75))}
-    else if(st.a==='vence'){const p=T0.pose||'pulo';   // v138: pose de vitória escolhida no editor (só movimento, o desenho não estica)
-      if(p==='giro'){q=4;gira=Math.floor(u/.18)%2===1;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*2.8))*8)}
-      else if(p==='arremesso'){const v=u%1.1;q=v<.12?0:v<.24?1:v<.36?2:v<.6?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,v/.45)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,v/.45)*Math.PI)*8)}}
-      else if(p==='punho'){q=3;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*4.2))*7)}
-      else{q=Math.floor(u/.25)%2?3:4;dy-=Math.round(Math.abs(Math.sin(u*Math.PI*1.8))*18)}}
-    else if(st.a==='perde'){q=0;dy+=6;al=.8}
-    const img=costas?trImg(TRN.srcCostas(T0.id,T0.cor)):trImg(TRN.src(T0.id,T0.cor));if(!img)continue;
-    const [fw,fh]=costas?[TR_CW,TR_CH]:(TRN.TAM[T0.id]||[img.naturalWidth,img.naturalHeight]),k=S.s*(costas?1:TR_CH/fh),w=Math.round(fw*k),h=Math.round(fh*k);
-    const x=Math.round(S.x-w/2+dx),y=Math.round(S.y-h+dy);
-    // fica transparente quando um Pokémon passa por trás dele
-    const z=CAM.zE||1;for(const f of L.f){if(!f||f.fora)continue;const fx=f.x*z+CAM.tx,fy=(f.y-(f.z||0))*z+CAM.ty;if(fx>x-30&&fx<x+w+30&&fy>y-20&&fy<S.y+60){al=Math.min(al,.3);break}}
-    al*=st.vis??1;c.globalAlpha=.35*al;c.fillStyle='#000';c.beginPath();c.ellipse(S.x,S.y,w*.36,7*S.s,0,0,7);c.fill();
-    c.globalAlpha=al;if(gira){c.save();c.translate(x+w/2,0);c.scale(-1,1);c.translate(-(x+w/2),0)}if(costas)c.drawImage(img,q*TR_CW,0,TR_CW,TR_CH,x,y,w,h);else c.drawImage(img,x,y,w,h);if(gira)c.restore();
-    // nome embaixo dos pés (só o rival: o seu fica colado no painel)
-    if(l===1){c.globalAlpha=.85*al;c.font=`800 italic ${Math.round(15*S.s+3)}px ${FONTE}`;c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#0B0E14';
-    const nm=(l===0?'YOU':((T0.classe&&T0.classe!=='ONLINE RIVAL'?T0.classe+' ':'')+T0.nome)).replace(/[<>&"]/g,'').slice(0,22);c.strokeText(nm,S.x,S.y+8*S.s);c.fillStyle='#FF3D6E';c.fillText(nm,S.x,S.y+8*S.s)}
-    // balão da fala
-    const b=st.b;if(b){b.t+=dt;if(b.t>1.3)st.b=null;else{const ba=Math.min(1,b.t*6,(1.3-b.t)*4)*al,fs=Math.round(20*S.s+4);c.globalAlpha=ba;c.font=`800 italic ${fs}px ${FONTE}`;c.textBaseline='middle';
-      const tw=c.measureText(b.txt).width+22,bx=Math.max(6,Math.min(VW-tw-6,S.x-tw/2)),by=y-fs-14-Math.round(Math.min(1,b.t*8)*4);
-      c.fillStyle='rgba(11,14,20,.9)';c.beginPath();c.roundRect(bx,by,tw,fs+12,8);c.fill();c.fillStyle=l===0?'#19D3FF':'#FF3D6E';c.fillRect(bx,by,5,fs+12);
-      c.fillStyle='#fff';c.textAlign='left';c.fillText(b.txt,bx+13,by+(fs+12)/2+1)}}}
-  c.restore()}
+  el.innerHTML='';el.className='';if(!L||!L.trn||!L.trn[0]||!L.trn[1])return;
+  const lado=(t,k)=>{const [w,h]=TRN.TAM[t.id]||[80,140],z=Math.max(2,Math.min(6,Math.round(880/h)/2));return `<div class="vL ${k}"><i></i><img src="${TRN.src(t.id,t.cor)}" style="--w:${w*z}px;--h:${h*z}px" alt=""><div class="tx"><small>${t.classe||''}</small><b>${t.nome.replace(/[<>&"]/g,'')}</b></div></div>`};
+  el.innerHTML=lado(L.trn[0],'e')+lado(L.trn[1],'d')+'<div class="vs">VS</div>';void el.offsetWidth}
+// a tela VS anda pelo relógio da luta (não por temporizador): se o primeiro quadro demorar a pintar, ela espera em vez de passar sem ser vista
+function telaVS(){const el=$('trIntro');if(!el||!el.firstChild)return;const T=3.2+VS_T-vis.inicio;if(T>1.32){el.innerHTML='';el.className='';return}const k=T>.76?'on sai':T>.03?'on':'';if(el.className!==k)el.className=k}
 function voltar(){pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';const m=L&&L.modo;L=null;rodando=false;if(m==='treino')return T.abrir('treino');if(m==='liga'){sairDesafio();if(prog.fila.length)return T.seguirFila();return T.abrir('liga')}if(prog.fila.length)return T.seguirFila();montarEscolha();tela('escolha')}
 function irArena(pre){sairDesafio();pausar(false);for(const t of trT)clearTimeout(t);if($('trIntro'))$('trIntro').innerHTML='';L=null;rodando=false;if(prog.escolher)return T.abrir('inicio');montarEscolha(pre);tela('escolha')}
 T.ligar({iniciar,irArena,irLiga});
@@ -338,17 +274,18 @@ function quadroCorpo(agora){ajustar();
   if(pausado&&!L.rede){desenharTudo(0);return}
   if(L.rede&&L.rede.vigiar())return;
   if(L.rede&&L.rede.espera){const a=$('aviso');a.style.opacity=1;a.style.color='#fff';a.textContent='WAITING FOR OPPONENT';camera(dt);desenharTudo(dt);return}
+  if(vis.inicio>0&&vis.aq>0){vis.aq--;camera(0);desenharTudo(0);return}   // v174: os primeiros quadros só pintam (é quando o aparelho engasga); a abertura começa depois deles
   if(vis.inicio>0){vis.inicio-=dt;contagem();camera(dt);desenharTudo(dt);return}
   if(!L.rede&&escolhaAberta()){L.ev.length=0;escolhaParada();tratarEventos();desenharTudo(0);atualizarHud();return}   // 13/12: a escolha emite 'entra' aqui fora do passo; sem tratar, o sprite do nocauteado ficava na tela   // 13/12: escolher quem entra pausa a luta (só fora do online)
   if(L.rede)L.rede.papel==='host'?redeHost(dt):redeGuest(dt);else{
   acum+=dt*slowK();while(acum>=PASSO){const e=L.hitstop>0&&!L.fim?{}:entradas();guardaAnt();L.passo(PASSO,e);if(!L.fim)for(const f of L.f)f.tCampo=(f.tCampo||0)+PASSO;if(L.modo==='treino')for(const f of L.times[1])f.hp=f.st.hp;tratarEventos();camera(PASSO);acum-=PASSO}}
   if(L.modo==='treino'){const d=L.times[0].reduce((a,f)=>a+f.danoFeito,0),tt=Math.max(1,L.t);$('arRegra').textContent=`DAMAGE ${d} · ${Math.round(d/tt)} PER SEC · ESC TO LEAVE`}
-  if(L.fim){vis.fimT+=dt;if(vis.fimT>2.2&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta()}}
+  if(L.fim){vis.fimT+=dt;if(vis.fimT>.8)for(const f of L.f)if(f.feixe&&f.hp>0){f.feixe=null;f.pose='Idle';f.poseT=0}   /* v174: a luta acabou: o jato que ainda saía da boca se apaga antes da comemoração */if(vis.fimT>2.9&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta()}}
   desenharTudo(dt);atualizarHud();if(L&&L.previa)quadroPrevia(dt)}
-function contagem(){$('aviso').style.opacity=0}   // v162: sem a faixa FIGHT! (pedido antigo dele: nada de letreiro); as entradas abrem a luta
+function contagem(){telaVS();$('aviso').style.opacity=0}   // v162: sem a faixa FIGHT! (pedido antigo dele: nada de letreiro); as entradas abrem a luta
 
 // ---------- eventos do motor -> efeitos ----------
-function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console.warn('TC',err)}try{const gx=e.g||(e.p&&e.p.g);if(!(gx&&PX.cobre(gx)))EF.evento(e,L)}catch(err){console.warn('EF',err)}PX.evento(e,L);try{AN.evento(e,L)}catch(err){console.warn('AN',err)}switch(e.tipo){
+function tratarEventos(){for(const e of L.ev){try{AR.evento(e)}catch(err){console.warn('AR',err)}try{const gx=e.g||(e.p&&e.p.g);if(!(gx&&PX.cobre(gx)))EF.evento(e,L)}catch(err){console.warn('EF',err)}PX.evento(e,L);try{AN.evento(e,L)}catch(err){console.warn('AN',err)}switch(e.tipo){
   case 'acerto':{const forte=e.forte||e.dano>=e.alvo.st.hp*.12,niv=(e.crit||e.pesado||e.alvo.hp<=0)?2:e.ef>1?(e.dano>=e.alvo.st.hp*.06?2:1):forte?1:0;   // v148: nível do impacto (o mesmo do anime.js)
     if(!e.g||!autoral(e.g.nome)||PX.cobre(e.g)){}
     else if(e.pid!=null&&e.f&&!semAnim.has(e.pid))AG.impacto(e.g.nome,opL(e.f,e.alvo,{id:e.pid}));
@@ -460,9 +397,9 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
     const txt=e.luta?'BEAM CLASH!':e.explode?'STALEMATE! BOTH HIT':e.venceu!=null?NM(e.gv)+' WINS THE CLASH!':e.res==='anula'?'CANCELLED OUT!':e.res==='passa'?NM(e.gv)+' BREAKS THROUGH!':e.res==='engole'?NM(e.gv)+' ABSORBS IT!':e.res==='corta'?NM(e.gv)+' CUTS THE BEAM!':'CLASH!';
     const ld=e.venceu!=null?e.venceu:e.lado;vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:ld===0?'#19D3FF':ld===1?'#FF3D6E':'#FFC83D',grande:true});
     if(e.luta&&(L.f[0].feixe||{}).luta)vis.nums.push({x:e.x,y:y-90,t:-.4,txt:TQ()?'TAP YOUR MOVES FAST TO PUSH!':'MASH 1-4 TO PUSH!',cor:'#C8FF2E',peq:1});break}
-  case 'recolhe':if(spr[e.f.lado])(vis.recolhe||(vis.recolhe=[])).push({sp:spr[e.f.lado],dir:e.f.dir,x:e.f.x,y:e.f.y,lado:e.f.lado,raio:e.f.raio,t:0,d:.45});vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:e.f.nome.toUpperCase()+', COME BACK!',cor:'#fff',peq:1,caixa:e.f.lado});break;
+  case 'recolhe':if(spr[e.f.lado])(vis.recolhe||(vis.recolhe=[])).push({sp:spr[e.f.lado],dir:e.f.dir,x:e.f.x,y:e.f.y,lado:e.f.lado,raio:e.f.raio,t:0,d:.3});if(!(e.f.lado===0&&AR.tem(0))&&!AR.visivel(e.f.lado,VIS))vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:e.f.nome.toUpperCase()+', COME BACK!',cor:'#fff',peq:1,caixa:e.f.lado});break;
   case 'entra':{const f=e.f;f.entrou=true;f._ent={t:0,d:.95};spr[f.lado]=sprTimes[f.lado][f.idx];montarHud();grito(f.dex);
-    vis.nums.push({x:f.x,y:f.y-f.raio*2.8,t:0,txt:(f.lado===0?'GO! ':'')+f.nome.toUpperCase()+'!',cor:f.lado===0?'#19D3FF':'#FF3D6E',peq:1});break}
+    if(!(f.lado===0&&AR.tem(0))&&!AR.visivel(f.lado,VIS))vis.nums.push({x:f.x,y:f.y-f.raio*2.8,t:0,txt:(f.lado===0?'GO! ':'')+f.nome.toUpperCase()+'!',cor:f.lado===0?'#19D3FF':'#FF3D6E',peq:1});break}
   case 'trocaEspera':if(!vis._te||L.t-vis._te>.8){vis._te=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:`SWITCH READY IN ${Math.ceil(e.resta)}s`,cor:'#D0D0D0',peq:1})}break;
   case 'fim':break;
 }}}
@@ -505,7 +442,7 @@ let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.con
   CAM_FAIXA=ep?{x0:24,x1:876,y0:PALCO_T+226,y1:h-PALCO_B-420}:(FAIXA_DEITADO.x0=170+Math.round(PALCO_L*.6),FAIXA_DEITADO.x1=w-170-Math.round(PALCO_R*.6),FAIXA_DEITADO);OY=ep?196+PALCO_T:0;   // faixa livre entre o placar e os controles: é nela que a câmera enquadra a luta
   if(w!==VW||h!==VH){VW=w;VH=h;const cv=$('cv');cv.width=w;cv.height=h;cv.style.height=ep?h+'px':'';c.imageSmoothingEnabled=false}}
 const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLigado',camToque);if(document.body.classList.contains('toque'))camToque();   // celular: HUD vai para o topo, controles nos cantos de baixo
-const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0};
+const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0,abriu:0};
 const CAM={...CAM_INI};window.__cam=CAM;
 function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:OPC.perto?5/3:4/3}   // 13/12 v112 (pedido dele): câmera mais longe, vê mais da arena (antes ia até 2x)
 function camMin(){if(VW<1000)return Math.min(camMax(),.75);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
@@ -521,6 +458,9 @@ function camera(dt){if(!L)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inc=(x,
 if(f.salto)inc(f.salto.x1,f.salto.y1);
     if(f.feixe&&f.feixe.g){try{const G=EF.geoFeixe(f);if(G)inc(G.x1,G.y1)}catch(e){}}}
   for(const q of vis.recolhe||[])if(q.t<q.d*.8){inc(q.x-q.raio,q.y+8);inc(q.x+q.raio,q.y-q.raio*3)}   // v119: a câmera espera quem está voltando para a bola
+  const trA=AR.trocando(0,L),trB=AR.trocando(1,L);let gA=null;   // v174: na troca o treinador entra no quadro (o seu sempre; o do rival, se couber)
+  if(trA){gA={x0:trA.x-70,x1:trA.x+70,y0:trA.y-150,y1:trA.y+20};const a=L.f[0],R0=(vis.recolhe||[]).find(q=>q.lado===0);for(const q of [R0,a&&!a.fora?a:null])if(q){gA.x0=Math.min(gA.x0,q.x-q.raio*1.4);gA.x1=Math.max(gA.x1,q.x+q.raio*1.4);gA.y0=Math.min(gA.y0,q.y-q.raio*3);gA.y1=Math.max(gA.y1,q.y+12)}inc(gA.x0,gA.y0);inc(gA.x1,gA.y1)}
+  if(trB){inc(trB.x-60,trB.y-140);inc(trB.x+60,trB.y+16)}
   let cx=MW()/2,cy=MH()/2,zFit=1;
   if(x0<=x1){cx=(x0+x1)/2;cy=(y0+y1)/2;zFit=Math.min((CAM_FAIXA.x1-CAM_FAIXA.x0)/Math.max(1,x1-x0),(CAM_FAIXA.y1-CAM_FAIXA.y0)/Math.max(1,y1-y0))}
   CAM.zFit=zFit;
@@ -537,13 +477,15 @@ if(f.salto)inc(f.salto.x1,f.salto.y1);
     const p=L.f[0],anda=p&&!p.fora&&p.vivo&&!p.dash&&!p.cava,k=Math.min(1,dt*2.6);CAM.lx+=((anda?Math.max(-80,Math.min(80,p.vx*.36)):0)-CAM.lx)*k;CAM.ly+=((anda?Math.max(-46,Math.min(46,p.vy*.26)):0)-CAM.ly)*k;
     const W=(CAM_FAIXA.x1-CAM_FAIXA.x0)/zA,H=(CAM_FAIXA.y1-CAM_FAIXA.y0)/zA,cabe=zFit>=zA-1e-6&&x0<=x1,fx=cabe?Math.max(0,(W-(x1-x0))/2):W*.1,fy=cabe?Math.max(0,(H-(y1-y0))/2):H*.08;
     cx+=Math.max(-fx,Math.min(fx,CAM.lx));cy+=Math.max(-fy,Math.min(fy,CAM.ly))}
+  if(gA&&!koAtivo()){const W=(CAM_FAIXA.x1-CAM_FAIXA.x0)/2/zA,H=(CAM_FAIXA.y1-CAM_FAIXA.y0)/2/zA,pr=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));cx=pr(cx,gA.x1-W,gA.x0+W);cy=pr(cy,gA.y1-H,gA.y0+H)}
   if(koAtivo()){   // close no nocaute: no caído (com um pouco do outro, se perto), parte baixa da faixa p/ sobrar espaço ao letreiro
     const f=vis.ko.f,o=L.outro(f),perto=o&&!o.fora&&o.hp>0&&Math.hypot(o.x-f.x,o.y-f.y)<420;
     zA=Math.min(niv[niv.length-1],Math.max(5/3,Math.min(2,zFit)));let k=0;for(let i=0;i<niv.length;i++)if(niv[i]<=zA+1e-6)k=i;CAM.nivel=k;zA=niv[k];
     const px=perto?f.x*.8+o.x*.2:f.x,py=(perto?f.y*.8+o.y*.2:f.y)-f.raio;cx=px;cy=py-((VW<1000?(CAM_FAIXA.y0+CAM_FAIXA.y1)/2+.12*(CAM_FAIXA.y1-CAM_FAIXA.y0):520)-(CAM_FAIXA.y0+CAM_FAIXA.y1)/2)/zA}
   {const fo=focoIntro();if(fo){zA=fo.z;cx=fo.x;cy=fo.y;if(fo.snap){CAM.z=zA;CAM.cx=cx;CAM.cy=cy;CAM.vx=CAM.vy=CAM.vz=0}}}   // v119: abertura com a câmera em cada Pokémon
   CAM.zA=zA;CAM.alvoX=cx;CAM.alvoY=cy}
-function focoIntro(){if(!L||!(vis.inicio>0)||L.t>.01||(L.rede&&L.rede.espera))return null;const T=3.2-vis.inicio,f=T<1.25?L.f[0]:T<2.45?L.f[1]:null;if(!f||f.fora)return null;return{x:f.x,y:f.y-f.raio*1.4,z:2,snap:T<.08}}
+// v174: a abertura mostra cada treinador arremessando; no fim da luta a câmera vai ao vencedor, com o Pokémon dele
+function focoIntro(){if(!L||(L.rede&&L.rede.espera))return null;const larg=CAM_FAIXA.x1-CAM_FAIXA.x0;if(L.fim)return koAtivo()||vis.fimT<.25?null:AR.focoFim(L,larg,CAM_FAIXA.y1-CAM_FAIXA.y0);if(!(vis.inicio>0)||L.t>.01)return null;const fo=AR.foco(L,3.2-vis.inicio,larg,CAM_FAIXA.y1-CAM_FAIXA.y0);if(fo&&!CAM.abriu){CAM.abriu=1;fo.snap=true}return fo}
 // v170: mola sem balanço (sai e chega devagar, sem tranco; igual a 60 ou 120 quadros por segundo)
 function mola(q,k,v,alvo,T,dt){const w=2/T,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),d=q[k]-alvo,m=(q[v]+w*d)*dt;q[v]=(q[v]-w*m)*e;q[k]=alvo+(d+m)*e}
 function camFinal(dt){const ko=koAtivo(),zA=CAM.zA;if(dt>0){
@@ -575,14 +517,15 @@ function setaRival(){if(!L||L.fim||vis.inicio>0||koAtivo())return;const o=L.f[1]
   c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.9;c.fillStyle='rgba(14,18,28,.82)';c.beginPath();c.arc(ax,ay,27,0,7);c.fill();c.strokeStyle='#FF3D6E';c.lineWidth=3;c.stroke();
   c.translate(ax,ay);c.rotate(ang);c.fillStyle='#FF3D6E';c.beginPath();c.moveTo(41,0);c.lineTo(27,-10);c.lineTo(27,10);c.closePath();c.fill();c.rotate(-ang);
   const sp=spr[1];if(sp){try{desenhar(c,sp,"Idle",0,L.t,0,16,.95,true,1)}catch(e){}}c.restore()}
+const VIS={x:0,y:0,w:0,h:0},TRS=[{_tr:0},{_tr:1}];   // pedaço do mundo que aparece na tela; os dois treinadores na fila por profundidade
 function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,VW,VH);
   let ox=0,oy=0;if(vis.tremor>0){vis.tremor=Math.max(0,vis.tremor-dt*1.6);const k=Math.min(1,vis.tremor),a=7*k*k*OPC.treme,tt=(L?L.t:0);ox=Math.sin(tt*31)*a*.35;oy=Math.sin(tt*23+1.3)*a}
   {const tr=!pausado&&EF.tremor&&EF.tremor();if(tr){ox+=(tr.x||0)*.35*OPC.treme;oy+=(tr.y||0)*.35*OPC.treme}}
   // câmera que acompanha a luta: enquadra os dois e aproxima em degraus de pixel inteiro (camera() roda no passo fixo)
   camFinal(dt);
-  {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
+  {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};VIS.x=-tx/z;VIS.y=-ty/z;VIS.w=VW/z;VIS.h=VH/z;if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
    hudSt('lutaBg','transformOrigin','0 0');hudSt('lutaBg','transform',z>1.0005||tx||ty?`translate(${tx}px,${ty}px) scale(${z})`:'')}
-  if(MAPA.tecnicos){c.fillStyle='#17121F';for(const [x,y,w,h] of [[-1200,-1200,MW()+2400,1200],[-1200,MH(),MW()+2400,1200],[-1200,0,1200,MH()],[MW(),0,1200,MH()]])c.fillRect(x,y,w,h)}   // v172: o estádio já tem a própria arquibancada
+  if(MAPA.foraProprio){c.fillStyle='#17121F';for(const [x,y,w,h] of [[-1200,-1200,MW()+2400,1200],[-1200,MH(),MW()+2400,1200],[-1200,0,1200,MH()],[MW(),0,1200,MH()]])c.fillRect(x,y,w,h)}   // v172: o estádio já tem a própria arquibancada
   else if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
   for(const m of vis.marcasChao)marca(m);
   CN.chao(c,arenaSel,L,L.hitstop>0?0:dt);
@@ -590,7 +533,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   TR.desenharChao(c);
   soloDesenho();
   CO.penDesenha(c,L.hitstop>0?0:dt,MW(),MH());
-  pedras();tecnicos();
+  pedras();AR.anda(L.hitstop>0&&!L.fim?0:dt,L);AR.sombra(c,VIS);
   for(const m of L.marcas)marcaPedra(m);
   if(L.pocas)for(const p of L.pocas)pocaLava(p);
   avisos();rastroRola(L.hitstop>0?0:dt);
@@ -604,11 +547,11 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   const fs=L.f.filter(f=>!f.fora&&(f.hp>0||L.t-(f.koT??L.t)<1.25));
   const objs=MAPA.sprites?L.pedras.filter(p=>p.s&&p.estado<2).concat(MAPA.decor?MAPA.decor(L):[]):[];
   CN.anda(dtv);CN.sombras(c,objs,figura);
-  const fila=fs.map(f=>[ky(f),f]).concat(objs.map(p=>[p.y,p]),CN.pecas().map(q=>[q.y,q])).sort((a,b)=>a[0]-b[0]);
-  for(const [,f] of fila){if(f._caco){CN.caco(c,f);continue}if(f.s){objDesenho(f);continue}const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
+  const fila=fs.map(f=>[ky(f),f]).concat(objs.map(p=>[p.y,p]),CN.pecas().map(q=>[q.y,q]),TRS.filter(q=>AR.tem(q._tr)).map(q=>[AR.y(q._tr),q])).sort((a,b)=>a[0]-b[0]);
+  for(const [,f] of fila){if(f._tr!=null){AR.desenha(c,f._tr,VIS);continue}if(f._caco){CN.caco(c,f);continue}if(f.s){objDesenho(f);continue}const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
     if(al){const x0=f.x,y0=f.y,k=Math.min(1,(L.t-(f._prT??(f._prT=L.t)))/.25)*(.85+.04*Math.sin(L.t*9));f.x+=(al.x-f.x)*k;f.y+=(al.y-f.y)*k+4;lutador(f,dt);f.x=x0;f.y=y0}
     else{f._prT=null;if(f.hp<=0&&f._ko){const x0=f.x,y0=f.y,z0=f.z,q=quedaMov(f);f.x+=q.dx;f.y+=q.dy;f.z=(f.z||0)+q.z;lutador(f,dt);f.x=x0;f.y=y0;f.z=z0}else{if(f._ko)f._ko=null;lutador(f,dt)}}}
-  recolhidos(dt);
+  recolhidos(dt);AR.frente(c,VIS);
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
   CN.frente(c);CN.arVivo(c,arenaSel,L,dtv);
   if(MAPA.desenharFrente)MAPA.desenharFrente(c,L,dt);
@@ -623,7 +566,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   if(window.__hb)hbDebug(c);   // v134: só para teste (window.__hb=1): desenha as áreas de acerto reais
   if(vis.flash>0){vis.flash-=dt;const P=vis.flashP;if(P&&!OPC.calmo){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(P.x,P.y,0,P.x,P.y,230);const a=Math.min(.55,vis.flash*2.6);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(P.x-230,P.y-230,460,460);c.restore()}}   // só luz local, nunca a tela inteira
   if(vis.luz){const q=vis.luz;q.t+=dt;if(q.t>=q.d)vis.luz=null;else{const u=q.t/q.d,R=150+90*u;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,R);g.addColorStop(0,`rgba(${q.cor},${.6*(1-u)})`);g.addColorStop(1,`rgba(${q.cor},0)`);c.fillStyle=g;c.fillRect(q.x-R,q.y-R,2*R,2*R);c.restore()}}
-  ventos(dt);climaTela(dt);treinadoresCampo(dt);numeros(dt);c.setTransform(1,0,0,1,0,0);megaTela(dt);banner(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
+  ventos(dt);climaTela(dt);AR.falas(c,VIS,'"Avenir Next Condensed",PVc,"Barlow Condensed","Arial Narrow",sans-serif',L);numeros(dt);c.setTransform(1,0,0,1,0,0);megaTela(dt);banner(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
 // 13/12 Fly: lá em cima o Pokémon não aparece; só a sombra no chão, que cresce e, ao travar a mira, pisca com um anel da cor do lado
 function vooMarca(f){const v=f.cava,cor=f.lado===0?'25,211,255':'255,61,110',vt=Math.max(0,v.t);const u=v.fase===1?Math.min(1,vt/1.2):1,r=f.raio*(.7+.6*u);
   const pis=v.fase===2?.5+.5*Math.sin(L.t*38):0;
@@ -772,6 +715,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   if(pesoT)c.restore();
   if(corta){c.restore();if(af>.02)superficie(f,af,alfa)}
   if(mv.terra>0)bordaBuraco(f,mv.terra);
+  if(ent&&(ent.rev!=null||ent.tinta||ent.cai))return;   // v174: a barra só aparece com o Pokémon formado
   // barrinha de vida e reforços
   let by=f.y-f.z-sp.meta[nome].ay*S-14+af*hS;if(topoBola!=null)by=Math.min(by,topoBola-14);const w=90;
   c.fillStyle='rgba(0,0,0,.6)';c.fillRect(f.x-w/2-1,by-1,w+2,10);
@@ -1074,41 +1018,12 @@ function banner(dt){const b=vis.banner;if(!b)return;b.t+=dt;if(b.t>3.4){vis.bann
 
 // ---------- apresentação: entrada, nome do golpe, combo, nocaute ----------
 const FONTE='"Avenir Next Condensed",sans-serif';
-// Pokébola jogada de fora da arena: arco com rastro, abre no chão, silhueta brilhante que vira o Pokémon (sprite nunca esticado)
-function bolaDesenho(x,y,r,rot,abre,cor,al){c.save();c.translate(x,y);c.rotate(rot);c.lineJoin='round';
-  for(const topo of [0,1]){c.save();c.globalAlpha=al*(1-abre*.9);if(topo){c.translate(0,-abre*r*1.2);c.rotate(-abre*.9)}
-    c.beginPath();c.arc(0,0,r,topo?Math.PI:0,topo?0:Math.PI);c.closePath();c.fillStyle=topo?cor:'#EEF2F8';c.fill();c.lineWidth=2.5;c.strokeStyle='#0B0E14';c.stroke();c.restore()}
-  c.globalAlpha=al*(1-abre);c.fillStyle='#0B0E14';c.fillRect(-r,-2.2,2*r,4.4);c.beginPath();c.arc(0,0,r*.3,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2.5;c.stroke();c.restore()}
-// v119 (pedido dele: entrada e troca "pobres" perto do Real Time Arena; ideia própria, não cópia): a bola vem do alto girando, abre no ar,
-// um feixe da cor do time desce até o chão, o Pokémon se forma de baixo para cima como silhueta, acende num clarão e solta um sopro de ar
-// para os lados com um pulinho. Efeitos no grid de 3 px (pixel art), sem deformar o sprite.
 const px3=v=>Math.round(v/3)*3;
-function anelPx(x,y,R,al,cor,ry=1){if(al<=0)return;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,al);c.fillStyle=cor;const n=Math.max(10,Math.round(R*.9));for(let i=0;i<n;i++){const a=i/n*6.283;c.fillRect(px3(x+Math.cos(a)*R)-1.5,px3(y+Math.sin(a)*R*ry)-1.5,3,3)}c.restore()}
-function feixePx(x1,y1,x2,y2,cor,al,t){if(al<=0)return;c.save();c.globalCompositeOperation='lighter';const L2=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.ceil(L2/3));
-  for(let i=0;i<=n;i++){const u=i/n,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u,w=9+12*u+(Math.floor(t*40+i)%3)*3;c.globalAlpha=al*.55;c.fillStyle=cor;c.fillRect(px3(x-w/2),px3(y),px3(w)||3,3);c.globalAlpha=al*.9;c.fillStyle='#fff';c.fillRect(px3(x)-1.5,px3(y),3,3)}c.restore()}
-function entrada(f,dt){const en=f._ent;if(!(L.rede&&L.rede.espera))en.t+=dt;const t=en.t,D=en.d;if(t>=D){f._ent=null;return null}if(t<0){if(t>-.32&&!en.jogou&&!(L.rede&&L.rede.espera)){en.jogou=1;tcAcao(f.lado,'joga','GO!')}return{oculto:1}}
-  const s=D/1.1,TA=.3*s,TB=.4*s,TC=.8*s,lc=f.lado===0?'#19D3FF':'#FF3D6E',gx=f.x,gy=f.y-f.z,r=f.raio,ld=f.lado===0?-1:1;
-  const bx=gx+ld*r*.35,by=gy-r*2.3-40;let x0=gx+ld*340,y0=gy-420;{const m=trMao(f.lado);if(m){x0=m.x;y0=m.y}if(!en.jogou){en.jogou=1;tcAcao(f.lado,'joga','GO!')}}   /* v136: a bola sai da mão do treinador */   // onde a bola abre; de onde ela vem (alto, do lado do time)
-  if(!en.som){en.som=1;som('anim/se/PRSFX- Agility.wav',.28,1.3)}
-  if(t<TA){const u=t/TA,pos=uu=>{const e=1-(1-uu)*(1-uu);return[x0+(bx-x0)*e,y0+(by-y0)*e-50*Math.sin(Math.PI*uu)]};
-    c.save();c.globalCompositeOperation='lighter';for(let k=1;k<=7;k++){const uu=u-k*.045;if(uu<0)break;const [qx,qy]=pos(uu),q=1-k/8,w=px3(9*q+3)||3;c.globalAlpha=.6*q;c.fillStyle=lc;c.fillRect(px3(qx)-w/2,px3(qy)-w/2,w,w)}c.restore();
-    const [qx,qy]=pos(u);bolaDesenho(qx,qy,15,u*Math.PI*8,0,lc,1);
-    c.save();c.globalAlpha=.25*u;c.fillStyle='#000';c.beginPath();c.ellipse(gx,gy,8+10*u,3+3*u,0,0,7);c.fill();c.restore();return{oculto:1}}
-  if(t<TB){const u=(t-TA)/(TB-TA);if(!en.abriu){en.abriu=1;som('anim/se/PRSFX- Light Screen.wav',.3,1.15)}
-    bolaDesenho(bx,by,15,0,Math.min(1,u*1.7),lc,1);anelPx(bx,by,8+34*u,1-u,lc);anelPx(bx,by,4+18*u,(1-u)*.8,'#ffffff');return{oculto:1}}
-  const uc=Math.min(1,(t-TB)/(TC-TB)),ud=t<TC?0:(t-TC)/(D-TC);
-  if(ud<.4){const al=t<TC?1:1-ud/.4;bolaDesenho(bx,by,15,0,1,lc,al);feixePx(bx,by+10,gx,gy-r*.3,lc,al,t)}
-  anelPx(gx,gy,r*(.55+.8*uc+.9*ud),.75*(1-ud),lc,.34);
-  if(t<TC)return{rev:uc,tinta:lc,alfa:1,borda:lc};
-  if(!en.ar){en.ar=1;const P=vis.rastroRola||(vis.rastroRola=[]);for(const sd of [-1,1])for(let k=0;k<5;k++)P.push({x:gx+sd*r*(.3+k*.12),y:gy-2+(Math.random()-.5)*8,t:0,d:.38+Math.random()*.2,r:r*(.22+Math.random()*.14),vx:sd*(360+Math.random()*260),vy:(Math.random()-.5)*30,c:['#FFFFFF',hexA(lc,.9)]})}
-  return{alfa:1,tinta:`rgba(255,255,255,${Math.max(0,1-ud*1.7).toFixed(3)})`,dy:-Math.sin(Math.PI*Math.min(1,ud*1.5))*12}}
-// v119 troca: quem volta vira silhueta da cor do time e some de cima para baixo dentro de um feixe que sobe até a bola, que sai voando
-function recolhidos(dt){const V=vis.recolhe;if(!V||!V.length)return;for(let i=V.length-1;i>=0;i--){const q=V[i];q.t+=dt;const u=q.t/q.d;if(u>=1){V.splice(i,1);continue}
-  const lc=q.lado===0?'#19D3FF':'#FF3D6E',ld=q.lado===0?-1:1,hS=q.sp.meta.Idle.ay*S,bx=q.x+ld*q.raio*.35+ld*Math.max(0,u-.6)*900,by=q.y-q.raio*2.3-40-Math.max(0,u-.6)*700,vis2=Math.max(0,1-u/.7);
-  if(vis2>0){c.save();c.beginPath();const top=q.y-hS*1.3+hS*1.3*(1-vis2);c.rect(q.x-400,top,800,q.y+60-top);c.clip();desenhar(c,q.sp,'Idle',q.dir,0,q.x,q.y,S,true,1,lc);c.restore();
-    c.save();c.globalCompositeOperation='lighter';c.fillStyle='#fff';c.globalAlpha=.9;c.fillRect(px3(q.x-q.raio*1.1),px3(q.y-hS*1.3+hS*1.3*(1-vis2)),px3(q.raio*2.2),3);c.restore()}
-  if(u<.75)feixePx(bx,by+10,q.x,q.y-q.raio*.5,lc,u<.6?1:1-(u-.6)/.15,L.t);
-  bolaDesenho(bx,by,15,u>.6?(u-.6)*20:0,u<.6?1:Math.max(0,1-(u-.6)*4),lc,1);anelPx(q.x,q.y,q.raio*(1.3-u*.6),.7*(1-u),lc,.34)}}
+// v174: Pokébola arremessada pelo treinador, abertura e recolhida: desenho em arremesso.js
+function entrada(f,dt){const en=f._ent,esp=L.rede&&L.rede.espera;if(!esp)en.t+=dt;if(en.t>=en.d){f._ent=null;return null}
+  if(!esp&&!en.jogou&&en.t>-AR.SOLTA&&en.d>=1){en.jogou=1;AR.acao(f.lado,'joga','GO, '+f.nome.toUpperCase()+'!')}
+  const r=AR.entrada(c,f,en,som,VIS);if((en.abriu||en.bateu)&&en.d>=1&&!en.gritou){en.gritou=1;if(!L.previa)grito(f.dex)}return r}
+function recolhidos(dt){const V=vis.recolhe;if(!V||!V.length)return;for(let i=V.length-1;i>=0;i--){const q=V[i];q.t+=dt;if(q.t>=q.d){V.splice(i,1);continue}AR.recolher(c,q,tinta=>desenhar(c,q.sp,'Idle',q.dir,0,q.x,q.y,S,true,1,tinta),q.sp.meta.Idle.ay*S,L.t+q.t)}}
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${Math.max(0,a).toFixed(3)})`}
 // nome do golpe forte atravessando a tela (~1 s), vindo do lado de quem atacou
 function golpeBig(dt){const b=vis.golpeBig;if(!b)return;b.t+=dt;if(b.t>=b.d){vis.golpeBig=null;return}if(koAtivo())return;
@@ -1347,8 +1262,8 @@ function lutaOnline(con){
       caiu(){if(R.morto)return true;if(canal.fechado||performance.now()-R.ultima>20000){fecharCom('CONNECTION LOST · NO POINTS CHANGED');return true}return false}});
     if(ok[1])AC.eleOk();som('anim/se/PRSFX- Shell Smash1.wav',.4);
     if(net&&net.perfilDe)net.perfilDe(rv.uid).then(p=>{if(p&&AC)AC.dele({...base,pontos:p.pontos,v:p.vitorias,d:p.derrotas})}).catch(()=>{})}
-  function comecaJa(){globalThis.DC&&DC.presenca&&DC.presenca();if(AC)AC.fechar();R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;L.f.forEach((f,i)=>f._ent={t:i?-1.3:-.12,d:1.1});tAnt=performance.now();introTreinadores();
-    const a=con.time[0],b=dele.time[0];setTimeout(()=>grito(a),900);setTimeout(()=>grito(b),2150)}
+  function comecaJa(){globalThis.DC&&DC.presenca&&DC.presenca();if(AC)AC.fechar();R.espera=false;$('aviso').style.opacity=0;vis.inicio=3.2;CAM.abriu=0;L.f.forEach((f,i)=>f._ent={t:AR.ENT0[i],d:AR.ENT_D});tAnt=performance.now();
+    }
   async function montar(){if(R.L||!dele||!cfg)return;R.L=true;
     await iniciar(con.time,dele.time,{online:{R,seed:cfg.seed,arena:cfg.arena,minhas:con.builds,dele:dele.builds}}).catch(e=>{if(!R.morto)throw e});
     if(R.morto){if(!L||L.rede===R){L=null;rodando=false;T.abrir('online')}return}   // saiu enquanto carregava

@@ -645,15 +645,20 @@ body.empe .corpo.treinador{display:flex;flex-direction:column;overflow-y:auto;to
 body.empe .trEsq{flex:none}body.empe .trPalco{min-height:220px;flex:none;height:240px}body.empe .trPalco img{height:220px;width:auto}body.empe .trDir{overflow:visible}
 body.empe .trGrade{grid-template-columns:repeat(3,1fr)}
 #trIntro{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}
-#trIntro .tC{position:absolute;bottom:18%;display:flex;align-items:flex-end;gap:14px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s;opacity:0}
-#trIntro .tC img{image-rendering:pixelated;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))}
-#trIntro .tC .tx{padding:10px 16px;border-radius:14px;background:rgba(10,14,22,.82);border:1px solid var(--hair);margin-bottom:24px}
-#trIntro .tC .tx small{display:block;font:800 12px var(--h);letter-spacing:.1em;color:var(--mut)}#trIntro .tC .tx b{display:block;font:800 italic 26px var(--h);text-transform:uppercase}
-#trIntro .tC .tx em{display:block;font:700 14px var(--h);font-style:normal;color:#fff;opacity:.85}
-#trIntro .e{left:4%;transform:translateX(-140%)}#trIntro .d{right:4%;flex-direction:row-reverse;transform:translateX(140%)}
-#trIntro .e .tx b{color:#19D3FF}#trIntro .d .tx b{color:#FF3D6E}#trIntro .d .tx{text-align:right}
-#trIntro .tC.on{opacity:1;transform:none}
-body.empe #trIntro .tC{bottom:38%}body.toque:not(.empe) #trIntro .tC{bottom:30%}body.toque:not(.empe) #trIntro .tC img{height:200px;width:auto}body.empe #trIntro .tC img{height:150px;width:auto}body.empe #trIntro .tC .tx b{font-size:18px}
+/* v174: abertura, os dois treinadores frente a frente (só movimento de entrada e saída, sem esticar o desenho) */
+#trIntro .vL{position:absolute;top:18%;bottom:23%;width:58%;display:flex;align-items:flex-end;overflow:hidden;transition:transform .26s cubic-bezier(.16,.9,.3,1)}
+#trIntro .vL.e{left:0;transform:translateX(-102%);clip-path:polygon(0 0,100% 0,84% 100%,0 100%);background:linear-gradient(100deg,#062a3c 0%,#0b5674 60%,#19D3FF 135%)}
+#trIntro .vL.d{right:0;transform:translateX(102%);clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);background:linear-gradient(260deg,#3a0716 0%,#7c1434 60%,#FF3D6E 135%);flex-direction:row-reverse}
+#trIntro .vL i{position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 18px,transparent 18px 54px);animation:vsCorre .5s linear infinite}
+#trIntro .vL.d i{animation-direction:reverse}@keyframes vsCorre{to{background-position:54px 0}}
+#trIntro .vL img{position:relative;width:var(--w);height:var(--h);image-rendering:pixelated;margin:0 3% 0 13%;filter:drop-shadow(6px 0 0 rgba(0,0,0,.35))}
+#trIntro .vL .tx{position:relative;padding:0 0 26px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.45);min-width:0}
+#trIntro .vL small{display:block;font:800 20px var(--h);letter-spacing:.1em;opacity:.85;text-transform:uppercase}#trIntro .vL b{display:block;font:800 italic 54px/1 var(--h);text-transform:uppercase}
+#trIntro .vL.d .tx{text-align:right}#trIntro .vL.d img{margin:0 13% 0 3%}
+#trIntro .vs{position:absolute;left:50%;top:50%;font:800 italic 92px/1 var(--h);color:#fff;-webkit-text-stroke:3px #0B0E14;text-shadow:0 7px 0 #0B0E14;transform:translate(-50%,-50%);opacity:0;transition:opacity .12s .14s}
+#trIntro.on .vL{transform:none}#trIntro.on .vs{opacity:1}
+#trIntro.sai .vL{transition:transform .28s cubic-bezier(.6,0,.9,.4)}#trIntro.sai .vL.e{transform:translateX(-102%)}#trIntro.sai .vL.d{transform:translateX(102%)}#trIntro.sai .vs{opacity:0;transition:opacity .1s}
+body.retrato #trIntro .vL{top:30%;bottom:38%}body.retrato #trIntro .vL img{margin:0 2% 0 6%}body.retrato #trIntro .vL.d img{margin:0 6% 0 2%}body.retrato #trIntro .vL b{font-size:46px}
 /* v137 liga de treinadores: mesma moldura do editor de treinador */
 .corpo.liga{display:grid;grid-template-columns:360px 1fr;gap:22px;top:96px}
 body.toque .corpo.liga{top:64px;grid-template-columns:280px 1fr}
@@ -1499,8 +1504,6 @@ body.toque .banco{top:154px}body.toque .banco .bk{width:76px;height:76px}body.to
 body.toque.retrato .banco{top:calc(146px + var(--st,0px))}body.retrato .banco .bk{width:62px;height:62px}body.retrato .banco .bk img{width:74px}body.toque.retrato .relogio{top:calc(140px + var(--st,0px))}
 body.toque #tqEsq,body.retrato.tqC #tqEsq{font-size:30px}body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:21px;letter-spacing:0}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
 body.toque .gbt .gn em{font-size:18px;letter-spacing:0;max-width:164px;font-family:var(--h)}
-body.toque #trIntro .tC .tx small,body.toque #trIntro .tC .tx em{font-size:20px}
-body.toque:not(.retrato) #trIntro .d{right:calc(24% + var(--dx,0px))}
 .top .conta.sair{font-size:17px}
 body.toque:not(.empe) .oSl>img:first-child{height:42px}
 body.toque .gbt .gn em{font-size:17px}body.toque.tqC .gbt small{font-size:18px;padding:4px 5px;min-width:0;right:6px}

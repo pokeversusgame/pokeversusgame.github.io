@@ -31,7 +31,7 @@ export const ESTADIO={
   regra:'OPEN PITCH · NO OBSTACLES · NO HAZARDS',evento:'nenhum',
   limite:{x0:310,y0:380,x1:2290,y1:1200},
   alto:[],penhasco:[],rampas:[],pedras:[],sprites:{},
-  tecnicos:[{x:960,y:297},{x:1641,y:297}],   // os treinadores, de pé na pista de cima
+  foraProprio:true,   // o estádio já tem a própria arquibancada em volta
   semMarca:(x,y)=>x<GEO.gr.x0*P||x>GEO.gr.x1*P||y<GEO.gr.y0*P||y>GEO.gr.y1*P,
   pal:{fundo:'rgba(30,20,12,',sombra:'rgba(24,44,24,',lado:'#5A4028',luz:'rgba(196,226,170,',poeira:[176,150,112]},
   desenharChao(c,L,dt=0){if(!GR)monta();dt=Math.min(.05,dt||0);relogio+=dt;
