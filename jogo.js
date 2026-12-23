@@ -699,7 +699,7 @@ function megaParticulas(f,m,MY,hS,alfa){const k=MEGA_COR[m.tipos[0]]||MEGA_COR.N
   c.restore()}
 function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!f._mega.trocou)?4:3;   // v155: a Mega é desenhada 33% maior (só a imagem; a área de acerto não muda)
   if(f.cava&&((f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))||(f.cava.modo==='sombra'&&f.cava.fase===1)))return;   // lá em cima: só a marca no chão (desenhada por cima de todos, em ventos)
-  if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome0=anim(sp,f.pose==='Caido'&&!(f.caido>0)&&sp.tem('Hurt')?'Hurt':f.pose);   /* v134: golpe leve = recuo (Hurt); Caido só quando cai de verdade */
+  if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome0=anim(sp,f.pose==='Caido'&&!(f.caido>0)&&sp.tem('Hurt')?'Hurt':f.pose==='Choque'&&OPC.calmo?'ChoqueCalmo':f.pose);   /* v170: com Reduced, sem a folha em que o corpo fica todo branco */   /* v134: golpe leve = recuo (Hurt); Caido só quando cai de verdade */
   const kq=f.hp<=0&&f._ko?queda(f,sp,nome0):null,nome=kq?kq.nome:nome0,loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
   let alfa=1;if(f.hp<=0)alfa=Math.max(0,Math.min(1,(1.22-(L.t-(f.koT??L.t)))/.26));   // v170: cai, fica no chão e só então some
   const ent=f._ent?entrada(f,dt):null;if(ent&&ent.oculto)return;if(ent)alfa*=ent.alfa;   // entrada: Pokébola, silhueta que vira o Pokémon
@@ -722,7 +722,8 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   {const im=f._imp;if(im){im.t+=dt;const u=im.t/im.d;if(u>=1)f._imp=null;else{   /* v134: impacto sofrido (só desenho) */
      const s=Math.sin(im.t*95)*[0,2.5,4.5,7][im.k]*(1-u),pop=Math.sin(Math.min(1,u*2.2)*Math.PI)*[0,2,4,7][im.k];jx+=Math.cos(im.a)*(s+pop);jy+=Math.sin(im.a)*(s+pop)*.5;
      if(!tinta||tinta.startsWith('rgba(255,255,255'))tinta=u<[.25,.35,.5][im.k-1]?'rgba(255,255,255,.95)':`rgba(255,60,60,${(.5*(1-(u-.3)/.7)).toFixed(3)})`}}
-   const lg=f._lunge;if(lg){if(L.hitstop<=0)lg.t+=dt;const u=Math.min(1,lg.t/lg.d),w=1-u*u*(3-2*u);jx+=lg.dx*w;jy+=lg.dy*w;if(u>=1)f._lunge=null}}   /* v134: corpo a corpo encosta no alvo no instante do acerto */if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(OPC.calmo){jx*=.3;jy*=.3;tinta='rgba(255,240,90,.35)'}else if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
+   const lg=f._lunge;if(lg){if(L.hitstop<=0)lg.t+=dt;const u=Math.min(1,lg.t/lg.d),w=1-u*u*(3-2*u);jx+=lg.dx*w;jy+=lg.dy*w;if(u>=1)f._lunge=null}}   /* v134: corpo a corpo encosta no alvo no instante do acerto */if(f.hp<=0){const a=f.choque>0&&vis.ko&&vis.ko.f===f?.45*(1-vis.ko.t/.6):0;if(a>.02)tinta=`rgba(255,240,90,${a.toFixed(3)})`}   /* v170: nocauteado por choque: um amarelo só, que some; não pisca */
+   else if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(OPC.calmo){jx*=.3;jy*=.3;tinta='rgba(255,240,90,.35)'}else if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
   if(vis.ko&&vis.ko.f===f){const a=1-vis.ko.t/.16;if(a>.02)tinta=`rgba(255,255,255,${(a*.8).toFixed(3)})`}   // v170: só um lampejo no golpe final; o corpo cai com as cores dele
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=MEGA_TROCA&&!m.trocou){m.trocou=true;trocaForma(f);vis.tremor=Math.max(vis.tremor,.3);camPunch(.12,.18)}   // v155: fica branco dentro da esfera, troca a forma no clarão e a cor volta
@@ -732,7 +733,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   if(f.fase>0){alfa*=.42;tinta='rgba(60,20,100,.55)'}   /* v128 fase: fantasma intangível */
   if(f.cava&&f.cava.modo==='sombra')tinta=`rgba(40,10,70,${(f.cava.fase===0?Math.min(1,f.cava.t/.2):Math.max(0,1-f.cava.t/.2))*.85})`;
   if(f.furia&&!tinta)tinta=`rgba(255,40,40,${(.25+.2*Math.sin(L.t*18)).toFixed(3)})`;   /* fúria: pulsa vermelho */
-  if(f.cond==='frz')tinta='rgba(150,230,255,.55)';else if(f.cond==='par'&&Math.floor(L.t*8)%3===0)tinta='rgba(255,230,60,.45)';
+  if(f.cond==='frz')tinta='rgba(150,230,255,.55)';else if(f.cond==='par'&&f.hp>0&&Math.floor(L.t*8)%3===0)tinta='rgba(255,230,60,.45)';
   // rastro (afterimages) no avanço, na esquiva e quando é arremessado — como no anime
   {const rapido=f.dash||f.esqT>0||(f.arremesso&&Math.hypot(f.kx,f.ky)>200)||Math.hypot(f.kx,f.ky)>420;const R=f._rastro||(f._rastro=[]);
    if(rapido&&dt>0&&(!R.length||L.t-R[R.length-1].t>=.045))R.push({x:f.x,y:f.y-f.z,t:L.t});while(R.length&&L.t-R[0].t>.14)R.shift();if(R.length>3)R.shift();   // 13/12 só 3 cópias espaçadas (antes 8 grudadas, borrava)
