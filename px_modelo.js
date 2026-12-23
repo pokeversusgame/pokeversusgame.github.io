@@ -30,10 +30,10 @@ export const PAL = {
   FLYING: [C(0, 1, 2), C(1, 2, 3), C(2, 3, 4), C(3, 4, 4), C(4, 4, 4)],
   FIGHTING: [C(1, 0, 0), C(3, 0, 0), C(4, 1, 0), C(4, 2, 1), C(4, 4, 2)],
   STEEL: [C(0, 0, 1), C(1, 1, 2), C(2, 2, 3), C(3, 3, 4), C(4, 4, 4)],
-  ROCK: [C(0, 0, 0), C(1, 1, 1), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3)],
+  ROCK: [C(0, 0, 0), C(1, 1, 1), C(2, 2, 2), C(3, 3, 2), C(4, 4, 3)],
   GROUND: [C(1, 0, 0), C(2, 1, 0), C(3, 2, 1), C(4, 3, 2), C(4, 4, 3)],
   BUG: [C(0, 1, 0), C(1, 2, 0), C(2, 3, 0), C(3, 4, 1), C(4, 4, 3)],
-  NORMAL: [C(1, 1, 0), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3), C(4, 4, 4)],
+  NORMAL: [C(1, 1, 1), C(2, 2, 2), C(3, 3, 3), C(4, 4, 3), C(4, 4, 4)],
   FAIRY: [C(2, 0, 1), C(3, 1, 2), C(4, 2, 3), C(4, 3, 4), C(4, 4, 4)],
   POISON: [C(0, 0, 1), C(2, 0, 2), C(3, 1, 3), C(4, 2, 4), C(4, 3, 4)],
   OSSO: [C(1, 1, 0), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3), C(4, 4, 4)],
@@ -195,7 +195,7 @@ const DES = {
     if (q.est === 'luz') { for (const [o, c] of [[1, 2], [.68, 3], [.34, 4]]) { k.fillStyle = P[c]; const m = w * o * (1 - u * u); k.fillRect(q.x - m, q.y - q.h, m * 2, q.h); k.beginPath(); k.ellipse(q.x, q.y, m, m * .4, 0, 0, TAU); k.fill(); } return; }
     if (q.est === 'chama') { for (let i = 0; i < 4; i++) { const v = i / 4; figura(k, 'chama', q.x + sin(t * .6 + i * 2) * w * .18, q.y - h * v - w * .3, w * (1 - v * .55), -PI / 2, P, { t: q.t, sd: i * 3 + q.sd }); } return; }
     const l = o => { k.beginPath(); k.moveTo(q.x - w - o, q.y + 4 + o); for (let i = 0; i <= 6; i++) { const v = i / 6; k.lineTo(q.x - w * (1 - v * .45) - o + sin(t + i * 1.7) * 5, q.y - h * v); } for (let i = 6; i >= 0; i--) { const v = i / 6; k.lineTo(q.x + w * (1 - v * .45) + o + sin(t + i * 2.1) * 5, q.y - h * v); } k.lineTo(q.x + w + o, q.y + 4 + o); k.closePath(); k.fill(); };
-    k.fillStyle = P[0]; l(OUT); k.fillStyle = P[1]; l(0); k.fillStyle = P[2]; l(-w * .28); k.fillStyle = P[3]; l(-w * .6); for (let i = 0; i < 5; i++) { const a = sin(t * .5 + i * 1.9) * w * .7, r = w * (.34 + .16 * hs(i, 3)); k.fillStyle = P[0]; disco(k, q.x + a, q.y - h - r * .3, r + OUT); k.fillStyle = P[q.est === 'terra' ? 2 : 3 + i % 2]; disco(k, q.x + a, q.y - h - r * .3, r); } },
+    k.fillStyle = P[0]; l(OUT); k.fillStyle = P[1]; l(0); k.fillStyle = P[2]; l(-w * .28); k.fillStyle = P[3]; l(-w * .6); for (const o of [OUT, 0]) for (let i = 0; i < 9; i++) { const v = i / 4 - 1, a = v * w * 1.15, r = w * (.2 + .1 * hs(i, 3)), y = q.y - h - w * .5 * (1 - v * v) + sin(t * .7 + i * 2.3) * 5 + abs(v) * w * .35; k.fillStyle = o ? P[0] : P[q.est === 'terra' ? 2 + i % 2 : abs(v) > .6 ? 2 : 3]; disco(k, q.x + a, y, r + o); } k.fillStyle = P[q.est === 'terra' ? 3 : 4]; k.fillRect(q.x - w * .35, q.y - h - w * .3, w * .5, w * .16); },
   racha(k, q, u) { const a = sai(u * 5), b = clamp((u - .55) / .45, 0, 1); for (const [w, c] of [[9, q.P[0]], [4, q.P[q.ci ?? 1]]]) for (const p of q.L) { const n = Math.ceil(p.length * a), i0 = Math.floor(p.length * b); if (n - i0 > 1) traco(k, p.slice(i0, n).map(z => [q.x + z[0], q.y + z[1]]), w, c); } },
   cupula(k, q, u) { const [x, y] = q.f ? meio(q.f) : [q.x, q.y], r = q.r * (u < .15 ? sai(u / .15) : 1), P = q.P, f = u > .75 ? (u - .75) / .25 : 0; k.fillStyle = P[3]; pontilhado(k, x, y, r, r, .72 + f * .28, 3); k.lineCap = 'butt'; for (const [w, c] of [[15, 0], [8, 2], [3, 4]]) { k.strokeStyle = P[c]; k.lineWidth = w * (1 - f * .8); k.beginPath(); k.arc(x, y, r, 0, TAU); k.stroke(); } k.strokeStyle = P[4]; k.lineWidth = 7 * (1 - f); k.beginPath(); k.arc(x, y, r * .8, -2.5 + q.t * 2.2, -1.5 + q.t * 2.2); k.stroke(); },
   raio(k, q, u) {
@@ -205,7 +205,7 @@ const DES = {
     if (!i0) for (const r of F.ramos) raioCam(k, q.P, r, w * .5); raioCam(k, q.P, pts, w);
   },
   descarga(k, q, u) { if (some(q.f)) return; const [x, y] = meio(q.f), H = alto(q.f), pa = OPC.calmo ? .3 : .11, sd = Math.floor(q.t / pa) + q.sd, w = 6 * (1 - u * .4); for (let i = 0; i < q.n * (1 - u * .5); i++) { const a = hs(sd, i) * TAU, b = a + (hs(sd, i + 9) < .5 ? -1 : 1) * rrs(sd, i, .6, 1.1), p = []; for (let j = 0; j <= 4; j++) { const v = j / 4, z = lerp(a, b, v), r = H * (j % 2 ? .56 : .3) + hs(sd + j, i) * 8; p.push([x + cos(z) * r * .85, y + sin(z) * r]); } raioCam(k, q.P, p, w); } },
-  onda(k, q, u) { const r = lerp(q.r0, q.r1, sai(u)), w = q.w * (1 - u * .9); if (w < 2) return; k.lineCap = 'butt'; for (const [ww, c] of [[w + OUT * 2, q.P[0]], [w, q.P[q.ci]]]) { k.strokeStyle = c; k.lineWidth = ww; k.beginPath(); k.ellipse(q.x, q.y, r, r * q.ach, 0, 0, TAU); k.stroke(); } },
+  onda(k, q, u) { const r = max(0, lerp(q.r0, q.r1, sai(u))), w = q.w * (1 - u * .9); if (w < 2) return; k.lineCap = 'butt'; for (const [ww, c] of [[w + OUT * 2, q.P[0]], [w, q.P[q.ci]]]) { k.strokeStyle = c; k.lineWidth = ww; k.beginPath(); k.ellipse(q.x, q.y, r, r * q.ach, 0, 0, TAU); k.stroke(); } },
   corte(k, q, u) {   // meia-lua fina que varre e afina
     const L = local(q.x, q.y, q.a), a = sai(u / .35), b = clamp((u - .4) / .6, 0, 1), x0 = lerp(-q.len, q.len, b), x1 = lerp(-q.len, q.len, a), w = q.w * (1 - b * .6), cv = q.len * .28; if (x1 - x0 < 8) return;
     const f = (o, g) => { k.beginPath(); k.moveTo(...L(x0 - o, cv)); k.quadraticCurveTo(...L((x0 + x1) / 2, -cv - w * g - o), ...L(x1 + o, cv)); k.quadraticCurveTo(...L((x0 + x1) / 2, -cv + w * g + o), ...L(x0 - o, cv)); k.fill(); }; k.fillStyle = q.P[0]; f(OUT, 1.6); k.fillStyle = q.P[3]; f(0, 1.6); k.fillStyle = q.P[4]; f(-4, .7); },

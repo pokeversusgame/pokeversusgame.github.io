@@ -76,8 +76,9 @@ const sons={},AC=window.AudioContext||window.webkitAudioContext;let actx=null;
 function ctxSom(){if(!AC)return null;if(!actx){try{actx=new AC();actx._g=actx.createGain();actx._g.connect(actx.destination)}catch(e){actx=null}}return actx}
 {const destravar=()=>{const a=ctxSom();if(a&&a.state!=='running')a.resume().catch(()=>{})};for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,destravar,{capture:true,passive:true})}
 function somVelho(n,vol,rate){try{const a=new Audio(n);a.volume=Math.min(1,vol);if(rate!==1){a.preservesPitch=false;a.playbackRate=rate}a.play().catch(()=>{})}catch(e){}}
-let mudo=false;function som(n,vol=.6,rate=1,ini=0){if(mudo)return;const a=ctxSom();if(!a)return somVelho(n,vol,rate);
-  let e=sons[n];if(!e){e=sons[n]={buf:null,falhou:false};e.p=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>a.decodeAudioData(b,ok,er))).then(b=>{e.buf=b}).catch(()=>{e.falhou=true})}
+let mudo=false;const semExt=n=>/\.(wav|ogg|mp3)$/.test(n)?n:n+(n.includes('Autotomize1')?'.mp3':n.includes('PRSFX')?'.wav':'.ogg');   // v171: 30 nomes vinham sem a terminação do arquivo e ficavam mudos
+function som(n,vol=.6,rate=1,ini=0){if(mudo)return;n=semExt(n);const a=ctxSom();if(!a)return somVelho(n,vol,rate);
+  let e=sons[n];if(!e){e=sons[n]={buf:null,falhou:false};e.p=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>{const p=a.decodeAudioData(b,ok,er);if(p&&p.catch)p.catch(()=>{})})).then(b=>{e.buf=b}).catch(()=>{e.falhou=true})}
   if(e.falhou)return somVelho(n,vol,rate);
   const tocar=()=>{if(!e.buf||a.state!=='running')return;const s=a.createBufferSource(),g=a.createGain();s.buffer=e.buf;s.playbackRate.value=rate;g.gain.value=Math.min(1,vol);s.connect(g);g.connect(a._g);s.start(0,ini)};
   if(e.buf)tocar();else{const t0=performance.now();e.p.then(()=>{if(e.falhou)somVelho(n,vol,rate);else if(performance.now()-t0<250)tocar()})}}
