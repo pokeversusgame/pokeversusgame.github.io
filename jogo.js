@@ -4,6 +4,7 @@ import {PEDREIRA,ARENAS,altura,emLava,emAgua} from './mapa.js';
 import {Terreno} from './terreno.js';
 import {Luta,PASSO,TEMPO_LUTA,TEMPO_FORMATO,TROCA_ESCOLHA,golpe as golpeDe} from './motor.js';
 import * as SPRm from './sprites.js';
+import * as CN from './cenario.js';
 import {carregarSprite,anim,desenhar,duracao} from './sprites.js';
 import * as FX from './fx.js';
 import {carregarAnims,AnimGolpes} from './animgolpes.js';
@@ -153,7 +154,7 @@ const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
 function montarFormatos(){if(desafio){const x=desafio;$('formatos').innerHTML=`<div class="on">VS ${x.classe} ${x.nome}</div><div data-volta="1">BACK TO LEAGUE</div>`;$('formatos').querySelector('[data-volta]').onclick=()=>{sairDesafio();T.abrir('liga')};
     $('escSub').textContent=`${ARENAS[x.arena].nome.toUpperCase()} · ${x.time.length} POKÉMON · LV ${x.lv}`;$('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none';return}
   $('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
-  const ks=Object.keys(ARENAS);$('formatos').innerHTML+='<div class="arG">'+`<div class="arM ale ${arenaPref==='random'?'on':''}" data-a="random" style="--f:${['gym','caldera','glacier','forest'].map(k=>`url(fundos/mini/${k}.webp)`).join()}"><b>Random</b></div>`+ks.map(k=>`<div class="arM ${k===arenaPref?'on':''}" data-a="${k}" style="--f:url(fundos/mini/${k}.webp)"><b>${ARENAS[k].nome.replace('The ','')}</b></div>`).join('')+'</div>';
+  const ks=Object.keys(ARENAS);$('formatos').innerHTML+='<div class="arG">'+`<div class="arM ale ${arenaPref==='random'?'on':''}" data-a="random" style="--f:${['gym','caldera','glacier','forest'].map(k=>`url(cena/mini/${k}.webp)`).join()}"><b>Random</b></div>`+ks.map(k=>`<div class="arM ${k===arenaPref?'on':''}" data-a="${k}" style="--f:url(cena/mini/${k}.webp)"><b>${ARENAS[k].nome.replace('The ','')}</b></div>`).join('')+'</div>';
   for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);const y=$('formatos').scrollLeft;montarFormatos();$('formatos').scrollLeft=y};
   $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · RIVALS LV '+P.NIVEL_RIVAL[P.faixaDe(P.prog.pontos).i];
   for(const d of $('formatos').querySelectorAll('[data-n]'))d.onclick=()=>{formato=+d.dataset.n;localStorage.setItem('alvArenaFormato',formato);timeSel=timeSel.slice(0,formato);montarFormatos();marcarTime()};
@@ -422,8 +423,8 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
       if(forteG&&L.t-vis.golpeT[e.f.lado]>.5){vis.golpeT[e.f.lado]=L.t;camPunch(e.g.pw>=120?.1:.06,.12)}
       vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,d:.75,txt:e.g.nome.toUpperCase(),cor:'#fff',peq:1,caixa:e.f.lado,disc:1})}break;   // pedido 11/12: nome do golpe bem discreto (sem faixa grande)
   case 'estoura':break;
-  case 'pedraRacha':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r*.6,t:0,d:.6});vis.tremor=.15;break;
-  case 'pedraQuebra':vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r,t:0,d:.9});TR.lascas(e.x,e.y,e.alto?14:7,1.1,e.alto?50:12);TR.poeira(e.x,e.y,e.r*1.6,8,1.6);vis.tremor=e.alto?.45:.25;break;
+  case 'pedraRacha':{const p=pedraEm(e);if(p)CN.racha(p,figura)}vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r*.6,t:0,d:.6});vis.tremor=.15;break;
+  case 'pedraQuebra':{const p=pedraEm(e);if(p)CN.quebra(p,figura)}vis.fx.push({k:'quebra',x:e.x,y:e.y,r:e.r,t:0,d:.9});TR.lascas(e.x,e.y,e.alto?14:7,1.1,e.alto?50:12);TR.poeira(e.x,e.y,e.r*1.6,8,1.6);vis.tremor=e.alto?.45:.25;break;
   case 'evento':vis.banner={txt:e.nome,t:0};break;
   case 'teleporte':{const f=e.f;for(const [x,y] of [[e.x0,e.y0],[e.x,e.y]])vis.fx.push({k:'choque',x,y:y-f.raio*.6,ta:'PSYCHIC',tb:'PSYCHIC',forte:false,t:0,d:.35,seed:Math.random()*1e4});
     const R=f._rastro||(f._rastro=[]);R.length=0;R.push({x:e.x0,y:e.y0-f.z,t:L.t-.02},{x:(e.x0*2+e.x)/3,y:(e.y0*2+e.y)/3-f.z,t:L.t-.01},{x:(e.x0+e.x*2)/3,y:(e.y0+e.y*2)/3-f.z,t:L.t});som('anim/se/PRSFX- Psycho Cut.wav',.35,1.5);break}   /* v128 teleporte */
@@ -584,6 +585,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   if(MAPA.tecnicos){c.fillStyle='#17121F';for(const [x,y,w,h] of [[-1200,-1200,MW()+2400,1200],[-1200,MH(),MW()+2400,1200],[-1200,0,1200,MH()],[MW(),0,1200,MH()]])c.fillRect(x,y,w,h)}   // v172: o estádio já tem a própria arquibancada
   else if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
   for(const m of vis.marcasChao)marca(m);
+  CN.chao(c,arenaSel,L,L.hitstop>0?0:dt);
   if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);
   TR.desenharChao(c);
   soloDesenho();
@@ -601,12 +603,14 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   const ky=f=>f.prendendo&&f.prendendo.preso?f.prendendo.y+1:f.y;
   const fs=L.f.filter(f=>!f.fora&&(f.hp>0||L.t-(f.koT??L.t)<1.25));
   const objs=MAPA.sprites?L.pedras.filter(p=>p.s&&p.estado<2).concat(MAPA.decor?MAPA.decor(L):[]):[];
-  const fila=fs.map(f=>[ky(f),f]).concat(objs.map(p=>[p.y,p])).sort((a,b)=>a[0]-b[0]);
-  for(const [,f] of fila){if(f.s){objDesenho(f);continue}const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
+  CN.anda(dtv);CN.sombras(c,objs,figura);
+  const fila=fs.map(f=>[ky(f),f]).concat(objs.map(p=>[p.y,p]),CN.pecas().map(q=>[q.y,q])).sort((a,b)=>a[0]-b[0]);
+  for(const [,f] of fila){if(f._caco){CN.caco(c,f);continue}if(f.s){objDesenho(f);continue}const al=f.prendendo&&f.prendendo.preso?f.prendendo:null;
     if(al){const x0=f.x,y0=f.y,k=Math.min(1,(L.t-(f._prT??(f._prT=L.t)))/.25)*(.85+.04*Math.sin(L.t*9));f.x+=(al.x-f.x)*k;f.y+=(al.y-f.y)*k+4;lutador(f,dt);f.x=x0;f.y=y0}
     else{f._prT=null;if(f.hp<=0&&f._ko){const x0=f.x,y0=f.y,z0=f.z,q=quedaMov(f);f.x+=q.dx;f.y+=q.dy;f.z=(f.z||0)+q.z;lutador(f,dt);f.x=x0;f.y=y0;f.z=z0}else{if(f._ko)f._ko=null;lutador(f,dt)}}}
   recolhidos(dt);
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
+  CN.frente(c);CN.arVivo(c,arenaSel,L,dtv);
   if(MAPA.desenharFrente)MAPA.desenharFrente(c,L,dt);
   TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);try{MOD.camada.desenhar(c,'topo')}catch(err){console.warn('PX',err)}   // v171: 'topo' = o impacto dos jatos, por cima da bola do jato
  
@@ -911,9 +915,11 @@ function pilarDesenho(p){const tt=L.t-p.nasce,u=Math.min(1,tt/.34),b=1.6,os=1+(b
   c.restore()}
 // v106: obstáculo como figura separada (p.s = nome em MAPA.sprites): fica em pé por profundidade junto dos lutadores;
 // quebrado some e deixa o resto (p.q) no chão. O fundo embaixo é chão limpo, então não precisa de remendo.
-const SPR={};function figura(nome){const d=MAPA.sprites&&MAPA.sprites[nome];if(!d)return null;let im=SPR[d.src];if(!im){im=SPR[d.src]=new Image();im.src=d.src}
+const SPR={};function figura(nome,ex){let d=MAPA.sprites&&MAPA.sprites[nome];if(!d)return null;if(ex)d=d[ex]||(d[ex]={...d,src:d.src.replace('.png',ex+'.png'),_m:undefined});d=CN.medidas(d)||(ex?null:d);if(!d)return null;   // v173: medidas e estado rachado (_r) vêm de figuras.js
+  let im=SPR[d.src];if(!im){im=SPR[d.src]=new Image();im.src=d.src}
   return im.complete&&im.naturalWidth?{im,d}:null}
-function objDesenho(p){const F=figura(p.s);if(!F)return;const {im,d}=F,w=(p.w||d.w),h=w*im.naturalHeight/im.naturalWidth,ax=d.ax??.5,ay=d.ay??.9;
+const pedraEm=e=>L.pedras.find(p=>p.s&&Math.abs(p.x-e.x)<2&&Math.abs(p.y-e.y)<2);
+function objDesenho(p){const F=figura(p.s);if(!F)return;if(F.d.px){CN.objeto(c,p,F,L,figura);return}const {im,d}=F,w=(p.w||d.w),h=w*im.naturalHeight/im.naturalWidth,ax=d.ax??.5,ay=d.ay??.9;
   const tr=p._bateT&&L.t-p._bateT<.25?Math.sin((L.t-p._bateT)*70)*4*(1-(L.t-p._bateT)/.25):0;
   // copa/objeto alto: fica meio transparente quando alguém está atrás dele
   let al=p.a??1;if(d.alto&&L.f.some(f=>!f.fora&&f.y<p.y-4&&f.y>p.y-h*ay*.95&&Math.abs(f.x-p.x)<w*.42))al*=.5;
@@ -921,7 +927,7 @@ function objDesenho(p){const F=figura(p.s);if(!F)return;const {im,d}=F,w=(p.w||d
   c.globalAlpha=al;if(p.flip){c.save();c.translate(p.x+tr,0);c.scale(-1,1);c.drawImage(im,-w*ax,p.y-h*ay,w,h);c.restore()}else c.drawImage(im,p.x-w*ax+tr,p.y-h*ay,w,h);c.globalAlpha=1;
   if(p.estado===1){c.save();c.strokeStyle='rgba(30,16,8,.8)';c.lineWidth=3;c.beginPath();let x=p.x-w*.18,y=p.y-h*ay*.7;c.moveTo(x,y);for(let i=0;i<4;i++){x+=w*.1;y+=((i%2)?-1:1)*h*.06+h*.05;c.lineTo(x,y)}c.stroke();c.restore()}}
 function pedras(){for(const p of L.pedras){
-  if(p.parte!=null)continue;if(p.s){if(p.estado===2&&p.q){const F=figura(p.q);if(F){const {im,d}=F,w=d.w,h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,p.x-w*(d.ax??.5),p.y-h*(d.ay??.75),w,h)}}continue}
+  if(p.parte!=null)continue;if(p.s){if(p.estado===2&&p.q){const F=figura(p.q);if(F&&F.d.px)CN.restos(c,p,F);else if(F){const {im,d}=F,w=d.w,h=w*im.naturalHeight/im.naturalWidth;c.drawImage(im,p.x-w*(d.ax??.5),p.y-h*(d.ay??.75),w,h)}}continue}
   if(p.pilar){if(p.estado<2&&!PX.cobre({forma:'pilares'}))pilarDesenho(p);continue}
   if(p.nova&&p.estado<2){c.fillStyle='rgba(40,16,8,.35)';c.beginPath();c.ellipse(p.x+5,p.y+p.r*.35,p.r*1.15,p.r*.45,0,0,7);c.fill();pedraForma(c,p.x,p.y-p.r*.25,p.r*1.1,p.id*131+7)}
   if(p.estado===1){c.save();c.strokeStyle='rgba(40,18,10,.85)';c.lineWidth=2.5;c.beginPath();let x=p.x-p.r*.5,y=p.y-p.r*.6;c.moveTo(x,y);

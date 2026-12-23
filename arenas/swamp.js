@@ -1,5 +1,5 @@
 // Swamp (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida". Mundo 3200x1800, câmera segue a luta.
-// Fundo = pintura limpa (fundos/px/swamp.png, 3840x2160). Árvores mortas, pedras, tocos e troncos são figuras soltas (fundos/swamp/*.png):
+// Fundo = pintura limpa (cena/swamp.png, 1067x600). Árvores mortas, pedras, tocos e troncos são figuras soltas (cena/swamp/*.png):
 // ficam em pé na frente/atrás dos lutadores e, quebradas, deixam o resto no lugar. Lama e veneno vêm de máscaras lidas da cor da pintura.
 // TERRENO (mantido do mapa antigo): LAMA = -40% de velocidade e sem pular (menos Terra, Água e Veneno); POÇAS TÓXICAS = 10% de chance de envenenar
 // a cada 0,5 s (menos Veneno e Aço; Veneno anda 20% mais rápido); JUNCOS = moitas onde quem fica parado some da vista; Planta cura 1%/s.
@@ -13,7 +13,7 @@ const TOX=mascara('AAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAAAAAMD/////HwAAAAAAA
 const W=3200,H=1800;
 const IMUNE_LAMA=['GROUND','WATER','POISON'], IMUNE_TOX=['POISON','STEEL'];
 const LAMA_VEL=.6, TOX_CHANCE=.10, TOX_TICK=.5, TOX_VEL_VENENO=1.2;
-const S='fundos/swamp/';
+const S='cena/swamp/';
 // elipses em volta de cada poça tóxica: a explosão de gás alcança quem está aí dentro
 const POCAS=[{x:1560,y:150,rx:520,ry:300},{x:1600,y:1650,rx:520,ry:290}];
 const poca=(x,y)=>naMasc(TOX,x,y)?(y<900?0:1):-1;
@@ -36,7 +36,7 @@ const GAS=marcas({nome:'TOXIC GAS',txt:'GAS!',cor:'#B070FF',anim:'Smog',t0:14,ci
 const zonaDe=(x,y)=>naMasc(TOX,x,y)?'toxico':naMasc(LAMA,x,y)?'lama':null;
 
 export const SWAMP = {
-  nome:'Swamp', W, H, cavavel:true, fundo:'fundos/px/swamp.png',
+  nome:'Swamp', W, H, cavavel:true, fundo:'cena/swamp.png',
   regra:'BIG MAP · MUD SLOWS · TOXIC POOLS · FIRE IGNITES GAS · REEDS HIDE', evento:'nenhum',
   limite:{x0:170, y0:140, x1:3030, y1:1650},
   alto:[], penhasco:[], rampas:[],

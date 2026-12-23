@@ -1,8 +1,8 @@
 // Gym (mapa grande, v106) — pedido dele 13/12: ginásio NORMAL, sem armadilha, sem terreno perigoso, sem reação de terreno.
-// Mundo 3200x1800, câmera segue a luta. Fundo = quadra pintada (fundos/px/gym.png, 3840x2160): madeira amarela, linhas brancas,
+// Mundo 3200x1800, câmera segue a luta. Fundo = quadra pintada (cena/gym.png, 1067x600): madeira amarela, linhas brancas,
 // círculo central, tapete vermelho em cima e bancos nas laterais. Equipamento espalhado pela quadra (círculo central livre):
 // pilares, estátuas, bonecos de treino, colchões, racks de bolas e vasos. Tudo QUEBRA (vira a figura quebrada); mais nada acontece.
-const S='fundos/gym/';
+const S='cena/gym/';
 const pil=(x,y)=>({x,y,r:40,s:'pilar',q:'pilar_q',hpMax:260,alto:true});
 const est=(x,y)=>({x,y,r:52,s:'estatua',q:'estatua_q',hpMax:320,alto:true});
 const bon=(x,y)=>({x,y,r:44,s:'boneco',q:'boneco_q',hpMax:200,alto:true});
@@ -11,7 +11,7 @@ const rak=(x,y)=>({x,y,r:60,s:'rack',q:'rack_q',hpMax:200,alto:false});
 const vas=(x,y)=>({x,y,r:42,s:'vaso',q:'vaso_q',hpMax:120,alto:false});
 
 export const GINASIO = {
-  nome:'Gym', W:3200, H:1800, fundo:'fundos/px/gym.png',
+  nome:'Gym', W:3200, H:1800, fundo:'cena/gym.png',
   regra:'BIG MAP · BREAK THE GYM EQUIPMENT · NO HAZARDS', evento:'nenhum',
   limite:{x0:250, y0:240, x1:2950, y1:1620},
   alto:[], penhasco:[], rampas:[],

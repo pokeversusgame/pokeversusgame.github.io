@@ -1,7 +1,7 @@
 // Sky Platform (mapa grande, v106) — pedido dele 13/12: "arenas pequenas e sem vida, faltam obstáculos e interações".
-// Mundo 3200x1800, câmera segue a luta. Fundo = plataforma de mármore pintada (fundos/px/sky.png, 3840x2160).
+// Mundo 3200x1800, câmera segue a luta. Fundo = plataforma de mármore pintada (cena/sky.png, 1067x600).
 // A borda da plataforma é parede (limite): ninguém cai. Colunas, estátuas, urnas, para-raios e o santuário são figuras soltas
-// (fundos/sky/*.png) que quebram e deixam o entulho.
+// (cena/sky/*.png) que quebram e deixam o entulho.
 // REGRA ANTIGA (preservada): RAJADAS de vento aos 8 s e a cada 10 s (2,5 s de duração, esquerda ou direita, aviso 1 s antes) empurram
 // quem está no chão e não é Voador; VOADOR anda 20% mais rápido. Nuvens passam por cima (só visual).
 // ARMADILHA: RAIOS (a cada 16 s, aviso de 1,6 s). Com o PARA-RAIOS de pé, todos os raios caem nele: quem estiver perto leva o choque.
@@ -12,7 +12,7 @@ import {noChao,ferir,aviso,toca,hyp} from './vivo.js';
 const W=3200,H=1800;
 const T0=8, CICLO=10, DURA=2.5, EMPURRA=150, VEL_VOA=1.2;
 const RAIO_T0=16, RAIO_CICLO=16, RAIO_AV=1.6, R_PR=130, R_SOLTO=80, R_DESC=300, CARGA=4;
-const S='fundos/sky/';
+const S='cena/sky/';
 const mk=(s,x,y,r,hpMax,extra={})=>({x,y,r,s,q:s+'_q',hpMax,...extra});
 const PED=[
   mk('coluna',520,400,40,260,{alto:true}),mk('coluna',2680,400,40,260,{alto:true}),mk('coluna',520,1380,40,260,{alto:true}),mk('coluna',2680,1380,40,260,{alto:true}),
@@ -51,7 +51,7 @@ function raios(L,dt){const A=L.arena,Lm=CEU.limite;if(L.t<RAIO_T0||L.fim)return;
     if(!m.pr)for(const p of L.pedras)if(p.estado<2&&hyp(p.x-m.x,p.y-m.y)<p.r+m.R*.6)L.danoPedra(p,90)}}   // o para-raios absorve o raio sem se machucar
 
 export const CEU = {
-  nome:'Sky Platform', W, H, cavavel:true, fundo:'fundos/px/sky.png',
+  nome:'Sky Platform', W, H, cavavel:true, fundo:'cena/sky.png',
   regra:'BIG MAP · WIND GUSTS PUSH · FLYING TYPES FAST · LIGHTNING HITS THE ROD', evento:'nenhum',
   limite:{x0:210, y0:150, x1:2990, y1:1590},
   alto:[], penhasco:[], rampas:[],

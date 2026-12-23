@@ -2,6 +2,7 @@
 // Cada arena monta as suas reações com estas peças. Estado sempre em L.arena (campos simples: vai pela rede);
 // sorteio de jogo só com L.rnd(); o desenho pode usar Math.random.
 import {naMasc} from '../mapa.js';
+import {ROLA} from '../figuras.js';
 
 export const hyp=Math.hypot;
 export const tem=(f,l)=>l.some(t=>f.tipos.includes(t));
@@ -74,12 +75,30 @@ export function aguaViva({corpo,n,dur=12,lenta=.7,fluido=false,seca=false}){
 
 // camada lida da pintura: canvas com alfa onde a regra de cor vale (e corpo bate). Faz uma vez, na primeira vez que precisa.
 const CAMADAS=new Map();
-export function camada(fundo,chave,W,H,regra,corpo,k,cor=[214,240,255]){const id=chave+':'+k;if(CAMADAS.has(id))return CAMADAS.get(id);
-  if(!pronta(fundo)||typeof document==='undefined')return null;
+// v173: a máscara exata do líquido (cena/liq/<arena>.png) vale mais que adivinhar pela cor; a cor fica de reserva
+const MLIQ=new Map();
+function mascLiq(fundo,chave){if(chave.includes('-')||!fundo._src||!fundo._src.startsWith('cena/'))return 0;let m=MLIQ.get(fundo._src);if(!m){m=new Image();m.onerror=()=>{m._erro=1};m.src=fundo._src.replace('cena/','cena/liq/');MLIQ.set(fundo._src,m)}return m._erro?0:m.complete&&m.naturalWidth?m:null}
+export function aqueceMasc(src){mascLiq({_src:src},'')}   // baixa a máscara no começo da luta: o primeiro gelo já sai pronto
+// v173: gelo, crosta, gelo derretido e maré com textura de placas rachadas (ladrilho 192x128 que emenda), no lugar de uma cor lisa
+const LT={},LW=192,LH=128;
+const LTIPO={gelo:{g:[9,8],p:['#a4d2f0','#b9dff6','#cdebfb'],r:'#ffffff',s:'#86bbe2',b:'#e6f7ff',q:.62},crosta:{g:[13,11],p:['#2b2226','#362b2d','#423534'],r:'#ff8a2c',s:'#c2401a',b:'#6a5650',q:.5,o:'#150f12'},
+  fundo:{g:[11,10],p:['#1c5c94','#226aa4','#2c7ab4'],r:'#6fbfe8',s:'#2f86c0',b:'#2c7ab4',q:.55},raso:{g:[12,11],p:['#45b6c0','#50c0c8','#5cc9cf'],r:'#a8f0ea',s:'#6fd6d8',b:'#5cc9cf',q:.6}};
+function ladr(tipo){if(LT[tipo])return LT[tipo];const D=LTIPO[tipo],[gx,gy]=D.g,cw=LW/gx,ch=LH/gy,hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7+gx*7.3)*43758.5453;return v-Math.floor(v)},rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)),P=D.p.map(rgb),cor={r:rgb(D.r),s:rgb(D.s),b:rgb(D.b),o:D.o&&rgb(D.o)},T=new Uint8Array(LW*LH*3);
+  for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const a=Math.floor(x/cw),b=Math.floor(y/ch);let d1=1e9,d2=1e9,i1=0,i2=0,y1=0,y2=0;
+    for(let j=b-1;j<b+2;j++)for(let i=a-1;i<a+2;i++){const u=(i+gx)%gx,v=(j+gy)%gy,px=(i+.15+hs(u,v)*.7)*cw,py=(j+.15+hs(v+31,u)*.7)*ch,d=Math.hypot(px-x,(py-y)*1.25);if(d<d1){d2=d1;i2=i1;y2=y1;d1=d;i1=v*gx+u;y1=py}else if(d<d2){d2=d;i2=v*gx+u;y2=py}}
+    const e=d2-d1,viva=hs(Math.min(i1,i2),Math.max(i1,i2))<D.q,ord=((x&1)*2+((x^y)&1))/4;let c=P[Math.min(2,Math.floor(hs(i1,9)*2.2+ord*.9))];
+    if(e<1.15)c=viva?cor.r:cor.o||c;else if(e<2.5&&viva)c=cor.s;else if(e<3&&y2<y1&&(cor.o||viva))c=cor.b;else if(tipo==='gelo'&&hs(x*3+1,y*5+2)>.992)c=cor.r;
+    T.set(c,(y*LW+x)*3)}
+  return LT[tipo]=T}
+// contorno irregular (raio médio igual ao da regra) + beira de outra cor; use dentro de pixelado()
+export function mancha(k,x,y,rx,ry,beira,dentro){const s=x*.013+y*.029,cam=()=>{k.beginPath();for(let i=0;i<48;i++){const a=i/48*6.2832,q=.985+.022*Math.sin(a*3+s)+.02*Math.sin(a*7+s*2.3)+.014*Math.sin(a*13+s*4.1);k[i?'lineTo':'moveTo'](x+Math.cos(a)*rx*q,y+Math.sin(a)*ry*q)}k.closePath()};
+  k.save();cam();k.clip();dentro(k);k.globalCompositeOperation='source-atop';k.strokeStyle=beira;k.lineWidth=11;cam();k.stroke();k.restore()}
+export function camada(fundo,chave,W,H,regra,corpo,k){const id=chave+':'+k;if(CAMADAS.has(id))return CAMADAS.get(id);
+  if(!pronta(fundo)||typeof document==='undefined')return null;const ML=mascLiq(fundo,chave);if(ML===null)return null;
   const w=Math.round(W/PXS),h=Math.round(H/PXS),cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});   // v107: na grade de pixels do cenário
-  x.drawImage(fundo,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data,sx=W/w,sy=H/h;
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=(j*w+i)*4,ok=regra(p[o],p[o+1],p[o+2])&&(!corpo||corpo(i*sx,j*sy)===k);
-    p[o]=cor[0];p[o+1]=cor[1];p[o+2]=cor[2];p[o+3]=ok?255:0}
+  if(ML){x.imageSmoothingEnabled=false;x.drawImage(ML,0,0,w,h);regra=null}else x.drawImage(fundo,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data,sx=W/w,sy=H/h,T=ladr(chave==='caldera'?'crosta':chave==='glacier'?'fundo':chave==='ship-areia'?'raso':'gelo');
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=(j*w+i)*4,ok=(regra?regra(p[o],p[o+1],p[o+2]):p[o+3]>127)&&(!corpo||corpo(i*sx,j*sy)===k);
+    const t=((j%LH)*LW+i%LW)*3;p[o]=T[t];p[o+1]=T[t+1];p[o+2]=T[t+2];p[o+3]=ok?255:0}
   x.putImageData(d,0,0);
   CAMADAS.set(id,cv);return cv}
 // gelo por cima da água: placa clara + rachaduras + brilho, só onde a camada tem água
@@ -90,7 +109,7 @@ function geloPronto(cam,W,H,rachas){let m=GELOS.get(cam);if(!m)GELOS.set(cam,m=n
   if(rachas&&rachas.length){x.globalCompositeOperation='source-atop';x.globalAlpha=.8;x.strokeStyle='#FFFFFF';x.lineWidth=1;x.setTransform(cam.width/W,0,0,cam.height/H,0,0);
     for(const r of rachas){x.beginPath();r.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()}}
   m.set(ch,g);return g}
-export function desenharGelo(c,cam,W,H,alfa,rachas){if(!cam)return;c.save();c.globalAlpha=.62*alfa;c.imageSmoothingEnabled=false;c.drawImage(geloPronto(cam,W,H,rachas),0,0,W,H);c.restore()}
+export function desenharGelo(c,cam,W,H,alfa,rachas){if(!cam)return;c.save();c.globalAlpha=.9*alfa;c.imageSmoothingEnabled=false;c.drawImage(geloPronto(cam,W,H,rachas),0,0,W,H);c.restore()}
 // v107: mancha de chão (gelo, crosta, derretido, queimado) desenhada numa tela pequena na grade de 3 px e ampliada sem suavizar.
 // fn(k) desenha em coordenadas do mundo. Borda dura; com 'degraus' o alfa vira n faixas (degradê em anéis de pixel).
 export const PXS=3;let _pc=null;
@@ -165,7 +184,7 @@ export const espiral=(n,sr)=>Array.from({length:n},(_,i)=>{const a=i*2.39996,k=M
 // Quem está no chão leva dano e é derrubado; pular, esquivar ou estar embaixo da terra escapa.
 // estilo: 'rola' (casca corre, pontas paradas: tronco), 'gira' (figura gira: pedra, capim), 'onda' (figura balança)
 export function faixa({nome,txt,cor='#E0B070',src,w,h,t0=15,ciclo=22,av=3,vel=700,frac=.1,estilo='rola',chave='tr',vertical=false}){
-  const IM=img(src);
+  const IM=img(src),NR=ROLA[src.replace(/^cena\//,'').replace(/\.png$/,'')]||0;   // v173: NR quadros da figura girando de verdade (a luz fica parada)
   return {
     iniciar(A){A[chave+'N']=-1;A[chave]=null},
     // v126 (pedido dele): golpe VOADOR (vento) que cai perto do tronco/feno manda ele de volta. Quem soprou fica protegido dessa passada.
@@ -194,7 +213,8 @@ export function faixa({nome,txt,cor='#E0B070',src,w,h,t0=15,ciclo=22,av=3,vel=70
           c.globalAlpha=.9;c.fillStyle='#FF3D3D';c.fillText(T.dir>0?'>>>':'<<<',T.dir>0?Lm.x0+80:Lm.x1-80,T.y+18)}}
       else if(pronta(IM)){const x=T.x,y=T.y;c.globalAlpha=1;const iw=IM.naturalWidth,ih=IM.naturalHeight;
         c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(x+10,y+h*.3,(vertical?h:w)*.5,h*.16+8,0,0,6.283);c.fill();
-        if(estilo==='rola'){const y0=y-h/2,e=h*.1;   // pontas paradas; o meio corre de lado, parecendo girar
+        if(NR){const fw=iw/NR,q=((Math.floor(x/(fw*3*.46)/6.2832*NR)%NR)+NR)%NR,X=Math.round((x-fw*1.5)/3)*3,Y=Math.round((y-ih*(estilo==='rola'?1.5:2))/3)*3;c.imageSmoothingEnabled=false;c.drawImage(IM,q*fw,0,fw,ih,X,Y,fw*3,ih*3)}
+        else if(estilo==='rola'){const y0=y-h/2,e=h*.1;   // pontas paradas; o meio corre de lado, parecendo girar
           c.drawImage(IM,0,0,iw,ih*.1,x-w/2,y0,w,e);c.drawImage(IM,0,ih*.9,iw,ih*.1,x-w/2,y0+h-e,w,e);
           c.save();c.beginPath();c.rect(x-w/2,y0+e-1,w,h-2*e+2);c.clip();const off=((T.x*T.dir*.9)%w+w)%w;
           for(const k of [-1,0])c.drawImage(IM,0,ih*.1,iw,ih*.8,x-w/2+off+k*w,y0+e-1,w,h-2*e+2);

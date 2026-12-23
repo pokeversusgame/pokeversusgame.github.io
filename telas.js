@@ -85,9 +85,9 @@ function liga(arg) {
   if (iDe(ligaSel) < 0 || !P.ligaAberta(iDe(ligaSel))) ligaSel = LG[P.ligaAtual()].id;
   const x = LG[iDe(ligaSel)], [w, h] = TRN.TAM[x.roupa] || [80, 140], venc = P.ligaVenceu(x.id), nV = prog.liga.venc.length;
   const carta = (y, j) => { const ab = P.ligaAberta(j), v = P.ligaVenceu(y.id);
-    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(fundos/mini/${y.arena}.webp);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
+    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(cena/mini/${y.arena}.webp);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
   const sec = (t, ...cl) => `<div class="sub">${t}</div><div class="lgG n${cl.length > 1 ? 5 : 4}">${LG.map((y, j) => cl.includes(y.classe) ? carta(y, j) : '').join('')}</div>`;
-  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(fundos/mini/${x.arena}.webp)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(cena/mini/${x.arena}.webp)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
     <div class="h trNm">${x.nome}</div><div class="mut"><span class="chip" style="background:${COR_TIPO[x.tipo]}">${x.tipo}</span> ${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv}</div>
     <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="home_m/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
     <div class="trMo">${venc ? `${x.ins.toUpperCase()} · REMATCH <b class="cMo">${TRN.LIGA_REVANCHE}</b>` : `<b class="cMo">${x.moedas.toLocaleString('en')}</b> COINS + OUTFIT`}</div>
@@ -242,7 +242,7 @@ function casa() {
   const ms = P.missoesHoje(), msF = ms.filter(m => m.pego).length, msP = ms.filter(m => m.n >= (P.MISSOES.find(x => x.id === m.id) || {}).alvo && !m.pego).length;
   const cap = P.capturaHoje(), rd = P.raidSemana(), rdOn = P.raidAberto() && rd.dex && !rd.pego;
   const lgI = P.ligaAtual(), lgX = TRN.LIGA[lgI], lgN = prog.liga.venc.length, lgFim = lgN >= TRN.LIGA.length, arP = localStorage.getItem('alvArenaMapa') || 'random';
-  const foto = (k, cl, ir, html, id) => `<div class="kF ${cl}" ${ir ? `data-ir="${ir}"` : ''} ${id ? `id="${id}"` : ''} style="--f:url(fundos/mini/${k}.webp)">${html}</div>`;
+  const foto = (k, cl, ir, html, id) => `<div class="kF ${cl}" ${ir ? `data-ir="${ir}"` : ''} ${id ? `id="${id}"` : ''} style="--f:url(cena/mini/${k}.webp)">${html}</div>`;
   $('metaCorpo').innerHTML = `
   <div class="hEsq glass">${cartaoTreinador(meuCartao())}
     <div class="cTbar"><div class="bar"><i style="width:${pct}%;background:${fx.cor}"></i></div><small>${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} PTS TO ${prox.n} · NEW POKÉMON` : 'TOP RANK REACHED'}</small></div>

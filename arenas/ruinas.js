@@ -1,6 +1,6 @@
 // Haunted Ruins (mapa grande, v106) — pedido dele 13/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = pátio de pedra pintado (fundos/px/ruins.png, 3840x2160). Colunas, gárgulas, lápides, muros, braseiros e árvores secas
-// são figuras soltas (fundos/ruins/*.png): quebram e deixam o entulho no lugar.
+// Fundo = pátio de pedra pintado (cena/ruins.png, 1067x600). Colunas, gárgulas, lápides, muros, braseiros e árvores secas
+// são figuras soltas (cena/ruins/*.png): quebram e deixam o entulho no lugar.
 // REGRA MANTIDA: NÉVOA (duas manchas, esquerda e direita): Fantasma e Sombrio somem da vista do rival dentro dela
 //  (menos se o rival está colado ou na mesma névoa) e andam 15% mais rápido. Os outros tipos não sofrem nada.
 // REAÇÃO: FOGO acende um braseiro por 25 s; a luz dele revela quem estiver escondido por perto (alcance 320).
@@ -11,7 +11,7 @@ const SOMBRA = ['GHOST','DARK'];
 const tem = (f,l)=>l.some(t=>f.tipos.includes(t));
 const VISAO = 220, VEL = 1.15, LUZ = 320, ACESO = 25;
 const NEVOA = [{x:560,y:900,rx:480,ry:400},{x:2640,y:900,rx:480,ry:400}];
-const W=3200,H=1800,S='fundos/ruins/';
+const W=3200,H=1800,S='cena/ruins/';
 
 const col=(x,y)=>({x,y,r:40,s:'coluna',q:'coluna_q',hpMax:240,alto:true});
 const gar=(x,y)=>({x,y,r:48,s:'gargula',q:'gargula_q',hpMax:300,alto:true});
@@ -33,7 +33,7 @@ const MK=marcas({nome:'FALLING RUBBLE',txt:'CRUSHED!',cor:'#B8A8F0',anim:'Rock S
 const livre=(L)=>(x,y)=>!L.pedras.some(p=>p.estado<2&&hyp(p.x-x,p.y-y)<p.r+50);
 
 export const RUINAS = {
-  nome:'Haunted Ruins', W, H, fundo:'fundos/px/ruins.png',
+  nome:'Haunted Ruins', W, H, fundo:'cena/ruins.png',
   regra:'BIG MAP · FOG HIDES GHOST & DARK · FIRE LIGHTS BRAZIERS · FALLING RUBBLE', evento:'nenhum',
   limite:{x0:220, y0:210, x1:2980, y1:1590},
   alto:[], penhasco:[], rampas:[],

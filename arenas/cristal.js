@@ -1,6 +1,6 @@
 // Crystal Cave (mapa grande, v135) — arena nova aprovada na maquete em 14/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = chão de caverna com veios de cristal (fundos/px/crystal.png). Ametistas, quartzos, rochas com cristal, estalagmites,
-// cogumelos e a vagoneta são figuras soltas (fundos/crystal/*.png): quebram e deixam os cacos no lugar.
+// Fundo = chão de caverna com veios de cristal (cena/crystal.png). Ametistas, quartzos, rochas com cristal, estalagmites,
+// cogumelos e a vagoneta são figuras soltas (cena/crystal/*.png): quebram e deixam os cacos no lugar.
 // RICOCHETE: feixe (Flamethrower, Hyper Beam…) que bate num CRISTAL de pé quica e segue até o rival (motor.js, pedra.reflete).
 // ESCURECE: os cristais e os cogumelos iluminam a caverna; cada cristal quebrado apaga uma luz e a caverna vai ficando escura
 //  (só visual: quem luta continua com a própria luz em volta).
@@ -8,7 +8,7 @@
 // ARMADILHA: estalactites caindo (círculos de aviso, depois Rock Slide), de 20 em 20 s.
 import {marcas,hyp} from './vivo.js';
 
-const W=3200,H=1800,S='fundos/crystal/',FORTE=['ROCK','GROUND'],MULT=1.2;
+const W=3200,H=1800,S='cena/crystal/',FORTE=['ROCK','GROUND'],MULT=1.2;
 const mk=(s,x,y,r,hpMax,extra={})=>({x,y,r,s,q:s+'_q',hpMax,...extra});
 const cr=(s,x,y,r,hp)=>mk(s,x,y,r,hp,{alto:true,reflete:1,luz:250});
 const PED=[cr('ametista',620,450,46,260),cr('ametista',2580,1350,46,260),cr('quartzo',1600,400,42,240),cr('quartzo',1600,1420,42,240),
@@ -36,7 +36,7 @@ function escuro(c,L){if(typeof document==='undefined')return;const q=8;if(!ESC){
   c.save();c.imageSmoothingEnabled=true;c.drawImage(ESC,0,0,W,ESC.height*q);c.restore()}
 
 export const CRISTAL = {
-  nome:'Crystal Cave', W, H, fundo:'fundos/px/crystal.png',
+  nome:'Crystal Cave', W, H, fundo:'cena/crystal.png',
   regra:'BIG MAP · BEAMS RICOCHET OFF CRYSTALS · BROKEN CRYSTALS DARKEN THE CAVE · ROCK & GROUND +20% · FALLING STALACTITES', evento:'nenhum',
   limite:{x0:200, y0:180, x1:3000, y1:1610},
   alto:[], penhasco:[], rampas:[],

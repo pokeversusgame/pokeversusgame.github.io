@@ -1,14 +1,14 @@
 // Glacier (mapa grande, v106) — pedido dele 13/12: arenas pequenas e sem vida; cada arena vira mapa grande com obstáculos, reações e armadilha.
-// Mundo 3200x1800, câmera segue a luta. Fundo = pintura limpa (fundos/px/glacier.png, 3840x2160): grande lâmina de gelo azul no centro, neve em volta.
-// O gelo vem de uma máscara lida da cor da pintura; pinheiros, blocos de gelo, pedras, cristais e rochas são figuras soltas (fundos/glacier/*.png).
+// Mundo 3200x1800, câmera segue a luta. Fundo = pintura limpa (cena/glacier.png, 1067x600): grande lâmina de gelo azul no centro, neve em volta.
+// O gelo vem de uma máscara lida da cor da pintura; pinheiros, blocos de gelo, pedras, cristais e rochas são figuras soltas (cena/glacier/*.png).
 // REGRA (11/12, mantida): o gelo escorrega para quem NÃO é do tipo Gelo; Gelo patina 25 por cento mais rápido. A neve em volta é chão normal.
 // REAÇÕES: FOGO derrete uma mancha do gelo em lama/água rasa por 15 s (mais lenta, sem escorregar); GELO recongela.
 // ARMADILHAS: estalactites de gelo caem em círculos de aviso (Icicle Crash) e, de vez em quando, uma bola de neve atravessa o mapa.
 import {mascara,naMasc} from '../mapa.js';
-import {camada,pixelado,faixa,marcas,aviso,img,hyp} from './vivo.js';
+import {camada,pixelado,faixa,marcas,aviso,img,hyp,mancha} from './vivo.js';
 
 const GELOM=mascara('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPx/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+/wAAAAAAAAAAAAAAAAAAAAAAAAAAAPjP//8AAAAAAAAAAAAAAAAAAAAAAAAAAAD+////AAAAAAAAAAAAAAAAAAAAAAAAAACA/////wAAAAAAAAAAAAAAAAAAAAAA4AMAwP///94BAAAAAAAAAAAAAAAAAAAAAP4PAOD/////HwAAAAAAAAAAAAAAAAAAAID/PwD4//////8XAAAAAAAAAAAAAAAAAADg//8G/v///////x8AAAAAAAAAAAAAAAAA/v//////////////AAAAAAAAAAAAAAAAAP///////////5///wcAAAAAAAAAAAAAAOD/////////////////AAAAAAAAAAAAAADw/////////////////wMAAAAAAAAAAAAA+P/////9//////////8HAAAAAAAAAAAAAPj//////v//////////DwAAAAAAAAAAAAD4/////////////////w8AAAAAAAAAAAAA+P////////////+///8PAAAAAAAAAAAAAPj////////////9////HwAAAAAAAAAAAAD8/////////////9///x8AAAAAAAAAAAAA/v/////////////v//8fAAAAAAAAAAAAgP/////v////////////DwAAAAAAAAAAAP//////9////////////wcAAAAAAAAAAMD///////////////////8BAAAAAAAAAADw//////////////////9/AAAAABAAAAAA+P//////////////////PwAAAAAgAAAAAPz//////////////////x8AAAAAAAAAAAD8//////////////9///8LAAAAAAAAAAAA/P//////////////////DwAAAAAAAAAAAP7//////////////////w8AAAAAAAAAAAD///////////////+///8PAAAAAAAAAAAA////////////////3///DwAAAAAAAAAA4P///////////////////w8AAAAAAAAAAPD///////////////////8fAAAAAAAAAAD8////////////////////PwAAAAAAAAAAfP///////////////////38AAAAAAAAAAN7/////////////////////DwAAAAAAAAD+//////////////////////8AAAAAAAAA/v//////////////////////BwAAAAAAAP7///9//////////////////x8AAAAAAAD+////f/7///////////////8/AAAAAAAA/v///3//////////////////PwAAAAAAAPz///8P/v///////////////38AAAAAAAD4////H/z/////////////////AAAAAAAA4P///xn8/////////////////wAAAAAAAID///+D/P////////////////8AAAAAAAAA/v//B///////////////////AAAAAAAAAPj//4///////////////////wAAAAAAAADw//8v//////////////////8AAAAAAAAA4P//d/z///////////////9/AAAAAAAAAPD///P+////////////////PwAAAAAAAADg///77P///////////////x8AAAAAAAAA4P///3/+//////////////8HAAAAAAAAAOD///3///////////////9/AAAAAAAAAADw///+//////////////+/PwAAAAAAAAAA8P///////////////////x8AAAAAAAAAAPD/f/////////////////8fAAAAAAAAAADw/7//////////////////HwAAAAAAAAAA8P/f////////////9////x8AAAAAAAAAAPD/3/////////////////cfAAAAAAAAAADg//f/////////////////HwAAAAAAAAAAwP/z////////////APj//w8AAAAAAAAAAAD+5///////////BwDA//8HAAAAAAAAAAAAAP//////////HwAAAP//AwAAAAAAAAAAAAD+/////////wcAAAD+/wEAAAAAAAAAAAAA/v////////8DAAAAwH8AAAAAAAAAAAAAAPz/+//8////AQAAAAAAAAAAAAAAAAAAAAD4/+cB4P///wAAAAAAAAAAAAAAAAAAAAAAgN8BAID///8AAAAAAAAAAAAAAAAAAAAAAAAAAACA//8/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//w8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',200,113,16);
-const W=3200,H=1800,FUNDO=img('fundos/px/glacier.png');
+const W=3200,H=1800,FUNDO=img('cena/glacier.png');
 const regraGelo=(r,g,b)=>b-r>62&&g>180&&b>215;
 const RAIO=170, DUR=15, MAXD=6;
 // ---- números (ajustáveis) ----
@@ -20,8 +20,8 @@ const gelo=f=>f.tipos.includes('ICE');
 const lama=(L,f)=>{const A=L.arena;if(!A||!A.derret)return false;for(const d of A.derret)if(d.t>L.t&&hyp(f.x-d.x,(f.y-d.y)*1.15)<RAIO)return true;return false};
 
 const ICI=marcas({nome:'ICICLES',txt:'ICICLE!',cor:'#9FD8FF',anim:'Icicle Crash',t0:10,ciclo:17,n:3,av:1.6,R:80,frac:.1,cond:'frz',chCond:.12,poupa:gelo,chave:'ici'});
-const BOLA=faixa({nome:'SNOWBALL',txt:'SNOWBALL!',cor:'#DDEEFF',src:'fundos/glacier/bola.png',w:170,h:170,t0:24,ciclo:30,av:3,vel:620,frac:.1,estilo:'gira',chave:'bl'});
-const S='fundos/glacier/';
+const BOLA=faixa({nome:'SNOWBALL',txt:'SNOWBALL!',cor:'#DDEEFF',src:'cena/glacier/bola.png',w:170,h:170,t0:24,ciclo:30,av:3,vel:620,frac:.1,estilo:'gira',chave:'bl'});
+const S='cena/glacier/';
 const pin=(x,y,s='pinheiro')=>({x,y,r:44,s,q:s+'_q',hpMax:360,alto:true});
 const blo=(x,y)=>({x,y,r:78,s:'bloco',q:'bloco_q',hpMax:420,alto:true});
 const ped=(x,y)=>({x,y,r:68,s:'pedra',q:'pedra_q',hpMax:320});
@@ -32,7 +32,7 @@ const PED=[pin(260,420),pin(2980,330),pin(320,1330,'pinheiro2'),pin(2950,1150,'p
   blo(1450,620),cri(1700,990),pge(2300,700),blo(2300,1060),cri(900,1100),pge(1300,1200)];
 
 export const GLACIER = {
-  nome:'Glacier', W, H, fundo:'fundos/px/glacier.png', regra:'BIG MAP · ICE SLIDES · FIRE MELTS ICE · FALLING ICICLES', evento:'nenhum',
+  nome:'Glacier', W, H, fundo:'cena/glacier.png', regra:'BIG MAP · ICE SLIDES · FIRE MELTS ICE · FALLING ICICLES', evento:'nenhum',
   limite:{x0:150, y0:120, x1:3050, y1:1650},
   alto:[], penhasco:[], rampas:[],
   sprites:{pinheiro:{src:S+'pinheiro.png',w:290,ay:.95,alto:true},pinheiro2:{src:S+'pinheiro2.png',w:250,ay:.95,alto:true},
@@ -62,11 +62,11 @@ export const GLACIER = {
     else if(g.t==='ICE'){let n=0;for(const d of A.derret)if(d.t>L.t&&hyp(d.x-x,d.y-y)<RAIO+R*.7){d.t=0;n++}if(n)aviso(L,por,'REFROZEN','#BFEFFF')}},
   passo(L,dt){if(!L.arena)return;ICI.passo(L,dt,GLACIER.limite);BOLA.passo(L,dt,GLACIER.limite)},
   pal:{ fundo:'rgba(30,60,110,', sombra:'rgba(60,100,150,', lado:'#7FB0D8', luz:'rgba(235,248,255,', poeira:[220,236,248] },
-  desenharChao(c,L){const A=L.arena;if(!A||!A.derret)return;const cam=camada(FUNDO,'glacier',W,H,regraGelo,null,0,[52,86,112]);
+  desenharChao(c,L){const A=L.arena;if(!A||!A.derret)return;const cam=camada(FUNDO,'glacier',W,H,regraGelo,null,0);
     for(const d of A.derret){const r=d.t-L.t;if(r<=0)continue;const al=Math.min(1,(DUR-r)*1.2)*Math.min(1,r*.8);
-      if(cam)pixelado(c,d.x-RAIO,d.y-RAIO,d.x+RAIO,d.y+RAIO,k=>{k.beginPath();k.ellipse(d.x,d.y,RAIO,RAIO/1.15,0,0,6.283);k.clip();k.globalAlpha=.82*al;k.drawImage(cam,0,0,W,H);
+      if(cam)pixelado(c,d.x-RAIO,d.y-RAIO,d.x+RAIO,d.y+RAIO,k=>mancha(k,d.x,d.y,RAIO,RAIO/1.15,'#F4FCFF',k=>{k.globalAlpha=.94*al;k.drawImage(cam,0,0,W,H);k.globalCompositeOperation='source-atop';
         // brilho de água rasa: anéis de 1 pixel
-        k.globalAlpha=.25*al;k.strokeStyle='#CFEFFF';k.lineWidth=3;for(let i=0;i<5;i++){const u=(L.t*.5+i*.2)%1;k.beginPath();k.ellipse(d.x,d.y,RAIO*u,RAIO*u/1.15,0,0,6.283);k.stroke()}})}},
+        k.globalAlpha=.25*al;k.strokeStyle='#CFEFFF';k.lineWidth=3;for(let i=0;i<2;i++){const u=(L.t*.35+i*.5)%1;k.beginPath();k.ellipse(d.x,d.y,RAIO*u,RAIO*u/1.15,0,0,6.283);k.stroke()}}))}},
   desenharFrente(c,L){if(!L.arena)return;ICI.desenhar(c,L);BOLA.desenhar(c,L,GLACIER.limite)},
   inicio:[{x:1150,y:830},{x:2000,y:830}],
   entrada:[{x:1170,y:830},{x:1980,y:830}],

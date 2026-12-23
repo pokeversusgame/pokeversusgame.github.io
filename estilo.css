@@ -1476,7 +1476,7 @@ body.retrato .banco#banco0 .tr{top:70px}
 body.empe .top{height:auto}
 .srow.scab .sv,.srow.scab .sn{font-size:inherit!important}
 .formatos .arG div.arM b{letter-spacing:0}body:not(.toque) .formatos .arG div.arM b{font-size:13.5px;padding:15px 5px 4px}
-body:not(.toque) .formatos div.arG{margin-left:48px;grid-template-columns:repeat(8,minmax(0,1fr))}body:not(.toque) #escTitulo{font-size:27px!important}
+body:not(.toque) .formatos div.arG{margin-left:48px;gap:5px;grid-template-columns:repeat(9,minmax(0,1fr))}body:not(.toque) #escTitulo{font-size:27px!important}
 body:not(.toque) .carta .tp{left:5px;gap:2px}body:not(.toque) .carta .tp .chip{padding:2px 4px!important;font-size:12px!important}
 .of{box-shadow:0 3px 10px rgba(20,40,100,.22);border:0}
 body:not(.toque) .corpo.treinador .trPalco{flex:none;height:320px}body:not(.toque) .corpo.treinador .trPalco img{max-height:none;height:290px}
@@ -1535,3 +1535,5 @@ body.toque .trOp.trava img{height:94px}
 body.toque:not(.empe) .cTbar small{display:block;font-size:15.5px;margin-top:5px;line-height:1.1;letter-spacing:0;white-space:normal}
 .srow.scab{margin-top:10px}
 .nEvo .btn.mini{white-space:nowrap;letter-spacing:0;padding-left:4px;padding-right:4px}body.toque .nEvo .btn.mini{font-size:18px}
+/* v173: 17 arenas em duas linhas; nome comprido quebra em duas linhas em vez de ser cortado */
+.formatos .arG div.arM b{white-space:normal;line-height:.92;word-break:normal}body:not(.toque) .formatos .arG div.arM b{font-size:13px;padding:8px 4px 3px}

@@ -1,6 +1,6 @@
 // Flower Meadow (mapa grande, v135) — arena nova aprovada na maquete em 14/12. Mundo 3200x1800, câmera segue a luta.
-// Fundo = campo de flores pintado (fundos/px/meadow.png). Cerejeiras, arbustos, girassóis, colmeia, tronco e pedra são figuras
-// soltas (fundos/meadow/*.png): quebram e deixam o que sobrou no lugar.
+// Fundo = campo de flores pintado (cena/meadow.png). Cerejeiras, arbustos, girassóis, colmeia, tronco e pedra são figuras
+// soltas (cena/meadow/*.png): quebram e deixam o que sobrou no lugar.
 // TERRENO: três moitas de CAPIM ALTO (as da pintura): parado some da vista; Planta cura dentro. FOGO queima o capim (cinzas
 // por 40 s, nada esconde); Água apaga.
 // PÓLEN: de 20 em 20 s nuvens de pólen caem perto dos lutadores (aviso antes) e dão sono, paralisia ou veneno.
@@ -8,7 +8,7 @@
 // COLMEIA: quebrada, solta um enxame por 7 s que ferroa quem não é Inseto perto dela.
 import {matoVivo,marcas,ferir,aviso,noChao,tem,hyp} from './vivo.js';
 
-const W=3200,H=1800,S='fundos/meadow/',F='fundos/meadow/';
+const W=3200,H=1800,S='cena/meadow/',F='cena/meadow/';
 const POUPA=['GRASS','BUG','FAIRY'],RAPIDO=['BUG','FAIRY'],VEL=1.15;
 const MT=matoVivo({moitas:[{x:690,y:380,rx:470,ry:215},{x:2500,y:820,rx:465,ry:195},{x:1650,y:1390,rx:485,ry:215}],sem:21});
 const PL=marcas({nome:'POLLEN BURST',txt:'POLLEN!',cor:'#F4E04A',anim:'Stun Spore',t0:14,ciclo:20,n:2,av:1.8,R:95,frac:.03,
@@ -27,7 +27,7 @@ const CM=PED.findIndex(p=>p.colmeia);
 const sp=(n,w,ay,alto)=>({[n]:{src:S+n+'.png',w,ay,alto}});
 
 export const CAMPO = {
-  nome:'Flower Meadow', W, H, cavavel:true, fundo:'fundos/px/meadow.png',
+  nome:'Flower Meadow', W, H, cavavel:true, fundo:'cena/meadow.png',
   regra:'BIG MAP · TALL GRASS HIDES · FIRE BURNS GRASS · POLLEN BURSTS · GRASS, BUG & FAIRY THRIVE · BEEHIVE', evento:'nenhum',
   limite:{x0:190, y0:170, x1:3010, y1:1640},
   alto:[], penhasco:[], rampas:[],
