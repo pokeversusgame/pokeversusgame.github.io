@@ -78,7 +78,13 @@ const raioCam = (k, P, pts, w) => { if (w < 2) return; traco(k, pts, w + OUT * 2
 let IT = [], LL = null, T = 0; const TIROS = new Map(), HOOK = { som: null };
 export const ligar = h => Object.assign(HOOK, h), alvoDe = f => LL && f ? LL.outro(f) : null;
 const D = d => OPC.curto ? d * .5 : d, N = n => max(1, Math.round(OPC.curto ? n * .5 : n));   // efeitos curtos: metade do tempo e das partículas
-const por = o => { if (IT.length >= MAX && o.k === 'pt') return o; o.t = -(o.dl || 0); o.cam = o.cam || 'frente'; IT.push(o); return o; };
+// v171: TOPO = as peças criadas agora vão por cima do jato; ATE = hora em que tudo o que nascer agora já tem de ter sumido
+let TOPO = false, ATE = Infinity;
+const por = o => { if (IT.length >= MAX && o.k === 'pt') return o; o.t = -(o.dl || 0); o.cam = o.cam || 'frente'; if (TOPO && o.cam === 'frente') o.cam = 'topo';
+  if (ATE < Infinity) { const r = ATE - T - (o.dl || 0); if (r < .05) return o; if (o.d > r) o.d = r; o.ate = ATE; } IT.push(o); return o; };
+const com = (topo, ate, fn) => { const a = TOPO, b = ATE; TOPO = topo; ATE = ate; try { fn(); } finally { TOPO = a; ATE = b; } };
+const LIMITE = 2.4, LONGO = new Set(['feixe', 'voo', 'cavar', 'sombra', 'barrigada', 'chute', 'area', 'raio', 'si']);   // golpes demorados pelo motor: o que sobra na tela cabe até aqui, contado do começo do golpe
+const ate = (o, g, minimo) => o && o.t0 != null && LONGO.has(g.forma) ? max(T + minimo, o.t0 + LIMITE) : Infinity;
 export const peca = {
   particula: o => por({ k: 'pt', forma: 'bloco', vx: 0, vy: 0, g: 0, dr: 0, rot: rnd() * TAU, vr: 0, s: 8, ci: 3, sd: rnd() * 99, ...o, d: D(o.d || .6) }),
   jorro(n, o) { for (let i = 0; i < N(n); i++) { const a = rr(o.a0 ?? 0, o.a1 ?? TAU), v = rr(o.v0, o.v1), r = (o.r || 0) * rnd();
@@ -244,8 +250,8 @@ function evento(e, L) {
   if (e.tipo === 'interrompe') { const o = ATO.get(e.f); if (o) o.si = null; return; }
   if (e.tipo === 'imune' && tem(g)) { for (const o of ATO.values()) if (o.c.al === e.f && mesmo(o.g, g) && (o.espera || g.forma === 'proj' || o.dash)) { o.espera = false; o.c.bateu = 1; const M = MODELOS[g.nome]; M.nada({ ...o.c, ...contexto(o.c.f, e.f, g), cipo: o.c.cipo }); toca(somDe(M, g).imp, .4); } for (const q of TIROS.values()) if (mesmo(q.g, g)) q.fim = 1; return; }
   if (!tem(g)) return; const M = MODELOS[g.nome]; if (e.tipo !== 'proj' && e.tipo !== 'estoura' && !LL.times.some(t => t.includes(e.f))) return;
-  if (e.tipo === 'golpe') { const c = contexto(e.f, LL.outro(e.f), g), o = { c, g, espera: false }; ATO.set(e.f, o); if (g.forma === 'si') o.si = { t: 0, d: .25 }; if (g.forma === 'pilares') PIL = o; M.prep(c); toca(somDe(M, g).ini); if (M.linha && HOOK.soSom) HOOK.soSom(g.nome); }
-  else if (e.tipo === 'canal') { const o = ato(e.f, g); o.si = { t: 0, d: (e.f.canal && e.f.canal.tot) || 2, canal: 1, carga: g.forma !== 'si' }; }
+  if (e.tipo === 'golpe') { const c = contexto(e.f, LL.outro(e.f), g), ant = ATO.get(e.f), o = { c, g, espera: false, t0: ant && ant.canal && mesmo(ant.g, g) && T - ant.t0 < 2.6 ? ant.t0 : T }; ATO.set(e.f, o); if (g.forma === 'si') o.si = { t: 0, d: .25 }; if (g.forma === 'pilares') PIL = o; M.prep(c); toca(somDe(M, g).ini); if (M.linha && HOOK.soSom) HOOK.soSom(g.nome); }
+  else if (e.tipo === 'canal') { const o = ato(e.f, g); if (!(T - o.t0 < .1)) o.t0 = T; o.canal = g.forma !== 'si'; o.si = { t: 0, d: (e.f.canal && e.f.canal.tot) || 2, canal: 1, carga: g.forma !== 'si' }; }
   else if (e.tipo === 'raio' || e.tipo === 'corte') { const o = ato(e.f, g); M.acao(o.c, e); if (!M.movido) espera(o); }
   else if ((e.tipo === 'onda' || e.tipo === 'cone' || e.tipo === 'area') && M[e.tipo]) M[e.tipo](ato(e.f, g).c, e);
   else if (e.tipo === 'proj' && e.p && M.lanca) TIROS.set(e.p, M.lanca(e.p));
@@ -256,8 +262,9 @@ function evento(e, L) {
 // n = quantas vezes este mesmo golpe já pegou (vários acertos e pulsos de feixe): só o primeiro tem o impacto cheio
 function bate(M, g, o, c, v) {
   let n = 0; if (o) { o.c.bateu = 1; n = o.n || 0; o.n = n + 1; } c.n = n; v.n = n; const S = somDe(M, g);
-  if (n && M.leve) { M.leve(c, v); if (g.forma !== 'feixe') toca(S.imp, .6); return; }
-  M.impacto(c, v); M.resto(c, v); toca(S.imp, v.fraco ? .7 : 1);
+  const topo = g.forma === 'feixe';
+  if (n && M.leve) { com(topo, ate(o, g, .16), () => M.leve(c, v)); if (g.forma !== 'feixe') toca(S.imp, .6); return; }
+  com(topo, ate(o, g, .4), () => { M.impacto(c, v); M.resto(c, v); }); toca(S.imp, v.fraco ? .7 : 1);
 }
 function update(dtv, L, dt = dtv) {
   LL = L || LL; if (!LL || !(dt > 0)) return; T += dt;
@@ -267,7 +274,7 @@ function update(dtv, L, dt = dtv) {
   for (const [f, o] of ATO) { const M = MODELOS[o.g.nome];
     if (o.espera && (o.tE += dt) > .001) { o.espera = false; o.c.bateu = 1; M.erra(o.c); toca(somDe(M, o.g).imp, .4); }
     if (o.dash && !f.dash) { o.dash = null; if (!o.c.bateu) { o.c.bateu = 1; M.erra({ ...o.c, x: f.x, y: meio(f)[1], gy: f.y }); } }
-    if (o.si) { const s = o.si; if (some(f)) o.si = null; else if (dtv > 0) { s.t += dtv; if (s.canal && M.canal && s.t < s.d) M.canal(o.c, dtv, s.t / s.d); if (s.t >= s.d) { o.si = null; if (!s.carga && M.efeito) { Object.assign(o.c, contexto(f, LL.outro(f), o.g)); M.efeito(o.c); toca(somDe(M, o.g).imp); } } } }
+    if (o.si) { const s = o.si; if (some(f)) o.si = null; else if (dtv > 0) { s.t += dtv; if (s.canal && M.canal && s.t < s.d) M.canal(o.c, dtv, s.t / s.d); if (s.t >= s.d) { o.si = null; if (!s.carga && M.efeito) { Object.assign(o.c, contexto(f, LL.outro(f), o.g)); com(false, ate(o, o.g, .3), () => M.efeito(o.c)); toca(somDe(M, o.g).imp); } } } }
     if (!LL.f.includes(f)) ATO.delete(f); }
   for (const [p, q] of TIROS) { const M = q.M; if (p.morto || q.fim || !LL.proj.includes(p)) {
       if (!q.fim) { const al = p.dono && LL.outro(p.dono), c = { ...contexto(p.dono, al, q.g), n: 0 };   // golpe de status não avisa que pegou: vale o projétil ter sumido em cima do alvo
@@ -277,7 +284,7 @@ function update(dtv, L, dt = dtv) {
   for (let i = IT.length - 1; i >= 0; i--) { const q = IT[i]; q.t += dt; if (q.t < 0) continue;
     if (q.k === 'chicote' ? q.acabou || some(q.f) || (q.ti == null && q.t > .3) : q.t >= q.d || (q.vai && !q.vai(q))) { IT.splice(i, 1); if (q.fim && q.k === 'cristais') q.fim(q.x, q.y); continue; }
     if (q.k === 'raio' && !q.fs) formaRaio(q);
-    else if (q.k === 'emissor') { q.ac += dt * q.taxa; while (q.ac >= 1) { q.ac--; q.fn(q); } }
+    else if (q.k === 'emissor') { q.ac += dt * q.taxa; while (q.ac >= 1) { q.ac--; com(q.cam === 'topo', q.ate ?? Infinity, () => q.fn(q)); } }
     else if (q.k === 'cristais') { if (q.al) { if (some(q.al)) q.t = q.d; else { q.x = q.al.x; q.y = q.al.y - (q.al.z || 0); } } }
     else if (q.k === 'fig') { if (!q.fn) { const f = max(0, 1 - q.dr * dt); q.vx *= f; q.vy = q.vy * f + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.vr * dt; } }
     else if (q.k === 'pt') { const f = max(0, 1 - q.dr * dt); q.vx *= f; q.vy = q.vy * f + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot = q.seg ? atan(q.vy, q.vx) : q.rot + q.vr * dt; if ((q.forma === 'folha' || q.bal) && q.t > .25) q.x += sin(T * 6 + q.sd) * 34 * dt;

@@ -76,7 +76,7 @@ const sons={},AC=window.AudioContext||window.webkitAudioContext;let actx=null;
 function ctxSom(){if(!AC)return null;if(!actx){try{actx=new AC();actx._g=actx.createGain();actx._g.connect(actx.destination)}catch(e){actx=null}}return actx}
 {const destravar=()=>{const a=ctxSom();if(a&&a.state!=='running')a.resume().catch(()=>{})};for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,destravar,{capture:true,passive:true})}
 function somVelho(n,vol,rate){try{const a=new Audio(n);a.volume=Math.min(1,vol);if(rate!==1){a.preservesPitch=false;a.playbackRate=rate}a.play().catch(()=>{})}catch(e){}}
-let mudo=false;const semExt=n=>/\.(wav|ogg|mp3)$/.test(n)?n:n+(n.includes('Autotomize1')?'.mp3':n.includes('PRSFX')?'.wav':'.ogg');   // v171: 30 nomes vinham sem a terminação do arquivo e ficavam mudos
+let mudo=false;const semExt=n=>n.endsWith('/Overheat1.ogg')?n.replace('Overheat1.ogg','PRSFX- Overheat1.wav'):/\.(wav|ogg|mp3)$/.test(n)?n:n+(n.includes('Autotomize1')?'.mp3':/PRSFX|GEN8|RockFall1/.test(n)?'.wav':'.ogg');   // v171: 30 nomes vinham sem a terminação do arquivo e ficavam mudos
 function som(n,vol=.6,rate=1,ini=0){if(mudo)return;n=semExt(n);const a=ctxSom();if(!a)return somVelho(n,vol,rate);
   let e=sons[n];if(!e){e=sons[n]={buf:null,falhou:false};e.p=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>{const p=a.decodeAudioData(b,ok,er);if(p&&p.catch)p.catch(()=>{})})).then(b=>{e.buf=b}).catch(()=>{e.falhou=true})}
   if(e.falhou)return somVelho(n,vol,rate);
@@ -599,7 +599,8 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   recolhidos(dt);
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
   if(MAPA.desenharFrente)MAPA.desenharFrente(c,L,dt);
-  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);
+  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);MOD.camada.desenhar(c,'topo');   // v171: 'topo' = o impacto dos jatos, por cima da bola do jato
+ 
   for(const f of fs){const q=f._fant;if(q&&!f.sub&&f.hp>0)desenhar(c,...q,.42);f._fant=null}   // v162: o corpo volta por cima do efeito, meio transparente: o golpe não esconde mais quem está lutando
   for(const f of L.f)if(false){const b=f.feixe,y0=f.y-f.raio*.7-f.z;FX.raio(c,f.x+Math.cos(b.ang)*f.raio*.6,y0+Math.sin(b.ang)*f.raio*.6,f.x+Math.cos(b.ang)*b.len,f.y-f.raio*.5+Math.sin(b.ang)*b.len,b.g.larg*1.6,1,b.g.t,L.t)}
   for(let i=vis.fx.length-1;i>=0;i--){const e=vis.fx[i];e.t+=dt;const p=Math.min(1,e.t/e.d);efeito(e,p);if(e.t>=e.d)vis.fx.splice(i,1)}
@@ -726,7 +727,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
    const lg=f._lunge;if(lg){if(L.hitstop<=0)lg.t+=dt;const u=Math.min(1,lg.t/lg.d),w=1-u*u*(3-2*u);jx+=lg.dx*w;jy+=lg.dy*w;if(u>=1)f._lunge=null}}   /* v134: corpo a corpo encosta no alvo no instante do acerto */if(f.hp<=0){const a=f.choque>0&&vis.ko&&vis.ko.f===f?.45*(1-vis.ko.t/.6):0;if(a>.02)tinta=`rgba(255,240,90,${a.toFixed(3)})`}   /* v170: nocauteado por choque: um amarelo só, que some; não pisca */
    else if(f.choque>0){jx=Math.sin(L.t*47)*4;jy=Math.sin(L.t*61+1)*2.5;if(OPC.calmo){jx*=.3;jy*=.3;tinta='rgba(255,240,90,.35)'}else if(Math.floor(L.t*24)%2)tinta='rgba(255,240,90,.7)'}
   if(f._tinta&&f._tinta.t>0){const q=f._tinta;q.t-=dt;const u=Math.max(0,q.t/q.d),a=q.a*(u>.7?(1-u)/.3:u/.7);if(!tinta&&a>.02)tinta=`rgba(${q.r},${q.g},${q.b},${a.toFixed(3)})`}
-  if(vis.ko&&vis.ko.f===f){const a=1-vis.ko.t/.16;if(a>.02)tinta=`rgba(255,255,255,${(a*.8).toFixed(3)})`}   // v170: só um lampejo no golpe final; o corpo cai com as cores dele
+  if(vis.ko&&vis.ko.f===f&&!OPC.calmo){const a=1-vis.ko.t/.16;if(a>.02)tinta=`rgba(255,255,255,${(a*.8).toFixed(3)})`}   // v170: só um lampejo no golpe final; o corpo cai com as cores dele
   if(f._mega){const m=f._mega;m.t+=dt;const p=m.t/m.d;if(p>=MEGA_TROCA&&!m.trocou){m.trocou=true;trocaForma(f);vis.tremor=Math.max(vis.tremor,.3);camPunch(.12,.18)}   // v155: fica branco dentro da esfera, troca a forma no clarão e a cor volta
     if(p>=1)f._mega=null;else{const a=p<.15?0:p<MEGA_TROCA?(p-.15)/(MEGA_TROCA-.15):p<MEGA_TROCA+.04?1:Math.max(0,1-(p-MEGA_TROCA-.04)/.2);if(a>.02){tinta=`rgba(255,255,255,${a.toFixed(3)})`;if(p<MEGA_TROCA&&p>.15&&Math.floor(L.t*30)%2)jx+=Math.sin(L.t*70)*2}}}
   {const mg=f.mega&&MEGAS[f.item];if(mg&&mg.semSpr&&!tinta){const h=COR_TIPO[mg.tipos[0]]||'#ffffff',r=parseInt(h.slice(1,3),16),g2=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);tinta=`rgba(${r},${g2},${b},${(.14+.06*Math.sin(L.t*5)).toFixed(3)})`}}   /* v150: Mega sem sprite próprio brilha na cor do tipo (v156: mais leve, o contorno e a aura fazem o resto) */
@@ -1156,7 +1157,7 @@ function megaTela(dt){const m=vis.mega;if(!m)return;m.t+=dt;const T=m.t,p=T/MEGA
 
 function koTexto(dt){const k=vis.ko;if(!k)return;k.t+=dt;if(k.t>=k.d+.1){vis.ko=null;return}const f=k.f,t=k.t,D=1.25;
   const px=f.x*CAM.zE+CAM.tx,py=(f.y-f.raio)*CAM.zE+CAM.ty;
-  c.save();c.globalCompositeOperation='lighter';const R=300*Math.min(1.4,CAM.zE),u=Math.min(1,t/.5),g=c.createRadialGradient(px,py,0,px,py,R);const a=.5*(1-u*.7)*(t<D?1:Math.max(0,1-(t-D)*4));
+  c.save();c.globalCompositeOperation='lighter';const R=300*Math.min(1.4,CAM.zE),u=Math.min(1,t/.5),g=c.createRadialGradient(px,py,0,px,py,R);const a=(OPC.calmo?.2:.5)*(1-u*.7)*(t<D?1:Math.max(0,1-(t-D)*4));
   g.addColorStop(0,`rgba(255,240,200,${a})`);g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.fillRect(px-R,py-R,2*R,2*R);c.restore();
   if(t>D)return;const al=t<.06?t/.06:t>D-.25?(D-t)/.25:1,es=t<.2?1+Math.pow(1-t/.2,2)*1.6:1,vc=k.por&&k.por.lado===1?'#FF3D6E':'#19D3FF',cy=186+OY;
   c.save();c.globalAlpha=al;c.translate(VW/2,cy);c.scale(es*(VW<1000?.8:1),es*(VW<1000?.8:1));c.rotate(-.06);c.lineJoin='round';c.textAlign='center';
