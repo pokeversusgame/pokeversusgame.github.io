@@ -9,6 +9,8 @@
 import { Pix } from './fx.js';
 import { desenharJato } from './jatos.js';
 import { cobre } from './pxreg.js';
+import { tem } from './px_modelo.js';
+import { OPC } from './pxopc.js';
 const TAU = Math.PI * 2, rnd = Math.random;
 const COR = { // [miolo, cor, escura]
   FIRE: ['#FFF2B0', '#FF7A1A', '#B8260A'], WATER: ['#E8F8FF', '#3A9CFF', '#1A4AA8'], ELECTRIC: ['#FFFFFF', '#FFE23A', '#C89000'],
@@ -32,6 +34,7 @@ export class Anime {
   // Tamanho da estrela: raio ~1,1 / 2,1 / 3,1 x o raio do alvo (alvo mede ~2,6 raios de altura => 0,8x / 1,6x / 2,4x a altura, em diâmetro).
   // Se a camada px_* cobre o golpe (cobre(g)), só o impacto genérico é desenhado: o detalhe do elemento (brasas, respingos, lascas...) fica com ela.
   evento(e, L) { this.lt = L ? L.t : this.t;
+    if ((e.tipo === 'acerto' || e.tipo === 'estoura') && tem(e.g)) return;   // v168: o golpe novo desenha o próprio impacto; o genérico o escondia
     if (e.tipo === 'acerto' && e.alvo) {
       const a = e.alvo, g = e.g, t = g ? g.t : (e.lava ? 'FIRE' : 'NORMAL'), hpm = (a.st && a.st.hp) || 100, dano = +e.dano || 0;
       let n = (e.crit || e.pesado || a.hp <= 0) ? 2 : e.ef > 1 ? (dano >= hpm * .06 ? 2 : 1) : (e.forte || dano >= hpm * .12) ? 1 : 0;
@@ -100,7 +103,7 @@ export class Anime {
   _pixDesenhar(c) {
     const DK = '#1A1420';
     for (const f of this.pix) { const u = f.t / f.d; if (u < 0 || u > 1) continue; const C = f.c;
-      if (f.k === 'flash') { if (!this._pont(u)) continue; const r = f.r * (1 - .35 * u); c.fillStyle = C[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(f.x, f.y, r * .72, 0, TAU); c.fill(); }
+      if (f.k === 'flash') { if (OPC.calmo || !this._pont(u)) continue; const r = f.r * (1 - .35 * u); c.fillStyle = C[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(f.x, f.y, r * .72, 0, TAU); c.fill(); }
       else if (f.k === 'estrela') { if (!this._pont(u)) continue; const s = u < .22 ? 1.2 * e3(u / .22) : 1.2 - .35 * (u - .22) / .78, R = f.r * s;
         const poly = (rad, rot) => { c.beginPath(); for (let i = 0; i < f.n * 2; i++) { const b = rot + i / (f.n * 2) * TAU, q = i % 2 ? rad * .3 : rad * f.rr[i >> 1]; i ? c.lineTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q) : c.moveTo(f.x + Math.cos(b) * q, f.y + Math.sin(b) * q); } c.closePath(); c.fill(); };
         if (f.dbl) { c.fillStyle = DK; poly(R * 1.1, f.rot); c.fillStyle = C[2]; poly(R, f.rot); continue; }
@@ -165,7 +168,7 @@ export class Anime {
     // rastro dos projéteis (qualquer projétil do motor, desenhado por AG ou EF)
     if (L) { const vivos = new Set();
       this.tr = (this.tr || 0) + dtl; const T = this.tr, VIDA = .3;   // rastro por tempo: ~9 pontos de 1/30 s, igual em 30, 60 ou 120 Hz
-      for (const p of L.proj) { if (p.morto || (p.g && p.g.cat === 'S')) continue; vivos.add(p.id); let r = this.rastros.get(p.id); if (!r) this.rastros.set(p.id, r = { t: (p.g && p.g.t) || 'NORMAL', pts: [] });
+      for (const p of L.proj) { if (p.morto || (p.g && (p.g.cat === 'S' || tem(p.g)))) continue; vivos.add(p.id); let r = this.rastros.get(p.id); if (!r) this.rastros.set(p.id, r = { t: (p.g && p.g.t) || 'NORMAL', pts: [] });
         if (!r.pts.length || T - r.pts[0].k >= 1 / 30) r.pts.unshift({ x: p.x, y: p.y, k: T }); else { r.pts[0].x = p.x; r.pts[0].y = p.y; } }
       for (const [id, r] of this.rastros) { while (r.pts.length && T - r.pts[r.pts.length - 1].k > VIDA) r.pts.pop(); if (!vivos.has(id) && !r.pts.length) this.rastros.delete(id); }
       this._feixes(dtl, L); }

@@ -4,6 +4,7 @@
 // 5 tons por paleta [contorno, escuro, médio, claro, miolo]. Sem gradiente, sem blur, sem brilho aditivo, sem transparência (fade = pontilhado/encolher).
 import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
+import { tem } from './px_modelo.js';   // v168: golpes que já têm animação nova ficam fora daqui
 
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u, e3 = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -618,7 +619,7 @@ export const camada = registrar({
   cobre(g) { return !!g && (g.forma === 'proj' || g.forma === 'raio'); },
   evento(e, L) {
     LL = L || LL; const g = e.g || (e.p && e.p.g);
-    if (!g || !(g.forma === 'proj' || g.forma === 'raio') || g.tornado) return;   // v153: o tornado é desenhado pelo px_area
+    if (!g || !(g.forma === 'proj' || g.forma === 'raio') || g.tornado || tem(g)) return;   // v153: o tornado é desenhado pelo px_area
     switch (e.tipo) {
       case 'golpe': carga(e.f, e.g); break;
       case 'proj': if (e.p) novo(e.p); break;
