@@ -17,7 +17,7 @@ function rng(seed) { let s = (seed | 0) % 233280; if (s <= 0) s += 9973; return 
 
 export class Terreno {
   constructor() {
-    this.W = 1600; this.H = 900; this.cv = document.createElement('canvas'); this.cv.width = 1600; this.cv.height = 900; this.k = this.cv.getContext('2d');
+    this.W = 1600; this.H = 900; this.cv = document.createElement('canvas'); this.k = this._folha(this.cv);
     this.parts = []; this.poeiras = []; this.placasV = []; this.rachas = []; this.cel = new Map(); this.pal = PAL.quarry; this.proibido = () => false; this.img = null; this.amostra = null;
     this._iniDecais();
   }
@@ -25,10 +25,14 @@ export class Terreno {
   // nova luta: chão limpo; `proibido(x,y)` diz onde não marcar (lava, água); `img` = imagem de fundo da arena
   limpar(arena, proibido, img, pal, W = 1600, H = 900) {
     // v106: mapa grande (W x H do mundo); as camadas acompanham o tamanho
-    if (this.W !== W || this.H !== H) { this.W = W; this.H = H; this.cv.width = W; this.cv.height = H; if (this.dc) { this.dc.width = W; this.dc.height = H; } }
+    if (this.W !== W || this.H !== H) { this.W = W; this.H = H; this._folha(this.cv); if (this.dc) this._folha(this.dc); }
     this.k.clearRect(0, 0, W, H); this.parts = []; this.poeiras = []; this.placasV = []; this.rachas = []; this.cel = new Map(); this._iniDecais();
     this.pal = PAL[arena] || (typeof pal === 'object' && pal) || PAL.quarry; this.proibido = proibido || (() => false); this.img = img || null; this.amostra = null;
   }
+
+  // v172: folha de marcas em pixel art: 1 px = 3 do mundo (o mesmo pixel do cenário e dos Pokémon); quem desenha continua usando medidas do mundo
+  _folha(cv) { cv.width = Math.ceil(this.W / 3); cv.height = Math.ceil(this.H / 3); const k = cv.getContext('2d'); k.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0); k.imageSmoothingEnabled = false; return k; }
+  _poe(c, cv) { const s = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(cv, 0, 0, cv.width * 3, cv.height * 3); c.imageSmoothingEnabled = s; }
 
   // quanto daquele tipo já caiu nesta célula de 48 px; devolve true se ainda cabe e conta
   _cabe(tipo, x, y, max) { const ch = tipo + ((x / 48) | 0) + ',' + ((y / 48) | 0), n = this.cel.get(ch) || 0; if (n >= max) return false; this.cel.set(ch, n + 1); return true; }
@@ -45,7 +49,7 @@ export class Terreno {
   _cor(x, y, luz = 0) {
     if (!this.amostra && this._pronta()) { const c = document.createElement('canvas'); c.width = 400; c.height = 225; const k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(this.img, 0, 0, 400, 225); this.amostra = k.getImageData(0, 0, 400, 225).data; }
     if (!this.amostra) return this.pal.lado;
-    const i = (Math.max(0, Math.min(224, Math.round(y / 4))) * 400 + Math.max(0, Math.min(399, Math.round(x / 4)))) * 4, d = this.amostra;
+    const i = (Math.max(0, Math.min(224, Math.round(y * 225 / this.H))) * 400 + Math.max(0, Math.min(399, Math.round(x * 400 / this.W)))) * 4, d = this.amostra;
     const m = v => Math.max(0, Math.min(255, Math.round(v * (1 + luz))));
     return `rgb(${m(d[i])},${m(d[i + 1])},${m(d[i + 2])})`;
   }
@@ -71,8 +75,8 @@ export class Terreno {
   }
   _segRacha(s) {
     const k = this.k, P = this.pal; k.save(); k.lineCap = 'round';
-    k.globalAlpha = .55; k.strokeStyle = this._cor(s.x0, s.y0, .25); k.lineWidth = Math.max(.7, s.w * .5); k.beginPath(); k.moveTo(s.x0, s.y0 + 1.1); k.lineTo(s.x1, s.y1 + 1.1); k.stroke();   // beirada de baixo pega luz
-    k.globalAlpha = .8; k.strokeStyle = this._cor(s.x0, s.y0, -.62); k.lineWidth = Math.max(.7, s.w); k.beginPath(); k.moveTo(s.x0, s.y0); k.lineTo(s.x1, s.y1); k.stroke();
+    k.globalAlpha = .55; k.strokeStyle = this._cor(s.x0, s.y0, .25); k.lineWidth = 3; k.beginPath(); k.moveTo(s.x0, s.y0 + 3); k.lineTo(s.x1, s.y1 + 3); k.stroke();   // beirada de baixo pega luz
+    k.globalAlpha = .8; k.strokeStyle = this._cor(s.x0, s.y0, -.62); k.lineWidth = s.w > 1.7 ? 5 : 3; k.beginPath(); k.moveTo(s.x0, s.y0); k.lineTo(s.x1, s.y1); k.stroke();
     k.restore();
   }
 
@@ -194,7 +198,7 @@ export class Terreno {
   _assenta(q) { if (this.proibido(q.x, q.y) || !this._cabe('d', q.x, q.y, 5)) return; const k = this.k, [r, g, b] = this.pal.poeira, s = q.s * 1.8;
     const gr = k.createRadialGradient(q.x, q.y, 0, q.x, q.y, s); gr.addColorStop(0, `rgba(${r},${g},${b},.07)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
     k.fillStyle = gr; k.beginPath(); k.ellipse(q.x, q.y, s, s * .55, 0, 0, 7); k.fill(); }
-  desenharChao(c) { c.drawImage(this.cv, 0, 0); this._desenhaDecais(c); }
+  desenharChao(c) { this._poe(c, this.cv); this._desenhaDecais(c); }
   desenharParticulas(c) { const P = this.pal; c.save();
     for (const p of this.placasV) this._desenhaPlaca(c, p);
     for (const p of this.parts) { c.globalAlpha = .3; c.fillStyle = '#000'; c.beginPath(); c.ellipse(p.x, p.y, p.s, p.s * .4, 0, 0, 7); c.fill(); c.globalAlpha = 1;
@@ -214,15 +218,15 @@ export class Terreno {
   // Tetos: DEC_MAX carimbos no total, DEC_VIVOS efeitos vivos (chamas, bolhas, fiapos), máximo por célula de 56 px.
   // =====================================================================================================
   _iniDecais() {
-    if (!this.dc) { this.dc = document.createElement('canvas'); this.dc.width = this.W; this.dc.height = this.H; this.dk = this.dc.getContext('2d'); }
+    if (!this.dc) { this.dc = document.createElement('canvas'); this.dk = this._folha(this.dc); }
     this.dk.clearRect(0, 0, this.W, this.H); this.nDec = 0; this.vivos = []; this.dcel = new Map(); this.dcT = {}; this.rel = 0;
   }
   // um disco irregular de blocos 4x4 (achatado pela perspectiva); cols = [borda, corpo, brilho]
   _bloco(k, x, y, R, cols, seed, ratio = .55, brilho = .05) {
-    const rn = rng(seed), p1 = rn() * 6.28, p2 = rn() * 6.28, C = 4, rx = R, ry = R * ratio;
+    const rn = rng(seed), p1 = rn() * 6.28, p2 = rn() * 6.28, C = 3, rx = R, ry = R * ratio;
     const gx0 = Math.floor((x - rx - C) / C), gx1 = Math.ceil((x + rx + C) / C), gy0 = Math.floor((y - ry - C) / C), gy1 = Math.ceil((y + ry + C) / C);
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const dx = gx * C + 2 - x, dy = (gy * C + 2 - y) / ratio, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      const dx = gx * C + 1.5 - x, dy = (gy * C + 1.5 - y) / ratio, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
       const lim = R * (.86 + .14 * Math.sin(a * 3 + p1) + .1 * Math.sin(a * 5 + p2));
       if (d > lim) continue;
       k.fillStyle = d > lim - C * 1.15 ? cols[0] : (rn() < brilho ? cols[2] : cols[1]); k.fillRect(gx * C, gy * C, C, C);
@@ -234,7 +238,7 @@ export class Terreno {
     const col = ['#8a7566', '#a89580', '#6a584c'][(rn() * 3) | 0];
     k.fillStyle = col; k.fillRect(x, y, w * C, w * C); k.fillStyle = '#5a4a40'; k.fillRect(x, y + (w - 1) * C, w * C, C); k.fillStyle = '#d4c4aa'; k.fillRect(x, y, C, C); }
   _podeDecal(tipo, x, y, max = 3) {
-    if (x < 8 || y < 8 || x > 1592 || y > 892 || this.proibido(x, y)) return false;
+    if (x < 8 || y < 8 || x > this.W - 8 || y > this.H - 8 || this.proibido(x, y)) return false;   // v172: valia só até 1600x900, e nos mapas grandes a luta quase não deixava marca
     const ch = tipo + ((x / 56) | 0) + ',' + ((y / 56) | 0), n = this.dcel.get(ch) || 0; if (n >= max) return false; this.dcel.set(ch, n + 1); return true; }
   // pede uma marca do tipo no ponto (x,y) do chão; R = tamanho do alvo (raio); o.feixe = vindo de feixe contínuo (mais espaçado)
   decal(tipo, x, y, R = 26, o = {}) {
@@ -242,28 +246,28 @@ export class Terreno {
     const k = this.dk, forte = !!o.forte, rn = Math.random, seed = (rn() * 1e5) | 0, off = (r) => [x + (rn() - .5) * 2 * r, y + (rn() - .5) * r];
     const tam = Math.max(18, R);
     switch (tipo) {
-      case 'WATER': { if (this.nDec >= 120) return; const [px, py] = off(tam * 1.1); if (!this._podeDecal('w', px, py, 3)) return;
+      case 'WATER': { if (this.nDec >= 260) return; const [px, py] = off(tam * 1.1); if (!this._podeDecal('w', px, py, 3)) return;
         this._bloco(k, px, py, tam * (.9 + rn() * .7) * (forte ? 1.2 : 1), ['#2a63a8', '#3f86d0', '#9edcff'], seed, .5, .035); this.nDec++;
         if (rn() < .5) { const [qx, qy] = off(tam * 1.6); if (this._podeDecal('w', qx, qy, 3)) { this._bloco(k, qx, qy, tam * .35, ['#2a63a8', '#3f86d0', '#9edcff'], seed + 1, .5, 0); this.nDec++; } } break; }
       case 'FIRE': { const [px, py] = off(tam * 1.1); if (!this._podeDecal('f', px, py, 2) || this.vivos.length >= 28) return;
         this._bloco(k, px, py + 2, tam * .55, ['#1e130e', '#33211a', '#4a3226'], seed, .5, .05); this.nDec++;
         const n = forte ? 2 : 1; for (let i = 0; i < n; i++) { const [fx, fy] = off(tam * .5); this.vivos.push({ k: 'chama', x: Math.round(fx / 4) * 4, y: Math.round(fy / 4) * 4, t: 0, vida: 6 + rn() * 4, h: 3 + ((rn() * 3) | 0), ph: rn() * 9, R: tam * .5 }); } break; }
-      case 'ELECTRIC': { if (this.nDec >= 120) return; const [px, py] = off(tam); if (!this._podeDecal('e', px, py, 2)) return;
+      case 'ELECTRIC': { if (this.nDec >= 260) return; const [px, py] = off(tam); if (!this._podeDecal('e', px, py, 2)) return;
         this._bloco(k, px, py, tam * .5, ['#1c1612', '#2e2620', '#5a4a30'], seed, .5, .05); k.fillStyle = '#ffe23a';
         let zx = Math.round(px / 4) * 4, zy = Math.round(py / 4) * 4; for (let i = 0; i < 6; i++) { k.fillRect(zx, zy, 4, 4); zx += (i % 2 ? 4 : -4) + ((rn() * 3 | 0) - 1) * 4; zy += 4 * (rn() < .5 ? 0 : 1); } this.nDec++; break; }
-      case 'GRASS': { if (this.nDec >= 120) return; const [px, py] = off(tam * 1.3); if (!this._podeDecal('g', px, py, 3)) return;
+      case 'GRASS': { if (this.nDec >= 260) return; const [px, py] = off(tam * 1.3); if (!this._podeDecal('g', px, py, 3)) return;
         for (let i = 0; i < 4; i++) { const lx = Math.round((px + (rn() - .5) * tam) / 4) * 4, ly = Math.round((py + (rn() - .5) * tam * .5) / 4) * 4, c = ['#2e8a2a', '#5ad83a', '#9af06a'][(rn() * 3) | 0];
           k.fillStyle = '#1a5a1c'; k.fillRect(lx, ly + 4, 8, 4); k.fillStyle = c; k.fillRect(lx, ly, 8, 4); k.fillRect(lx + 4, ly - 4, 4, 4); } this.nDec++; break; }
-      case 'ICE': { if (this.nDec >= 120) return; const [px, py] = off(tam * 1.1); if (!this._podeDecal('i', px, py, 2)) return;
+      case 'ICE': { if (this.nDec >= 260) return; const [px, py] = off(tam * 1.1); if (!this._podeDecal('i', px, py, 2)) return;
         this._bloco(k, px, py, tam * .9, ['#7fc8e0', '#bfeaf5', '#ffffff'], seed, .5, .09); this.nDec++;
         for (let i = 0; i < 3; i++) { const cx = Math.round((px + (rn() - .5) * tam * 1.5) / 4) * 4, cy = Math.round((py + (rn() - .5) * tam * .7) / 4) * 4; k.fillStyle = '#e8fbff'; k.fillRect(cx, cy - 8, 4, 12); k.fillRect(cx - 4, cy - 4, 12, 4); } break; }
-      case 'ROCK': case 'GROUND': case 'FIGHTING': case 'STEEL': { if (this.nDec >= 120) return; const [px, py] = off(tam * 1.5); if (!this._podeDecal('r', px, py, 3)) return;
+      case 'ROCK': case 'GROUND': case 'FIGHTING': case 'STEEL': { if (this.nDec >= 260) return; const [px, py] = off(tam * 1.5); if (!this._podeDecal('r', px, py, 3)) return;
         if (tipo === 'GROUND') this._bloco(k, px, py, tam * .6, ['#4a3020', '#6a4a30', '#8a6a48'], seed, .5, .04);
         const n = tipo === 'FIGHTING' ? 2 : 3 + ((rn() * 3) | 0); for (let i = 0; i < n; i++) { const a = rn() * 6.28, d = rn() * tam * 1.2; this._pedrinha(k, px + Math.cos(a) * d, py + Math.sin(a) * d * .55, 1 + ((rn() * 2.4) | 0), seed + i); } this.nDec++; break; }
-      case 'POISON': { if (this.nDec >= 120) return; const [px, py] = off(tam); if (!this._podeDecal('p', px, py, 2)) return;
+      case 'POISON': { if (this.nDec >= 260) return; const [px, py] = off(tam); if (!this._podeDecal('p', px, py, 2)) return;
         this._bloco(k, px, py, tam * .85, ['#5a1f78', '#8a3cb0', '#c078e8'], seed, .5, .05); this.nDec++;
         if (this.vivos.length < 28) for (let i = 0; i < 2; i++) { const [bx, by] = off(tam * .7); this.vivos.push({ k: 'bolha', x: Math.round(bx / 4) * 4, y: Math.round(by / 4) * 4, t: 0, vida: 1e9, ph: rn() * 9, per: .9 + rn() * .8 }); } break; }
-      case 'GHOST': case 'DARK': case 'DRAGON': case 'PSYCHIC': { if (this.nDec >= 120) return; const [px, py] = off(tam); if (!this._podeDecal('s', px, py, 2)) return;
+      case 'GHOST': case 'DARK': case 'DRAGON': case 'PSYCHIC': { if (this.nDec >= 260) return; const [px, py] = off(tam); if (!this._podeDecal('s', px, py, 2)) return;
         const P = { GHOST: ['#2a1848', '#3e2668', '#6a48a8'], DARK: ['#150e1a', '#241a2e', '#3a2a4a'], DRAGON: ['#2a1a6a', '#3e2a98', '#7a5aff'], PSYCHIC: ['#8a2058', '#c0407e', '#ff9ad0'] }[tipo];
         this._bloco(k, px, py, tam * .7, P, seed, .5, .05); this.nDec++;
         if ((tipo === 'GHOST' || tipo === 'DARK') && this.vivos.length < 28) this.vivos.push({ k: 'fiapo', x: Math.round(px / 4) * 4, y: Math.round(py / 4) * 4, t: 0, vida: 1e9, ph: rn() * 9, cor: tipo === 'GHOST' ? '#b898ff' : '#8a6a9a' }); break; }
@@ -275,7 +279,7 @@ export class Terreno {
       if (v.t >= v.vida) { if (v.k === 'chama') { this._bloco(this.dk, v.x, v.y + 2, v.R * 1.1, ['#17100c', '#261912', '#3a281e'], (v.x * 7 + v.y) | 0, .5, .06); } this.vivos.splice(i, 1); } }
   }
   _desenhaDecais(c) {
-    c.save(); c.globalAlpha = .66; c.drawImage(this.dc, 0, 0); c.globalAlpha = 1;
+    c.save(); c.globalAlpha = .8; this._poe(c, this.dc); c.globalAlpha = 1;
     const t = this.rel;
     for (const v of this.vivos) {
       if (v.k === 'chama') { const rest = v.vida - v.t, esc = rest < 1.2 ? Math.max(.34, rest / 1.2) : (v.t < .3 ? .4 + v.t / .3 * .6 : 1), h = Math.max(1, Math.round(v.h * esc)), f = Math.floor(t * 9 + v.ph) % 3;

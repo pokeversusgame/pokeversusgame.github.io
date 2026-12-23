@@ -20,7 +20,8 @@ import {CAMPO} from './arenas/campo.js';
 import {CRISTAL} from './arenas/cristal.js';
 import {LUA} from './arenas/lua.js';
 import {NAVIO} from './arenas/navio.js';
-export const ARENAS = {quarry:PEDREIRA, caldera:CALDEIRA, tidepool:PISCINA, glacier:GLACIER, swamp:SWAMP, powerplant:POWERPLANT, gym:GINASIO, desert:DESERTO, ruins:RUINAS, sky:CEU, forest:FLORESTA, meadow:CAMPO, crystal:CRISTAL, moon:LUA, ship:NAVIO};
+import {ESTADIO} from './arenas/estadio.js';
+export const ARENAS = {stadium:ESTADIO, quarry:PEDREIRA, caldera:CALDEIRA, tidepool:PISCINA, glacier:GLACIER, swamp:SWAMP, powerplant:POWERPLANT, gym:GINASIO, desert:DESERTO, ruins:RUINAS, sky:CEU, forest:FLORESTA, meadow:CAMPO, crystal:CRISTAL, moon:LUA, ship:NAVIO};
 // ZONAS DE TERRENO (gelo, lama, tóxico, grama, elétrico, sombra…): m.zonas = [{tipo, pol:[[x,y]…]} | {tipo, circ:{x,y,r}} | {tipo, elip:{x,y,rx,ry}} | {tipo, ret:{x0,y0,x1,y1}}]
 // em pixels da tela 1600x900; a primeira zona da lista que contém o ponto vence. As regras de cada tipo ficam em m.regras[tipo] (ver motor.js, "ganchos de terreno").
 // v106: máscara lida da pintura (água, lava, gelo...): grade de S px, bits em base64, linha por linha

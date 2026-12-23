@@ -26,6 +26,7 @@ const CLIMA_TXT={chuva:'IT STARTED TO RAIN',sol:'THE SUNLIGHT TURNED HARSH',arei
 import * as P from './progresso.js';
 import * as T from './telas.js';
 import {joy,ligarToque,ligarGolpes} from './toque.js';
+import * as CO from './corpo.js';
 import * as RD from './rede.js';
 import * as TRN from './treinadores.js';
 import {abrirAchou} from './achou.js';
@@ -126,7 +127,7 @@ setInterval(()=>{const quer=musOn&&!!L&&!L.fim&&!!AC&&$('luta').classList.contai
 globalThis.__musica=()=>({on:musOn,toca:!!musFonte,faixa:musUlt});
 function rotuloMusica(){const b=document.querySelector('#pausa .op[data-p="1"]');if(b)b.textContent='Music: '+(musOn?'On':'Off')}
 function alternarMusica(){musOn=!musOn;localStorage.setItem('pvMusica',musOn?'1':'0');if(!musOn){musParar(true);musL=null}rotuloMusica()}
-function rotuloEfeitos(){const q=(i,t)=>{const b=document.querySelector(`#pausa .op[data-p="${i}"]`);if(b)b.textContent=t};q(2,'Flashes & shaking: '+(OPC.calmo?'Reduced':'Full'));q(3,'Move effects: '+(OPC.curto?'Short':'Full'))}   // v168
+function rotuloEfeitos(){const q=(i,t)=>{const b=document.querySelector(`#pausa .op[data-p="${i}"]`);if(b)b.textContent=t};q(2,'Flashes & shaking: '+(OPC.calmo?'Reduced':'Full'));q(3,'Move effects: '+(OPC.curto?'Short':'Full'));q(4,'Camera: '+(OPC.perto?'Close':'Far'))}   // v168
 
 // ---------- ESCOLHA ----------
 let escolha=null;
@@ -225,7 +226,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
-  TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());
+  CO.limpar();TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());
   vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent='';
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
@@ -271,12 +272,18 @@ function tcEvento(e){if(!L||!TC[0])return;switch(e.tipo){
   case 'tera':if(e.f)tcAcao(e.f.lado,'vibra','TERASTALLIZE!');break;
   case 'esquiva':if(e.perfeita&&e.f)tcAcao(e.f.lado,'vibra','NICE DODGE!');break}}
 // mão de quem joga, em coordenadas do mundo (para a bola da entrada sair dela)
-function trMao(l){if(!L||!L.trn||!L.trn[l]||!TC[l])return null;const S=trSlot(l),z=CAM.zE||1,sx=S.x+(l===0?40:-30)*S.s,sy=S.y-(l===0?104:96)*S.s;return{x:(sx-CAM.tx)/z,y:(sy-CAM.ty)/z}}
+function trMao(l){if(!L||!L.trn||!L.trn[l]||!TC[l])return null;if(MAPA.tecnicos){const q=MAPA.tecnicos[l];return{x:q.x+(l?-30:30),y:q.y-70}}const S=trSlot(l),z=CAM.zE||1,sx=S.x+(l===0?40:-30)*S.s,sy=S.y-(l===0?104:96)*S.s;return{x:(sx-CAM.tx)/z,y:(sy-CAM.ty)/z}}
+// v172: nas arenas com área técnica (MAPA.tecnicos) os dois treinadores ficam de pé na beira do campo, em pixel art do mundo, e reagem à luta
+function tecnicos(){if(!L||!L.trn||!MAPA.tecnicos)return;c.save();c.imageSmoothingEnabled=false;for(let l=0;l<2;l++){const T0=L.trn[l],q=MAPA.tecnicos[l],st=TC[l];if(!T0||!q)continue;const im=trImg(TRN.src(T0.id,T0.cor));if(!im)continue;
+  const k=im.naturalHeight>110?1.5:im.naturalHeight>70?2:3,w=im.naturalWidth*k,h=im.naturalHeight*k,u=st?st.t:9,a=st?st.a:'parado';let dy=Math.sin(L.t*2.1+l*1.7)>.4?-3:0,dx=0;
+  if(a==='vibra'||a==='vence')dy=-Math.abs(Math.sin(u*6.6))*18;else if(a==='abala'&&u<.75)dx=Math.sin(u*42)*4;else if(a==='aponta')dx=(l?-1:1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*3)*3;
+  const cor=l===0?'#19D3FF':'#FF3D6E';CO.elipse(c,q.x,q.y,48,15,'#120E1C',.9);CO.elipse(c,q.x,q.y,48,15,cor,.9,true);c.drawImage(im,Math.round((q.x-w/2+dx)/3)*3,Math.round((q.y+3-h+dy)/3)*3,w,h)}c.restore()}
 function treinadoresCampo(dt){if(!L||!L.trn||!TC[0])return;c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
   for(let l=0;l<2;l++){const T0=L.trn[l],st=TC[l];if(!T0||!st)continue;st.t+=dt;
     if(L.fim&&!st.fim){st.fim=1;const v=L.fim.venc;if(v===l){st.a='vence';st.t=0;st.b={txt:l===0?'WE WON!':'TOO EASY!',t:0}}else if(v===1-l){st.a='perde';st.t=0;st.b={txt:'NO WAY...',t:0}}}
     if(st.d&&st.t>st.d&&st.a!=='vence'&&st.a!=='perde'){st.a='parado';st.t=0;st.d=0}
     {const quer=st.a==='joga'||!!L.fim||L.t<2.4;st.vis=Math.max(0,Math.min(1,(st.vis??1)+(quer?dt/.2:-dt/.45)));if(st.vis<=0){st.b=null;continue}}   // v148 (pedido dele): durante a luta o treinador some; aparece no arremesso da bola (entrada e troca) e no fim
+    if(MAPA.tecnicos){st.b=null;continue}
     const S=trSlot(l),u=st.t,costas=l===0&&temCostas(T0.id);let gira=false,q=0,dx=0,dy=Math.round(Math.sin(L.t*2.1+l*1.7)*1.5),al=1;
     if(st.a==='joga'){q=u<.1?0:u<.2?1:u<.32?2:u<.55?3:4;if(!costas){dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*10);dy-=Math.round(Math.sin(Math.min(1,u/.4)*Math.PI)*8)}}
     else if(st.a==='aponta'){q=u<.08?2:3;if(!costas)dx=(l===0?1:-1)*Math.round(Math.sin(Math.min(1,u/.3)*Math.PI)*6)}
@@ -315,7 +322,7 @@ let pausado=false,pausaSel=0;const N_PAUSA=document.querySelectorAll('#pausa .op
 function marcarPausa(){document.querySelectorAll('#pausa .op').forEach((b,i)=>b.classList.toggle('sel',i===pausaSel))}
 function pausar(on){pausado=!!on&&!!L;$('pausa').classList.toggle('on',pausado);teclas.clear();toques={golpe:null,esquiva:false,pulo:false};pausaSel=0;marcarPausa();tAnt=performance.now()}
 // sair no meio: volta ao saguão sem resultado (não grava vitória, derrota nem pontos)
-function escolherPausa(i){if(i===0)pausar(false);else if(i===1)alternarMusica();else if(i===2||i===3){OPC.alternar(i===2?'calmo':'curto');rotuloEfeitos()}else if(L&&L.rede){pausar(false);sairOnline()}else{AG.limpar();EF.limpar();voltar()}}
+function escolherPausa(i){if(i===0)pausar(false);else if(i===1)alternarMusica();else if(i>=2&&i<=4){OPC.alternar(['calmo','curto','perto'][i-2]);rotuloEfeitos()}else if(L&&L.rede){pausar(false);sairOnline()}else{AG.limpar();EF.limpar();voltar()}}
 document.querySelectorAll('#pausa .op').forEach(b=>{b.onclick=()=>escolherPausa(+b.dataset.p);b.onmouseenter=()=>{pausaSel=+b.dataset.p;marcarPausa()}});rotuloMusica();rotuloEfeitos();
 addEventListener('blur',()=>{if(L&&!L.rede&&!L.fim&&vis&&vis.inicio<=0&&!pausado)pausar(true)});
 
@@ -409,7 +416,7 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'cone':break;
   case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome)&&!PX.cobre(e.g)&&!MOD.tem(e.g))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
   case 'buff':if(e.b.nome!=='CC')vis.quadro={f:e.f,b:e.b,t:0,g:e.g};if(e.ch)statTxt(e.f,e.ch);break;
-  case 'golpe':{const a=animGolpe(e);if(e.g&&e.g.pw>=120&&!koAtivo())vis.golpeBig={txt:e.g.nome.toUpperCase(),cor:(COR_TIPO[e.g.t]||'#C8FF2E'),lado:e.f.lado,t:0,d:.9};   /* v148: golpe muito forte anuncia o nome grande */if(e.g.forma==='feixe')e.f._feixeSimples=!a;
+  case 'golpe':{const a=animGolpe(e);if(e.f&&e.g&&(e.g.cat!=='P'||e.g.forma==='pilares'))CO.conjura(e.f,COR_TIPO[e.g.t]||'#fff');if(e.g&&e.g.cat!=='S'&&e.g.pw>=100)CO.penumbra(L.t,e.g.pw>=120?1:.75);if(e.g&&e.g.pw>=120&&!koAtivo())vis.golpeBig={txt:e.g.nome.toUpperCase(),cor:(COR_TIPO[e.g.t]||'#C8FF2E'),lado:e.f.lado,t:0,d:.9};   /* v148: golpe muito forte anuncia o nome grande */if(e.g.forma==='feixe')e.f._feixeSimples=!a;
     if(a)for(const x of L.ev)if(x!==e&&x.f===e.f&&x.g===e.g&&(x.tipo==='onda'||x.tipo==='cone'||x.tipo==='buff'))x.anim=1}
     if(e.g.forma!=='si'){const forteG=e.g.cat!=='S'&&(e.g.pw||0)>=80;
       if(forteG&&L.t-vis.golpeT[e.f.lado]>.5){vis.golpeT[e.f.lado]=L.t;camPunch(e.g.pw>=120?.1:.06,.12)}
@@ -499,7 +506,7 @@ let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.con
 const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLigado',camToque);if(document.body.classList.contains('toque'))camToque();   // celular: HUD vai para o topo, controles nos cantos de baixo
 const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0};
 const CAM={...CAM_INI};window.__cam=CAM;
-function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:4/3}   // 13/12 v112 (pedido dele): câmera mais longe, vê mais da arena (antes ia até 2x)
+function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:OPC.perto?5/3:4/3}   // 13/12 v112 (pedido dele): câmera mais longe, vê mais da arena (antes ia até 2x)
 function camMin(){if(VW<1000)return Math.min(camMax(),.75);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
   const v=+localStorage.getItem('alvCamMin');return Math.min(camMax(),v>=1?v:1)}
 function camReset(){Object.assign(CAM,CAM_INI,{cx:MW()/2,cy:MH()/2,alvoX:MW()/2,alvoY:MH()/2})}
@@ -574,12 +581,14 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   camFinal(dt);
   {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
    hudSt('lutaBg','transformOrigin','0 0');hudSt('lutaBg','transform',z>1.0005||tx||ty?`translate(${tx}px,${ty}px) scale(${z})`:'')}
-  if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
+  if(MAPA.tecnicos){c.fillStyle='#17121F';for(const [x,y,w,h] of [[-1200,-1200,MW()+2400,1200],[-1200,MH(),MW()+2400,1200],[-1200,0,1200,MH()],[MW(),0,1200,MH()]])c.fillRect(x,y,w,h)}   // v172: o estádio já tem a própria arquibancada
+  else if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
   for(const m of vis.marcasChao)marca(m);
   if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);
   TR.desenharChao(c);
   soloDesenho();
-  pedras();
+  CO.penDesenha(c,L.hitstop>0?0:dt,MW(),MH());
+  pedras();tecnicos();
   for(const m of L.marcas)marcaPedra(m);
   if(L.pocas)for(const p of L.pocas)pocaLava(p);
   avisos();rastroRola(L.hitstop>0?0:dt);
@@ -606,6 +615,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   for(let i=vis.fx.length-1;i>=0;i--){const e=vis.fx[i];e.t+=dt;const p=Math.min(1,e.t/e.d);efeito(e,p);if(e.t>=e.d)vis.fx.splice(i,1)}
   for(const m of L.marcas)if(m.t>1.05)pedraCaindo(m);
   lutaFx();linhasVel(dt);
+  if(L.f.every(f=>!f._ent)&&CO.quadroKO(c,vis.ko,fs,f=>{const q=f._ult;if(q&&!f.sub&&!f.fora)desenhar(c,...q,1,f.hp<=0?'rgba(255,255,255,1)':'rgba(150,160,190,1)')},CAM,VW,VH)){}
   if(window.__hb)hbDebug(c);   // v134: só para teste (window.__hb=1): desenha as áreas de acerto reais
   if(vis.flash>0){vis.flash-=dt;const P=vis.flashP;if(P&&!OPC.calmo){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(P.x,P.y,0,P.x,P.y,230);const a=Math.min(.55,vis.flash*2.6);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(P.x-230,P.y-230,460,460);c.restore()}}   // só luz local, nunca a tela inteira
   if(vis.luz){const q=vis.luz;q.t+=dt;if(q.t>=q.d)vis.luz=null;else{const u=q.t/q.d,R=150+90*u;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,R);g.addColorStop(0,`rgba(${q.cor},${.6*(1-u)})`);g.addColorStop(1,`rgba(${q.cor},0)`);c.fillStyle=g;c.fillRect(q.x-R,q.y-R,2*R,2*R);c.restore()}}
@@ -699,7 +709,7 @@ function megaParticulas(f,m,MY,hS,alfa){const k=MEGA_COR[m.tipos[0]]||MEGA_COR.N
     else if(fm==='brilho'){c.fillRect(X,Y-3,3,9);c.fillRect(X-3,Y,9,3)}
     else c.fillRect(X,Y,t,t)}
   c.restore()}
-function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!f._mega.trocou)?4:3;   // v155: a Mega é desenhada 33% maior (só a imagem; a área de acerto não muda)
+function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!f._mega.trocou)?4:CO.escala(f);   // v155: a Mega é desenhada 33% maior (só a imagem; a área de acerto não muda)
   if(f.cava&&((f.cava.modo==='voo'&&(f.cava.fase===1||f.cava.fase===2))||(f.cava.modo==='sombra'&&f.cava.fase===1)))return;   // lá em cima: só a marca no chão (desenhada por cima de todos, em ventos)
   if(f.mergulho>0){submerso(f);return}const sp=spr[f.lado],nome0=anim(sp,f.pose==='Caido'&&!(f.caido>0)&&sp.tem('Hurt')?'Hurt':f.pose==='Choque'&&OPC.calmo?'ChoqueCalmo':f.pose);   /* v170: com Reduced, sem a folha em que o corpo fica todo branco */   /* v134: golpe leve = recuo (Hurt); Caido só quando cai de verdade */
   const kq=f.hp<=0&&f._ko?queda(f,sp,nome0):null,nome=kq?kq.nome:nome0,loop=['Idle','Walk','Charge','Sleep','Pain','Cringe','Pull','Withdraw','Rotate','Twirl','Float','Hover'].includes(nome);
@@ -716,9 +726,9 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   if(f.salto){const s=f.salto,u=Math.min(1,s.t/s.tot);c.save();c.globalAlpha=(.12+.3*u)*alfa;c.fillStyle='#000';c.beginPath();c.ellipse(s.x1,s.y1,f.raio*(.45+.6*u),f.raio*(.16+.2*u),0,0,7);c.fill();c.restore()}
   // sombra
   const af=f.afundo||0;if(af<.05&&mv.terra<.3){
-  c.save();c.globalAlpha=.32*alfa*Math.max(.4,1-f.z/120);c.fillStyle='#000';c.beginPath();c.ellipse(f.x,f.y,f.raio*.9,f.raio*.3,0,0,7);c.fill();c.restore();
+  CO.elipse(c,f.x,f.y,f.raio*1.02,f.raio*.36,'#05040A',.42*alfa*Math.max(.4,1-f.z/120));   // v172: sombra e anel em pixel art
   // anel do lado
-  c.save();c.globalAlpha=.75*alfa;c.strokeStyle=f.lado===0?'#19D3FF':'#FF3D6E';c.lineWidth=3;c.beginPath();c.ellipse(f.x,f.y,f.raio*.95,f.raio*.34,0,0,7);c.stroke();c.restore()}
+  CO.elipse(c,f.x,f.y,f.raio*1.08,f.raio*.4,f.lado===0?'#19D3FF':'#FF3D6E',.8*alfa,true);CO.circulo(c,f,L.hitstop>0?0:dt)}
   let tinta=null;if(f.trava>0&&f.poseT<.08&&(f.pose==='Caido'||f.pose==='Arremessado'||f.pose==='Hurt'))tinta='rgba(255,255,255,.85)';
   let jx=0,jy=0;if(f._sacode>0){f._sacode-=dt;jx=Math.sin(L.t*55)*4}
   {const im=f._imp;if(im){im.t+=dt;const u=im.t/im.d;if(u>=1)f._imp=null;else{   /* v134: impacto sofrido (só desenho) */
@@ -741,7 +751,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
    if(rapido&&dt>0&&(!R.length||L.t-R[R.length-1].t>=.045))R.push({x:f.x,y:f.y-f.z,t:L.t});while(R.length&&L.t-R[0].t>.14)R.shift();if(R.length>3)R.shift();   // 13/12 só 3 cópias espaçadas (antes 8 grudadas, borrava)
    if(!(f.cava&&f.cava.modo==='rola'))R.forEach((q,i)=>desenhar(c,sp,nome,f.dir,f.poseT,q.x,q.y,S,loop,alfa*(.1+.2*i/R.length),f.lado===0?'rgba(25,211,255,.75)':'rgba(255,61,110,.75)'))}
   if(ent&&ent.tinta)tinta=ent.tinta;
-  const hS=(SPRm.altCorpo?SPRm.altCorpo(sp,nome):sp.meta[nome].ay)*S,desce=af*hS*.55+mv.terra*hS*1.05+mv.senta,_h=f._hS=hS,corta=af>.02||mv.terra>0||mv.senta>0;
+  const hS=(SPRm.altCorpo?SPRm.altCorpo(sp,nome):sp.meta[nome].ay)*S,desce=af*hS*.55+mv.terra*hS*1.05+mv.senta,_h=f._hS=hS,_arr=(CO.arranca(f,L.hitstop>0?0:dt,TR,hS),CO.riscos(c,f,alfa)),corta=af>.02||mv.terra>0||mv.senta>0;
   if(corta){c.save();c.beginPath();c.rect(f.x-400,f.y-f.z-900,800,900+(af>.02?af*hS*.08:3)-Math.min(0,mv.hop));c.clip()}
   if(mv.terra>0&&dt>0&&Math.random()<.35&&!(f.cava&&f.cava.agua))TR.lascas(f.x+(Math.random()-.5)*f.raio,f.y,1,.5);
   const pesoT=false; // sem esticar/achatar: deforma o pixel artif(pesoT){c.save();const fy=f.y-f.z+desce;c.translate(f.x,fy);c.scale(mv.sx,mv.sy);c.translate(-f.x,-fy)}
@@ -751,7 +761,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   if(ent&&ent.rev!=null){c.save();c.beginPath();const top=f.y-f.z-hS*1.3*ent.rev-2;c.rect(f.x-400,top,800,f.y-f.z+60-top);c.clip()}   // v119: a silhueta se forma de baixo para cima
   {const MX=f.x+(f._ax||0)+jx,MY=f.y-f.z-mv.hop+(f._ay||0)+jy+desce+(ent&&ent.dy||0)+(f.voo>0&&f.z>8?Math.sin(L.t*7+f.lado*2)*4:0),MD=f._dv??f.dir,MT=kq?kq.t:nome==='Walk'?(f._wf||0):tempoGolpe(sp,nome,f);   // v92: balança de leve no ar
    const mgS=megaSemSpr(f);if(mgS){megaAura(f,mgS,MY,hS,alfa);const k=MEGA_COR[mgS.tipos[0]]||MEGA_COR.NORMAL,pu=.55+.3*Math.sin(L.t*6);for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])desenhar(c,sp,nome,MD,MT,MX+ox*S,MY+oy*S,S,loop,alfa*pu,k[2])}   // v156: contorno na cor do tipo
-   desenhar(c,sp,nome,MD,MT,MX,MY,S,loop,alfa,tinta);f._fant=alfa>.95&&!corta&&!dz&&!tinta?[sp,nome,MD,MT,MX,MY,S,loop]:null;
+   CO.contorno(c,sp,nome,MD,MT,MX,MY,S,loop,alfa);desenhar(c,sp,nome,MD,MT,MX,MY,S,loop,alfa,tinta);f._ult=[sp,nome,MD,MT,MX,MY,S,loop];f._fant=alfa>.95&&!corta&&!dz&&!tinta?[sp,nome,MD,MT,MX,MY,S,loop]:null;
    if(mgS)megaParticulas(f,mgS,MY,hS,alfa)}
   if(ent&&ent.rev!=null){c.restore();if(ent.rev<1){c.save();c.globalCompositeOperation='lighter';c.fillStyle='#fff';c.fillRect(px3(f.x-f.raio*1.15),px3(f.y-f.z-hS*1.3*ent.rev),px3(f.raio*2.3),3);c.restore()}}
   if(dz)c.restore()}

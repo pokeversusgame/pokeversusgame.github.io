@@ -1,15 +1,17 @@
 // Sprites animados (PMD) do Fire Ash: meta.txt = "Nome fw fh dirs dur1,dur2,... ax ay ..."
 // linhas de direção: 0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima, 5 cima-esq, 6 esq, 7 baixo-esq. Duração em quadros de 60 Hz.
-const cache = {};
+const cache = new Map();   // folhas dos Pokémon, da mais antiga para a mais recente
+const PRONTAS = new Set(['Idle', 'Walk', 'Hurt', 'Attack']);   // v172: decodificadas antes da luta (no Safari o primeiro golpe engasgava); as outras só quando usadas, por causa da memória
 function lerMeta(txt){const m={};for(const l of txt.split('\n')){const a=l.trim().split(/\s+/);if(a.length>6)
   m[a[0]]={fw:+a[1],fh:+a[2],dirs:+a[3],dur:a[4].split(',').map(Number),ax:+a[5],ay:+a[6],hit:+a[7]}}
   for(const k in m)m[k].total=m[k].dur.reduce((x,y)=>x+y,0);return m}
 
 export async function carregarSprite(dex){
-  const d=String(dex).padStart(4,'0');if(cache[d])return cache[d];
+  const d=String(dex).padStart(4,'0');if(cache.has(d)){const s=cache.get(d);cache.delete(d);cache.set(d,s);return s}
+  for(const k of cache.keys()){if(cache.size<16)break;cache.delete(k)}   // v172: guarda só os últimos; antes cada luta somava mais folhas na memória até a página cair
   const meta=lerMeta(await (await fetch(`sprites/${d}/meta.txt`)).text());const im={};
-  await Promise.all(Object.keys(meta).map(a=>new Promise(ok=>{const i=new Image();i.onload=()=>{im[a]=i;ok()};i.onerror=ok;i.src=`sprites/${d}/${a}.png`})));
-  return cache[d]={meta,im,tem:a=>!!(meta[a]&&im[a])};
+  await Promise.all(Object.keys(meta).map(a=>new Promise(ok=>{const i=new Image();i.onload=()=>{im[a]=i;i.decode&&PRONTAS.has(a)?i.decode().catch(()=>{}).then(ok):ok()};i.onerror=ok;i.src=`sprites/${d}/${a}.png`})));
+  const sp={meta,im,tem:a=>!!(meta[a]&&im[a])};cache.set(d,sp);return sp;
 }
 // animação disponível mais próxima
 // poses do motor -> animação do sprite (as extras vêm do PMD SpriteCollab; quem não tem cai na básica)

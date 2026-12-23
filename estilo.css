@@ -470,6 +470,7 @@ body.toque #tqMega.pronto{opacity:1;color:#FFD23F;border-color:#FFD23F;box-shado
 body.retrato #palco{width:900px;height:1600px}
 body.retrato #cv{inset:auto;left:0;top:0;width:900px;height:100%}
 body.retrato #luta{background:#0B0E14}
+#lutaBg{image-rendering:pixelated}/* v172: pixel do cenário nítido, do mesmo tamanho do pixel dos Pokémon */
 body.retrato #lutaBg{inset:auto;left:0;top:0;width:1600px;height:900px}
 .mEp{display:none}
 body.retrato .hud{top:calc(12px + var(--st,0px));bottom:auto;width:432px;height:96px;padding:8px 12px;gap:10px}
