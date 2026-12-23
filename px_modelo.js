@@ -95,7 +95,7 @@ export const MODELOS = {
       if (v.crit) for (const s of [-1, 1]) peca.raio({ x0: c.ax, y0: c.ay, x1: c.x, y1: c.y, desvio: s * c.H * .7, w: 8, amp: 20, ramos: 1, d: .3, P });
       peca.onda({ x: c.x, y: c.gy, r1: c.H * .95 * m, P, d: .4 });
       peca.jorro(v.fraco ? 6 : 14 * m, { forma: 'faisca', x: c.x, y: c.y, r: R * .3, v0: 260, v1: 640, g: v.fraco ? 1100 : 300, d0: .2, d1: .42, s0: 14, s1: 30, P, ci: [3, 4] }); },
-    resto(c, v) { const P = this.P; if (!v.fraco) peca.descarga({ f: c.al, n: v.sup || v.crit ? 5 : 3, d: v.sup || v.crit ? 1.2 : .9, dl: .1, P }); peca.marca({ x: c.x, y: c.gy, rx: c.H * .55 * v.m, d: 1.6, P: PAL.CINZA, ci: 0 });
+    resto(c, v) { const P = this.P; if (!v.fraco) peca.descarga({ f: c.al, n: v.sup || v.crit ? 5 : 3, d: v.sup || v.crit ? 1.2 : .9, dl: .1, P }); peca.marca({ x: c.x, y: c.gy, rx: c.H * .55 * v.m, d: 1.3, P: PAL.CINZA, ci: 0 });
       peca.emissor({ taxa: v.fraco ? 5 : 12, d: .9, dl: .15, fn: () => peca.particula({ forma: 'faisca', x: c.x + rr(-.5, .5) * c.H, y: c.gy - rr(0, 6), vx: rr(-60, 60), vy: -rr(90, 200), g: 520, s: rr(10, 18), d: .3, P, ci: 3 }) }); },
     nada(c) {   // sem efeito (Terra): a corrente desce pelo corpo e se perde no chão
       for (let i = 0; i < 5; i++) { const s = i - 2; peca.raio({ x0: c.x + s * 6, y0: c.y, x1: c.x + s * c.H * .42, y1: c.gy + 8 + abs(s) * -4, passo: 22, amp: 8, w: 6, ramos: 0, formas: 1, d: .3, dl: .03 * i, P: this.P }); }
@@ -104,7 +104,7 @@ export const MODELOS = {
   },
   // cipó que sai das costas, passa por cima e estala no alvo; solta folhas que caem balançando
   'Vine Whip': {
-    P: PAL.GRASS, som: { imp: ['PRSFX- Vine Whip.wav', 150, 100, .15] },
+    P: PAL.GRASS, som: { imp: ['PRSFX- Vine Whip.wav', 150, 100, .27] },
     carrega(f, dt) { const [x, y] = meio(f), H = alto(f); if (rnd() < dt * 22) { const a = rnd() * TAU, r = H * .8; peca.particula({ forma: 'folha', x: x + cos(a) * r, y: y + sin(a) * r, vx: -cos(a) * r * 3, vy: -sin(a) * r * 3, vr: 8, s: 9, d: .28, P: this.P, ci: 2 }); } },
     prep(c) { const f = c.f; c.cipo = peca.chicote({ f, al: c.al, alc: c.g.alc, w: 11 * forca(c.g), P: this.P }); peca.jorro(3, { forma: 'folha', x: f.x, y: f.y - alto(f) * .5, v0: 60, v1: 150, a0: -PI, a1: 0, g: 200, d0: .4, d1: .6, s0: 8, s1: 11, P: this.P, ci: [2, 3] }); },
     acao(c) { const q = c.cipo; if (q) { q.ti = q.t; const p = q.fim || [c.x, c.y]; c.px = p[0]; c.py = p[1]; } },
@@ -113,7 +113,7 @@ export const MODELOS = {
       peca.onda({ x: c.x, y: c.gy, r1: c.H * .8 * m, w: 6, P, ci: 3, d: .3 });
       const dir = c.ang; peca.jorro(v.fraco ? 3 : 9 * m, { forma: 'folha', x: c.x, y: c.y, r: R * .3, a0: dir - 1.5, a1: dir + 1.5, v0: 150, v1: 400, g: 130, dr: 2.4, d0: .8, d1: 1.25, s0: 13, s1: 19, P, ci: [2, 3, 3], gy: c.gy });
       peca.jorro(v.fraco ? 3 : 7, { x: c.x, y: c.y, v0: 160, v1: 380, g: 700, d0: .25, d1: .45, s0: 5, s1: 9, P, ci: [3, 4] }); if (v.fraco) peca.jorro(4, { forma: 'fumo', x: c.x, y: c.y, r: 14, v0: 20, v1: 60, d0: .3, d1: .5, s0: 9, s1: 14, P: PAL.CINZA, ci: [3] }); },
-    resto(c, v) { if (!v.fraco) peca.emissor({ taxa: v.sup || v.crit ? 14 : 7, d: .55, dl: .1, fn: () => peca.particula({ forma: 'folha', x: c.x + rr(-.6, .6) * c.H, y: c.gy - c.H * rr(.7, 1.2), vx: rr(-30, 30), vy: 20, g: 90, dr: 1, vr: rr(-5, 5), s: rr(11, 16), d: .8, P: this.P, ci: 2 + (rnd() * 2 | 0), gy: c.gy }) }); },
+    resto(c, v) { if (!v.fraco) peca.emissor({ taxa: v.sup || v.crit ? 14 : 7, d: .48, dl: .1, fn: () => peca.particula({ forma: 'folha', x: c.x + rr(-.6, .6) * c.H, y: c.gy - c.H * rr(.7, 1.2), vx: rr(-30, 30), vy: 20, g: 90, dr: 1, vr: rr(-5, 5), s: rr(11, 16), d: .8, P: this.P, ci: 2 + (rnd() * 2 | 0), gy: c.gy }) }); },
     nada(c) { this.erra(c); },
     erra(c) { const q = c.cipo; if (!q || !q.fim) return; const [x, y] = q.fim; peca.estrela({ x, y, R: 20, P: this.P, d: .14 }); peca.jorro(3, { forma: 'folha', x, y, v0: 60, v1: 160, g: 140, dr: 2, d0: .5, d1: .8, s0: 8, s1: 11, P: this.P, ci: [2, 3] }); },
   },
@@ -129,8 +129,8 @@ export const MODELOS = {
       if (v.fraco) { lascas(8, .7); peca.onda({ x: c.x, y: c.gy, r1: c.H * .6, w: 7, P, d: .35 }); return; }   // pouco eficaz: as lanças quebram no corpo, sem cristal
       lascas(5, .8); peca.onda({ x: c.x, y: c.gy, r1: c.H * m, P, d: .4 });
       const n = v.sup || v.crit ? 9 : 7, L = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) - .5; L.push({ x: u * c.H * .95, a: -PI / 2 + u * 1.5 + rr(-.12, .12), h: c.H * rr(.5, .8) * (1 - abs(u) * .5) * min(1.35, m), w: c.H * rr(.1, .15), tras: i % 2 }); }
-      const nasce = { al: c.al, x: c.al.x, y: c.gy, L, P, d: .42 }; peca.cristais({ ...nasce, tras: 1, cam: 'atras' }); peca.cristais({ ...nasce, tras: 0, fim: (x, y) => { const q = { x, y: y - c.H * .4 }; peca.jorro(16 * m, { forma: 'caco', ...q, r: c.H * .4, v0: 160, v1: 480, g: 900, d0: .55, d1: .95, s0: 9 * m, s1: 18 * m, P, ci: [2, 3, 4], gy: y }); peca.jorro(6, { forma: 'fumo', ...q, r: c.H * .4, v0: 20, v1: 90, g: -20, d0: .35, d1: .6, s0: 12, s1: 20, P, ci: [3, 4] }); peca.onda({ x, y, r1: c.H * .8, w: 7, P, ci: 4, d: .3 }); } }); },
-    resto(c, v) { peca.marca({ x: c.x, y: c.gy, rx: c.H * .55 * v.m, d: 1.7, P: this.P, ci: 3 }); if (!v.fraco) peca.emissor({ taxa: 9, d: .8, dl: .45, fn: () => peca.particula({ forma: 'floco', x: c.x + rr(-.6, .6) * c.H, y: c.gy - rr(0, .9) * c.H, vy: rr(10, 40), vr: 2, s: rr(8, 13), d: .5, P: this.P, ci: 4 }) }); },
+      const nasce = { al: c.al, x: c.al.x, y: c.gy, L, P, d: .42 }; peca.cristais({ ...nasce, tras: 1, cam: 'atras' }); peca.cristais({ ...nasce, tras: 0, fim: (x, y) => { const q = { x, y: y - c.H * .4 }; peca.jorro(16 * m, { forma: 'caco', ...q, r: c.H * .4, v0: 160, v1: 480, g: 900, d0: .55, d1: .75, s0: 9 * m, s1: 18 * m, P, ci: [2, 3, 4], gy: y }); peca.jorro(6, { forma: 'fumo', ...q, r: c.H * .4, v0: 20, v1: 90, g: -20, d0: .35, d1: .6, s0: 12, s1: 20, P, ci: [3, 4] }); peca.onda({ x, y, r1: c.H * .8, w: 7, P, ci: 4, d: .3 }); } }); },
+    resto(c, v) { peca.marca({ x: c.x, y: c.gy, rx: c.H * .55 * v.m, d: 1.15, P: this.P, ci: 3 }); if (!v.fraco) peca.emissor({ taxa: 9, d: .4, dl: .35, fn: () => peca.particula({ forma: 'floco', x: c.x + rr(-.6, .6) * c.H, y: c.gy - rr(0, .9) * c.H, vy: rr(10, 40), vr: 2, s: rr(8, 13), d: .4, P: this.P, ci: 4 }) }); },
     nada(c) { peca.jorro(8, { forma: 'caco', x: c.x, y: c.y, v0: 100, v1: 300, g: 900, d0: .4, d1: .7, s0: 8, s1: 13, P: this.P, ci: [2, 3], gy: c.gy }); },
     erra(c) { const P = this.P; peca.jorro(10, { forma: 'caco', x: c.x, y: c.y, v0: 100, v1: 340, a0: -PI, a1: .3, g: 900, d0: .4, d1: .75, s0: 8, s1: 14, P, ci: [2, 3, 4], gy: c.y + 26 }); peca.onda({ x: c.x, y: c.y + 24, r1: 46, w: 7, P, d: .35 }); peca.jorro(4, { forma: 'fumo', x: c.x, y: c.y, r: 12, v0: 20, v1: 70, d0: .3, d1: .5, s0: 9, s1: 14, P, ci: [4] }); },
   },
