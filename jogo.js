@@ -599,7 +599,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   recolhidos(dt);
   for(const p of L.proj)if(semAnim.has(p.id)||projSimples.has(p.id))EF.desenharProjetil(c,p,L.t);
   if(MAPA.desenharFrente)MAPA.desenharFrente(c,L,dt);
-  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);MOD.camada.desenhar(c,'topo');   // v171: 'topo' = o impacto dos jatos, por cima da bola do jato
+  TR.desenharParticulas(c);AG.desenhar(c,'frente');EF.desenhar(c,'frente');PX.desenhar(c,'frente');AN.desenhar(c);try{MOD.camada.desenhar(c,'topo')}catch(err){console.warn('PX',err)}   // v171: 'topo' = o impacto dos jatos, por cima da bola do jato
  
   for(const f of fs){const q=f._fant;if(q&&!f.sub&&f.hp>0)desenhar(c,...q,.42);f._fant=null}   // v162: o corpo volta por cima do efeito, meio transparente: o golpe não esconde mais quem está lutando
   for(const f of L.f)if(false){const b=f.feixe,y0=f.y-f.raio*.7-f.z;FX.raio(c,f.x+Math.cos(b.ang)*f.raio*.6,y0+Math.sin(b.ang)*f.raio*.6,f.x+Math.cos(b.ang)*b.len,f.y-f.raio*.5+Math.sin(b.ang)*b.len,b.g.larg*1.6,1,b.g.t,L.t)}
