@@ -15,7 +15,7 @@ export async function carregarSprite(dex){
 // poses do motor -> animação do sprite (as extras vêm do PMD SpriteCollab; quem não tem cai na básica)
 const ALT={Shoot:['Shoot','Attack','Charge'],Attack:['Attack','Shoot'],Charge:['Charge','Attack'],Hop:['Hop','Walk'],Hurt:['Hurt','Idle'],Sleep:['Sleep','Idle'],
   Golpe:['Strike','QuickStrike','MultiStrike','Punch','Scratch','Attack'],Golpe2:['Double','Swing','Slice','Chop','Attack'],Avanco:['QuickStrike','Strike','Attack'],
-  Especial:['SpAttack','Emit','Shoot','Charge'],Onda:['Emit','Swing','Shoot'],Choque:['Shock','Emit','Shoot'],Folego:['DeepBreath','Charge'],
+  Especial:['SpAttack','Emit','Shoot','Charge'],Onda:['Emit','Swing','Shoot'],Choque:['Shock','Emit','Shoot'],ChoqueCalmo:['Emit','Shoot','Charge','Attack'],Folego:['DeepBreath','Charge'],
   Arremessado:['TumbleBack','Tumble','Hurt'],Caido:['Pain','Cringe','LostBalance','Hurt'],Preso:['Pain','Cringe','Hurt'],Prende:['Pull','Withdraw','Rotate','Charge'],
   Desmaia:['Faint','Hurt'],Afunda:['Sink','Withdraw','Hurt'],Mergulha:['Rotate','Hop'],Salta:['LeapForth','RearUp','Hop'],Queda:['Slam','Stomp','HitGround','Double','Attack'],
   Emerge:['RearUp','Double','Attack'],Voa:['Hover','Float','Idle'],Gira:['Rotate','Twirl','Hop']};
