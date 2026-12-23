@@ -161,11 +161,14 @@ function marcarTime(){for(const c of document.querySelectorAll('.carta')){const 
   $('slots').innerHTML=formato===1?'':Array.from({length:formato},(_,i)=>timeSel[i]?`<div class="sl ch" data-tira="${timeSel[i]}" title="Remove"><img src="home_m/${timeSel[i]}.webp"><b>${i+1}</b><i>×</i></div>`:`<div class="sl"><b>${i+1}</b></div>`).join('');
   for(const s of $('slots').querySelectorAll('[data-tira]'))s.onclick=()=>{const d=+s.dataset.tira;timeSel=timeSel.filter(x=>x!==d);marcarTime()};   // v143: tocar no ícone de baixo tira do time
   $('lutar').classList.toggle('desl',timeSel.length!==formato);localStorage.setItem(P.K_TIME,JSON.stringify(timeSel))}
-function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($('escTopo'));montarFormatos();
-  $('grade').innerHTML=P.donos().sort((a,b)=>(P.fav(b)-P.fav(a))||a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">${P.fav(d)?'<b class="fav on mini">★</b>':''}
-   ${P.descansa(d)?'<span class="lv">RESTING</span>':''}<img src="home_m/${d}.webp" draggable="false" loading="lazy"><div class="nm">${e.nome}</div><div class="tp">${chips(e.tipos)}</div></div>`).join('');
-  for(const c of document.querySelectorAll('.carta'))c.onclick=()=>selecionar(+c.dataset.dex);
-  $('busca').oninput=()=>{const q=$('busca').value.trim().toUpperCase();for(const c of document.querySelectorAll('.carta')){const e=ESPECIES[c.dataset.dex];
+let resto=()=>{};
+function montarEscolha(pre){$('escTopo').innerHTML=T.topo('arena');T.ligarTopo($('escTopo'));T.ligarConta($('escTopo'));montarFormatos();
+  const cartas=P.donos().sort((a,b)=>(P.fav(b)-P.fav(a))||a-b).map(d=>[d,ESPECIES[d]]).map(([d,e])=>`<div class="carta${P.descansa(d)?' resta':''}" data-dex="${d}" style="--g:${grad(e.tipos[0])}">${P.fav(d)?'<b class="fav on mini">★</b>':''}
+   ${P.descansa(d)?'<span class="lv">RESTING</span>':''}<img src="home_m/${d}.webp" draggable="false" loading="lazy"><div class="nm">${e.nome}</div><div class="tp">${chips(e.tipos)}</div></div>`);
+  // v169: monta na hora só o que cabe na tela; o resto entra logo depois da transição, sem travar a abertura
+  const G=$('grade');G.innerHTML=cartas.slice(0,40).join('');G.scrollTop=0;clearTimeout(resto.t);resto=()=>{clearTimeout(resto.t);resto=()=>{};if(cartas.length>40){G.insertAdjacentHTML('beforeend',cartas.slice(40).join(''));marcarTime()}};resto.t=setTimeout(resto,220);
+  G.onclick=ev=>{const c=ev.target.closest('.carta');if(c)selecionar(+c.dataset.dex)};
+  $('busca').oninput=()=>{resto();const q=$('busca').value.trim().toUpperCase();for(const c of document.querySelectorAll('.carta')){const e=ESPECIES[c.dataset.dex];
     c.style.display=!q||e.nome.toUpperCase().includes(q)||e.tipos.some(t=>t.startsWith(q))||c.dataset.dex===q?'':'none'}};
   const ok=d=>P.tem(d)&&!P.descansa(d);timeSel=timeSel.filter(ok);
   if(!timeSel.length)timeSel=JSON.parse(localStorage.getItem(P.K_TIME)||'[]').filter(ok).slice(0,formato);
@@ -1072,7 +1075,7 @@ function golpeBig(dt){const b=vis.golpeBig;if(!b)return;b.t+=dt;if(b.t>=b.d){vis
 // contador de combo do lado de quem bate (some 1,6 s depois do último acerto)
 function combos(dt){if(L&&L.previa)return;for(let l=0;l<2;l++){const b=vis.combo[l];if(!b)continue;b.t+=dt;if(b.t>1.6||b.f.hp<=0||!b.f.vivo&&b.f.fora){vis.combo[l]=null;continue}if(koAtivo())continue;
   const f=b.f,al=b.t>1.25?(1.6-b.t)/.35:1,pop=b.t<.16?1+(1-b.t/.16)*.7:1,lado=f.x<b.alvo.x?-1:1;
-  const X=VW<1000?(l===0?120:VW-120):(l===0?215+PALCO_L:VW-215-PALCO_R),Y=VW<1000?620+OY:430;   // posição fixa na lateral do lado de quem bate: nunca cobre o lutador no meio da luta
+  const X=VW<1000?(l===0?120:VW-120):(l===0?215+PALCO_L:TQ()?VW-480-PALCO_R:VW-215-PALCO_R),Y=VW<1000?620+OY:TQ()&&l?355:430;   // posição fixa na lateral do lado de quem bate: nunca cobre o lutador no meio da luta
   const cor=b.n>=6?'#FF3D6E':b.n>=4?'#C8FF2E':'#FFFFFF',lc=l===0?'#19D3FF':'#FF3D6E',tam=Math.min(150,96+b.n*7);
   c.save();c.globalAlpha=al;c.translate(X,Y);c.scale(pop,pop);c.textAlign='center';c.lineJoin='round';c.rotate(-.05);
   c.fillStyle='rgba(11,14,20,.78)';c.beginPath();c.moveTo(-96,-tam*.78);c.lineTo(104,-tam*.78);c.lineTo(88,tam*.52);c.lineTo(-112,tam*.52);c.closePath();c.fill();c.fillStyle=lc;c.fillRect(-100,-tam*.78,6,tam*1.3);
@@ -1162,6 +1165,7 @@ hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||e
   {const pode=L.podeEspecial(L.f[0]);hudSt('tqMega','visibility',temEsp(0)&&!L.espUsado[0]?'visible':'hidden');hudCl('tqMega','pronto',pode);
    hudTx('esp0',!temEsp(0)?'':L.espUsado[0]?rotEsp(0):L.energia[0]>=100?rotEsp(0)+(pode?(TQ()?'!':' · E'):' READY'):'');hudTx('tqMega',rotEsp(0));hudCl('esp0','pronto',pode)}
   banco();faixaTroca();
+  if(TQ()){const z=CAM.zE||1,sob=L.f.some(f=>f&&f.hp>0&&Math.abs(f.x*z+CAM.tx-VW/2-40)<230&&(f.y-(f.z||0)-f.raio*3)*z+CAM.ty<(VW<1000?210:110)+PALCO_T);hudCl('relogioCx','sob',sob);hudCl('tqPausa','sob',sob&&VW>1000)}   // v169: relógio e pausa ficam transparentes quando alguém passa por baixo
   const r=L.modo==='treino'?L.t:Math.max(0,(L.tempoMax||TEMPO_LUTA)-L.t);hudTx('relogio',`${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`);
   const q=vis.quadro;const Q=$('quadroStatus');
   if(q){q.t+=1/60;const b=q.b;if(q.t>3.2){vis.quadro=null;Q.style.display='none'}else{Q.style.display='block';Q.style.borderLeftColor=q.f.lado===0?'#19D3FF':'#FF3D6E';

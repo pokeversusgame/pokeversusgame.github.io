@@ -1301,3 +1301,228 @@ body.empe #achou,body.retrato #achou{background:linear-gradient(168deg,#2F6BE8 0
 .fvG{height:380px;max-height:50vh;margin:12px 0}
 /* deitado no celular a página rola: a ação fica presa embaixo, sempre à vista */
 body.toque:not(.empe) #oAcao{position:sticky;bottom:-20px;z-index:3;padding:10px 0 18px;margin-bottom:-18px;background:linear-gradient(rgba(255,255,255,0),#fff 14px);box-shadow:0 40px 0 #fff}
+
+/* ======================================================================================================
+   v169 MENUS (pedido dele 23/12: "feios, travados, alguns botões difíceis de clicar e outros por cima de palavras").
+   Barra azul-marinho, fundo claro e calmo, letra condensada também no Windows e no Android, alvo de toque de 44 px reais
+   (68 px da caixa ampliada) e nada menor que 10 px reais (16 px da caixa). Bloco final: vale sobre os de cima.
+   ====================================================================================================== */
+@font-face{font-family:PVc;src:local("Bahnschrift Bold SemiCondensed"),local("Bahnschrift-BoldSemiCondensed");font-weight:600 900}
+:root{--h:'Avenir Next Condensed',PVc,'Barlow Condensed','sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;--lin:#86B800}
+#escolha .bg,#meta .bg{background:linear-gradient(115deg,rgba(30,107,255,0) 0 63%,rgba(30,107,255,.07) 63.1% 84%,rgba(30,107,255,.12) 84.1%),linear-gradient(180deg,#EDF2FB,#CFDBF1)!important}
+h1{text-shadow:none}
+.sub{color:#33436B;letter-spacing:.03em}
+/* barra do topo */
+.top{background:var(--navy);box-shadow:0 3px 0 var(--volt),0 8px 20px rgba(20,40,100,.2)}
+.logo{color:#fff}.logo b{color:var(--volt)}
+.aba{color:#C3CEE6;border-radius:12px}.aba:hover{background:rgba(255,255,255,.12);color:#fff}
+.aba.on{background:var(--volt);color:#11160A;box-shadow:none}
+.top .moeda{color:#FFD25A}.top .tpv{color:#74DCFF}
+.rank,.rkP{color:#10172B;text-shadow:none;border-radius:8px}.rkP{background:var(--c);padding:2px 10px;font:800 italic 15px var(--h)}
+.top .conta{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}.top .conta.sair{background:var(--volt);border-color:var(--volt);color:#11160A;border-radius:12px}
+/* resposta ao toque e entrada da tela */
+:is(.aba,.btn,.kF,.hP,.cc,.carta,.mn,.of,.alvo,.sg,.spb,.trc,.ivB,.trOp,.trChip,.trCor,.trFav,.oP,.oSl,.itF,.itL,.nt,.gl[data-n],.conta,.fav,.filtros>b,.formatos div,.oFmt>div,.oAbas>div,.tT):active{filter:brightness(.9);scale:.97}
+.formatos div.arG:active{filter:none;scale:none}
+@keyframes telaA{from{opacity:.25;translate:0 8px}}@keyframes telaB{from{opacity:.25;translate:0 8px}}
+.corpo.entra0{animation:telaA .16s ease-out}.corpo.entra1{animation:telaB .16s ease-out}#escolha.on .grade{animation:telaA .16s ease-out}
+@media (prefers-reduced-motion:reduce){.corpo,#escolha.on .grade{animation:none!important}}
+body.toque :is(.cc,.carta,.kF,.hP,.of,.hM,.hC):hover{transform:none}
+/* cartões: borda fina e sombra curta (menos peso para desenhar) */
+.carta,.cc{border:0;box-shadow:0 3px 10px rgba(20,40,100,.22)}.kF,.glass,.pn,.ms,.it,.rk{box-shadow:0 3px 12px rgba(20,40,100,.16)}
+.btn.volt{background:#C8FF2E;border-bottom:4px solid var(--lin);box-shadow:none}.btn.vid{box-shadow:none}
+.btn.volt:hover{background:#D6FF5F}.btn.desl{opacity:1;background:#DDE4F2;border:2px solid #C5D0E6;color:#5C6A8C}
+.capt img.sil,.capt .raid img.sil{filter:brightness(0) opacity(.85)}
+.fav{color:rgba(255,255,255,.75)}
+/* área de toque extra: nunca passa de metade do espaço entre vizinhos (antes invadia o botão do lado e cobria a barra da Arena inteira) */
+body.toque :is(.aba,.btn.mini,.spb,.trCor,.trc,.ivB,.conta.sair,.fav.grande,.formatos div,.filtros>b,.oFmt>div,.oAbas>div)::after{inset:-5px -3px}
+body.toque :is(.formatos div.arG,.formatos div.arM,.aba)::after{display:none}
+/* missões */
+.rkN{font-size:34px;display:inline-block;background:var(--c);color:#10172B!important;border-radius:10px;padding:2px 16px;margin-bottom:6px}
+.faixas span{color:var(--mut)}.faixas span.on{color:#10172B;text-shadow:none}.faixas small{opacity:1}
+.colM .sub{margin-top:0}
+/* arena: título em cima dos formatos, arenas ao lado com o nome inteiro, busca sem cortar */
+body:not(.toque) #escolha>div[style*="top:84px"]{right:40px;display:grid!important;grid-template-columns:1fr 210px;align-items:end!important;gap:16px!important;top:92px!important}
+body:not(.toque) #escTitulo{position:absolute;left:4px;top:0;font-size:30px!important}
+body:not(.toque) .formatos:has(.arG){display:grid;grid-template-columns:repeat(3,78px) 1fr;column-gap:8px;align-items:end!important;overflow:visible;padding:0}
+body:not(.toque) .formatos:not(:has(.arG)){margin-top:40px;padding:0}
+body:not(.toque) .formatos>div:not(.arG){justify-content:center;padding:8px 4px}
+body:not(.toque) .formatos div.arG{grid-template-columns:repeat(8,1fr);gap:6px;margin-left:14px}
+.formatos .arG div.arM{min-height:48px;border:0;border-radius:10px}.formatos .arG div.arM b{font-size:15px;padding:14px 7px 4px;text-overflow:clip}
+.formatos .arG div.arM.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--lin)}
+body:not(.toque) #escolha .busca{width:210px}body:not(.toque) .grade{top:212px;bottom:152px;overflow-y:auto;align-content:start;padding:6px;margin:0 -6px;scrollbar-width:thin}
+.carta .tp{gap:3px}.carta .tp .chip{font-size:12.5px!important;padding:2px 6px!important;letter-spacing:0}.carta .nm{font-size:18px!important;letter-spacing:0}
+.barra-time .soTeclado{font-size:15px!important}
+/* ficha */
+.fEsq{width:420px}.fMeio{width:640px}.fEsq img{width:380px}
+.stBox{padding:12px 18px 14px!important;margin-top:12px}.stBox .sub{margin:0 0 4px}.stBox .stAj{font-size:14px;margin:0}.stBox .natl{margin-top:4px}
+.srow{height:44px}.srow.scab{height:20px}.srow .sn{font-size:17px;width:80px;font-family:var(--h);color:var(--navy);filter:none;white-space:nowrap}.srow .sn.up{color:#2F6B00}.srow .sn.down{color:#C9184F}
+.spb{width:40px;height:40px;font-size:24px;border-radius:10px;font-family:var(--b)}.spb.off{opacity:1;background:#E6EBF6;color:#9AA6C2;border-color:#D5DDED}
+.stCol{width:142px}.ivCol{width:220px!important}.spn{font-size:18px}.spn small{font-size:14px}.ivN{font-size:18px;width:28px!important}
+.ivB{font:800 15px var(--h);min-height:40px;display:inline-flex;align-items:center;justify-content:center;flex:1;background:#FFF6DD;letter-spacing:0}.ivB.ok{background:none}
+.gl.gd .glN em,.listaG .gl.gl3 em{font-size:14px}.gl small{font-size:14.5px}.gl.gd{min-height:60px;margin-bottom:7px}
+.trc{min-height:44px}.fDir .sub:has(.trc){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fDir .mut,.fRes{font-size:15px!important}.pn .tp{margin-bottom:8px}.itF small{font-size:14px}
+.fEsq .nr{top:auto;position:relative;right:auto;margin:2px 32px 0}
+/* treinador */
+.trOp{height:168px}.trOp img{height:118px;margin-bottom:36px}.trOp span{font-size:15px;line-height:26px;left:0;right:0;bottom:0;padding:0 8px;text-align:center;background:rgba(19,32,61,.07)}.trOp.on span{background:var(--volt)}
+.trChip{font-size:16px;padding:8px 16px}.trChip.trava{opacity:1;background:#DDE4F2;color:#5C6A8C}
+.trCor{width:48px;height:48px;background:#fff}.trCor i{width:32px;height:32px}.trCor.on{box-shadow:0 0 0 4px var(--lin)}
+.corpo.treinador .trEsq{align-self:start}.corpo.treinador .trPalco{min-height:300px}.trNm{font-size:32px}.trTit,.trMo{font-size:17px}
+/* liga */
+.acoes{display:flex;flex-direction:column;gap:10px;width:100%;align-items:stretch}.lgTime span{font-size:14px}.lgTime div{width:92px}
+/* loja, treino, centro */
+.sgT small,.itL small{font-size:14px}.sub .mut{font-size:15px}.of{width:auto;flex:1 1 0;max-width:300px}.ofertas{gap:14px}.of .nm{font-size:27px}
+.corpo.treino{display:flex;flex-direction:column;gap:14px}.corpo.treino .cab{margin:0}.corpo.treino .gradeMini{flex:1;min-height:0;max-height:none!important;align-content:start}.corpo.treino .barraTreino{position:static;flex:none;height:auto;min-height:104px}.btG{flex:1;text-align:right;font-weight:600}
+.mn b{font-size:18px}
+.ctOk{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px}.ctOk img{width:240px;image-rendering:pixelated}.ctOk .h{font-size:32px}.ctOk .btn{margin-top:14px}
+/* online */
+.oP span{font-size:15px}.oSl span{font-size:15px}.oSl i{font-size:20px}
+.cTnum small{font-size:14px}.hP span{letter-spacing:0}
+#avisoMeta{border-radius:12px}
+
+/* ----- celular: tamanhos de leitura e de toque nas duas posições ----- */
+body.toque{--l1:16px;--l2:18px}
+body.toque .btn{min-height:68px}body.toque .btn.mini{min-height:60px;font-size:20px}
+body.toque .chip{font-size:16px;padding:3px 10px}
+body.toque :is(.mut,.sub .mut,.cab .cnt,.stAj,.gl small,.gl.gd .glN em,.listaG .gl.gl3 em,.itF small,.itL small,.sgT small,.fRes,.ms .mut,.it .mut,.capt .mut,.cTnum small,.cTbar small,.cTit,.kF small,.kLiga .kTx small,.hP span,.oP span,.oSl span,.lgTime span,.trOp span,.trOp b,.trTit,.trMo,.faixas span,.faixas small,.spn small,.srow.scab,.cc .st,.cc .nr,.fEsq .nr,.nt small,.mgInfo,.mgSt span,.dicaNome,.ouConta,.oNota,.oLin,.stBox .stAj){font-size:16px!important}
+body.toque .mut[style*="font-size"]{font-size:16px!important}
+body.toque .sub{font-size:18px}body.toque .trc,body.toque .ivB{font-size:17px;min-height:56px;padding:6px 14px}
+body.toque .carta .tp .chip{font-size:15.5px!important;padding:1px 5px!important}body.toque .carta .nm{font-size:19px!important}body.toque .carta .tp{left:6px;bottom:7px;gap:2px}body.toque .carta .nm{left:8px;bottom:30px}
+body.toque .spb{width:58px;height:58px;font-size:30px}body.toque .srow:not(.scab){height:66px}body.toque .stCol{width:186px}body.toque .spn{font-size:20px}body.toque .ivN{font-size:20px}
+body.toque .srow .sn{width:74px;font-size:18px}body.toque .srow .sv{font-size:20px}
+body.toque .trChip{font-size:18px;min-height:60px;padding:8px 18px}body.toque .trOp{height:166px}body.toque .trOp img{height:112px;margin-bottom:38px}
+body.toque .filtros>b,body.toque .filtros select,body.toque .busca{min-height:60px!important;font-size:18px!important}
+body.toque .formatos div{min-height:64px;padding:8px 18px}body.toque .formatos .arG div.arM{width:138px;min-height:64px;box-shadow:none}body.toque .formatos .arG div.arM b{font-size:17px;padding:14px 8px 5px}
+body.toque .formatos .arG div.arM.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--lin)}
+body.toque .oFmt div,body.toque .oAbas div{font-size:19px;white-space:nowrap}
+body.toque .oSl i{width:30px;height:30px;font-size:22px}
+body.toque .fav:not(.mini){font-size:30px;min-width:52px;min-height:52px}
+body.toque .modalMeta .cx .btn{min-height:64px}body.toque .lnkConta{font-size:18px}body.toque .lnkConta a{padding:14px 6px}
+body.toque .aba em{top:4px;font-size:15px;min-width:22px;height:22px;line-height:22px}
+body.toque .cTrk span{font-size:18px}
+
+/* ----- celular deitado ----- */
+body.toque:not(.empe) .top{height:68px;gap:0}
+body.toque:not(.empe) .abas{flex:1;gap:2px;margin-right:12px}
+body.toque:not(.empe) .aba{flex:1 1 auto;justify-content:center;min-height:68px;font-size:20px;padding:0 8px;border-radius:0}
+body.toque:not(.empe) .moeda,body.toque:not(.empe) .tpv{font-size:18px;margin-left:10px}body.toque:not(.empe) .rank{font-size:17px;margin-left:0}
+body.toque:not(.empe) .top .conta{min-height:52px;margin-left:12px}
+body.toque:not(.empe):not(.retrato) .corpo,body.toque:not(.empe) .corpo.casa{top:82px;bottom:12px}
+body.toque:not(.empe) #escolha>div[style*="top:84px"]{top:76px!important}body.toque:not(.empe) .grade{top:156px;bottom:92px}
+body.toque:not(.empe) .carta{height:160px}body.toque:not(.empe) .barra-time{height:76px;bottom:8px}body.toque:not(.empe) #lutar{min-height:60px;padding:6px 34px}
+body.toque:not(.empe) .gradeCol{top:72px}body.toque:not(.empe) .filtros select{max-width:150px}body.toque:not(.empe) .filtros>b{padding:6px 16px}
+/* início */
+body.toque:not(.empe) .hEsq{gap:6px}body.toque:not(.empe) .cTcena{height:118px}body.toque:not(.empe) .cTtr{height:108px}body.toque:not(.empe) .cTfav{width:92px;height:92px}
+body.toque:not(.empe) .cTit,body.toque:not(.empe) .cTbar small{display:none}body.toque:not(.empe) .cTins{gap:4px;flex-wrap:nowrap}body.toque:not(.empe) .cTins i{width:15px;height:15px}
+body.toque:not(.empe) .cTnum{gap:5px}body.toque:not(.empe) .cTnum div{padding:3px 6px}body.toque:not(.empe) .cTnum small{letter-spacing:-.01em;white-space:nowrap}
+body.toque:not(.empe) .hEsq>.btn{min-height:58px;font-size:19px;padding:4px 6px;letter-spacing:0}
+/* liga */
+body.toque:not(.empe) .corpo.liga .trEsq{padding:14px;gap:6px}body.toque:not(.empe) .corpo.liga .trPalco{min-height:0;overflow:hidden}body.toque:not(.empe) .corpo.liga .trEsq>.sub{margin:0;white-space:nowrap;font-size:17px}
+body.toque:not(.empe) .acoes{flex-direction:row;gap:8px}body.toque:not(.empe) .acoes .btn{flex:1;padding:6px 8px;min-height:62px;font-size:19px}
+body.toque:not(.empe) .lgTime{margin:0}
+/* online: opções em uma linha, time em outra, a lista com o resto da altura */
+body.toque:not(.empe) .corpo.online{overflow:hidden;grid-template-columns:1fr 330px}
+body.toque:not(.empe) .oEsq{display:grid;grid-template:"r r" auto "m f" auto "t t" auto "e e" minmax(0,1fr) "a a" auto / 1fr auto;gap:8px 14px;padding:12px 16px;overflow:hidden}
+body.toque:not(.empe) .oCab{grid-area:r}body.toque:not(.empe) .oCab .sub{display:none}body.toque:not(.empe) .oRat{margin:0}body.toque:not(.empe) .oPts{font-size:28px}
+body.toque:not(.empe) .oLinha{margin:0}body.toque:not(.empe) .oLinha:nth-of-type(2){grid-area:m}body.toque:not(.empe) .oLinha:nth-of-type(3){grid-area:f}body.toque:not(.empe) .oLinha:nth-of-type(4){grid-area:t}
+body.toque:not(.empe) .oLinha:nth-of-type(-n+3)>.sub{display:none}body.toque:not(.empe) .oFmt>div{min-height:58px;padding:6px 18px}
+body.toque:not(.empe) .oEscolha{grid-area:e;min-height:0;display:flex;flex-direction:column;margin:0}body.toque:not(.empe) .oGrade{flex:1;height:auto;min-height:0}
+body.toque:not(.empe) #oAcao{grid-area:a;position:static;margin:0;padding:0;background:none;box-shadow:none}body.toque:not(.empe) .oAviso{margin-bottom:4px}
+/* ficha */
+body.toque:not(.empe) .fEsq{width:220px;height:100%}body.toque:not(.empe) .fDir{width:290px}body.toque:not(.empe) .corpo.ficha{overflow:hidden}body.toque:not(.empe) .corpo.ficha>:is(.fMeio,.fDir){height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:8px}
+body.toque:not(.empe) .fEsq .nr{margin:0 16px;top:auto;right:auto}body.toque:not(.empe) .itF{flex-wrap:wrap}body.toque:not(.empe) .itF .trc{margin:0;width:100%;justify-content:center}
+body.toque:not(.empe) .stBox{padding:12px!important}body.toque:not(.empe) .ivCol{width:266px!important}
+body.toque:not(.empe) .corpo.treinador{grid-template-columns:270px 1fr}body.toque:not(.empe) .corpo.treinador .trPalco{min-height:190px}
+body.toque:not(.empe) .colM,body.toque:not(.empe) .capt{top:52px}
+body.toque:not(.empe) .barraTreino{min-height:84px;padding:8px 14px}
+
+/* ----- celular em pé: abas com desenho, dividindo a largura toda ----- */
+body.empe .top .abas{overflow:visible;gap:0}
+body.empe .top .aba{flex:1 1 auto;flex-direction:column;justify-content:center;gap:3px;min-height:70px;padding:0 5px;font-size:16px;letter-spacing:0;border-radius:12px}
+body.empe .top .aba::before{content:'';width:26px;height:26px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.aba[data-aba=casa]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l7 6v8h-5v-5H6v5H1V7z'/%3E%3C/svg%3E")}
+.aba[data-aba=liga]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1h8v2h3v3l-3 3-3 1.5V13h3v2H4v-2h3v-2.500L4 9 1 6V3h3z'/%3E%3C/svg%3E")}
+.aba[data-aba=online]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 10h4v5H1zM6 6h4v9H6zM11 1h4v14h-4z'/%3E%3C/svg%3E")}
+.aba[data-aba=arena]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 0 1 7 6h-4a3 3 0 0 0-6 0H1a7 7 0 0 1 7-6zM1 9h4a3 3 0 0 0 6 0h4A7 7 0 0 1 1 9zM8 6.300a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.400z'/%3E%3C/svg%3E")}
+.aba[data-aba=col]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z'/%3E%3C/svg%3E")}
+.aba[data-aba=loja]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M4.5 5V4a3.5 3.5 0 0 1 7 0v1H14l1 10H1L2 5zM6.5 5h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E")}
+.aba[data-aba=missoes]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 1h2v14H2zM5 2h10l-3 3.500L15 9H5z'/%3E%3C/svg%3E")}
+body.empe .top .conta{min-height:50px}body.empe .rank{font-size:17px}body.empe .moeda,body.empe .tpv{font-size:18px}
+body.empe .corpo,body.empe .corpo.casa,body.empe .corpo.treinador,body.empe .corpo.liga,body.empe #metaCorpo.corpo{top:calc(146px + var(--st,0px)/1.5)}
+body.empe #escolha>div[style*="top:84px"]{top:calc(144px + var(--st,0px)/1.5)!important}body.empe .grade{top:calc(226px + var(--st,0px)/1.5)}
+body.empe .cc .nm{bottom:46px}body.empe .cc .st{left:10px;right:8px;bottom:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+body.empe .gradeCol{top:210px}
+body.empe .ivCol{width:240px!important}body.empe .srow{gap:6px}body.empe .stBox{padding:12px!important}
+body.empe .segura{grid-template-columns:1fr}body.empe .trOp{height:176px}body.empe .trGrade{grid-template-columns:repeat(4,1fr)}
+body.empe .fEsq .nr{margin:0 16px}body.empe .faixas{flex-wrap:wrap}body.empe .faixas span{flex:1 1 30%}
+body.empe .barraTreino{flex-wrap:wrap;padding:12px;gap:8px}body.empe .barraTreino .alvo{flex:1;justify-content:center}body.empe .btT{display:none}body.empe .btG{width:100%;flex:none;text-align:center}body.empe .barraTreino .btn{width:100%}
+body.empe .listaCentro{grid-template-columns:1fr;max-height:none}
+body.empe .acoes{flex-direction:row}body.empe .acoes .btn{flex:1;padding:8px 10px;min-height:68px;font-size:22px}
+body.empe .kLinha.tres b{font-size:20px}
+
+/* ----- na luta ----- */
+body.toque #tqPausa{width:104px;height:92px;top:12px;left:calc(50% + 92px);background:none;border:0}
+body.toque #tqPausa::before{content:'';position:absolute;inset:12px 18px;border-radius:16px;background:rgba(10,14,22,.62);border:1px solid rgba(255,255,255,.2)}#tqPausa b{position:relative}
+body.toque .hud .hrow{font-size:19px!important}body.toque .hud .hrow [id^=hpt]{font-size:21px}
+body.toque .gbt{overflow:hidden}body.toque .gbt .gn{gap:7px;align-self:center}
+body.toque .gbt .gn b,body.toque .gbt .gn b.lg{font-size:25px;line-height:1.1}body.toque.tqC .gbt small{position:absolute;right:8px;bottom:9px;font-size:20px;padding:4px 7px}body.toque .gbt .gn em{font-size:18px;max-width:138px}
+body.toque.tqC .gbt .gn b{margin-top:0}
+body.toque .relogio .mut{display:none}body.toque .relogio{transition:opacity .15s}body.toque :is(.relogio,#tqPausa).sob{opacity:.35}
+body.retrato #tqPausa{left:auto;right:4px;top:calc(204px + var(--st,0px))}
+body.toque .banco .tr{font-size:22px}
+body.retrato .banco#banco0 .tr{top:70px}
+/* ajustes finos */
+body.empe .top{height:auto}
+.srow.scab .sv,.srow.scab .sn{font-size:inherit!important}
+.formatos .arG div.arM b{letter-spacing:0}body:not(.toque) .formatos .arG div.arM b{font-size:13.5px;padding:15px 5px 4px}
+body:not(.toque) .formatos div.arG{margin-left:48px;grid-template-columns:repeat(8,minmax(0,1fr))}body:not(.toque) #escTitulo{font-size:27px!important}
+body:not(.toque) .carta .tp{left:5px;gap:2px}body:not(.toque) .carta .tp .chip{padding:2px 4px!important;font-size:12px!important}
+.of{box-shadow:0 3px 10px rgba(20,40,100,.22);border:0}
+body:not(.toque) .corpo.treinador .trPalco{flex:none;height:320px}body:not(.toque) .corpo.treinador .trPalco img{max-height:none;height:290px}
+body.empe .corpo.treinador .trEsq{align-self:stretch}body.empe .corpo.treinador .trPalco{min-height:220px}
+body.toque .trChip{font-size:17px;padding:8px 14px}
+body.empe .corpo.treino .gradeMini{grid-template-columns:repeat(4,1fr)}
+body.toque .oGrade{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}body.toque .oP{min-height:86px}body.toque .oP span,body.toque .oSl span{letter-spacing:-.01em}
+body.toque:not(.empe) .oEsq{grid-template:"r r" auto "m f" auto "t b" auto "g g" minmax(0,1fr) "a a" auto / 1fr auto;gap:8px 12px}
+body.toque:not(.empe) .oEscolha{display:contents}body.toque:not(.empe) .oEscolha .busca{grid-area:b;width:220px;margin:0;align-self:center}body.toque:not(.empe) .oGrade{grid-area:g;height:auto}
+body.toque:not(.empe) .oLinha>.sub{width:64px;margin:0;font-size:16px;line-height:1.1}body.toque:not(.empe) .oSl{height:74px;min-width:0}body.toque:not(.empe) .oSlots{gap:6px}
+body.toque:not(.empe) .hEsq>.btn{white-space:normal;line-height:1.05}
+body.toque:not(.empe) .lgTime div{width:78px}body.toque:not(.empe) .lgTime{gap:5px}
+body.toque .sub[style*="margin:22px"]{margin-top:16px!important}
+/* luta no celular: letras e botões legíveis, nada por cima do nome */
+body.toque .hud{height:124px;padding:8px 14px}body.retrato .hud,body.toque.retrato .hud{height:120px;padding:8px 10px}
+body.toque .hud .hrow{font-size:22px!important;gap:0 10px!important;flex-wrap:nowrap!important;white-space:nowrap}body.toque .hud .hrow [id^=hpt]{font-size:24px}body.toque .hud .hrow [id^=st]{overflow:hidden;text-overflow:ellipsis}
+body.retrato .hud .hrow{font-size:20px!important}body.retrato .hud .hrow [id^=hpt]{font-size:23px}
+body.toque .hud .h{line-height:1.05}body.toque .hud .face .fcTp .chip{font-size:15px;padding:1px 5px;letter-spacing:0}
+body.toque .banco{top:154px}body.toque .banco .bk{width:76px;height:76px}body.toque .banco .bk img{width:88px}body.toque .banco#banco0 .bk::after{content:'';position:absolute;inset:-8px -2px}
+body.toque.retrato .banco{top:calc(146px + var(--st,0px))}body.retrato .banco .bk{width:62px;height:62px}body.retrato .banco .bk img{width:74px}body.toque.retrato .relogio{top:calc(140px + var(--st,0px))}
+body.toque #tqEsq,body.retrato.tqC #tqEsq{font-size:30px}body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
+body.toque .gbt .gn em{font-size:18px;letter-spacing:0;max-width:164px;font-family:var(--h)}
+body.toque #trIntro .tC .tx small,body.toque #trIntro .tC .tx em{font-size:20px}
+body.toque:not(.retrato) #trIntro .d{right:calc(24% + var(--dx,0px))}
+.top .conta.sair{font-size:17px}
+body.toque:not(.empe) .oSl>img:first-child{height:42px}
+body.toque .gbt .gn em{font-size:17px}body.toque.tqC .gbt small{font-size:18px;padding:4px 5px;min-width:0;right:6px}
+/* janelas */
+.modalMeta .cx>.fechar{position:sticky;bottom:0;z-index:4;box-shadow:0 0 0 6px #fff,0 26px 0 6px #fff}
+.modalMeta .fvG{width:560px;max-width:100%}
+body.empe .listaN{grid-template-columns:repeat(2,1fr)}body.toque .nt{min-height:60px;padding:6px 8px}
+body.toque :is(.gTera .tT,.itL,.itF){min-height:62px}body.toque .gTera .tT i{font-size:16px}
+body.empe .listaIt{grid-template-columns:1fr}
+.rq,.rq.ou{font-size:15px}.arv .nEvo .tag{font-size:14px}body.toque :is(.rq,.rq.ou,.arv .nEvo .tag){font-size:16px}
+body.toque:not(.empe) .modalMeta .cx:has(>.pvL){display:grid;grid-template:"t l" auto "m l" auto "p l" 1fr "o l" auto "f l" auto / 1fr 1.15fr;column-gap:18px;width:1060px;max-width:96%;height:566px;max-height:566px}
+body.toque:not(.empe) .cx:has(>.pvL)>.tit{grid-area:t;font-size:26px}body.toque:not(.empe) .cx:has(>.pvL)>.mut{grid-area:m}body.toque:not(.empe) .cx:has(>.pvL)>.pvG{grid-area:p;height:auto;min-height:0}
+body.toque:not(.empe) .cx:has(>.pvL)>.pvL{grid-area:l;grid-template-columns:1fr;max-height:none;height:526px;align-content:start}body.toque:not(.empe) .cx:has(>.pvL)>#pvOk{grid-area:o}body.toque:not(.empe) .cx:has(>.pvL)>.fechar{grid-area:f;margin-top:10px;position:static;box-shadow:none}
+body:not(.toque) .formatos:not(:has(.arG))>div{padding:8px 22px}
+/* pausa e resultado no celular */
+body.toque .pausa .cx{padding:26px 40px}body.toque .pausa .op{width:520px;min-height:96px;font-size:32px;margin:12px auto}body.toque .pausa .dica{display:none}body.toque .pausa .tit{font-size:58px;margin-bottom:14px}
+body.toque :is(#resEsq,#resDir) :is(.mut,.rCab,.sub,small){font-size:23px!important}body.toque .rPk b{font-size:23px}body.toque .rEvo b{font-size:26px}
+/* bancos de seis em pé: um de cada lado, com o relógio e a pausa na linha de baixo */
+body.toque.retrato .banco#banco0 .bk,body.toque.retrato .banco .bk{width:64px;height:64px}body.toque.retrato .banco#banco0,body.toque.retrato .banco{gap:4px}body.toque.retrato .banco#banco0 .bk img{width:76px;left:-6px;top:-6px}
+body.toque.retrato .banco:not(.dir){left:14px}body.toque.retrato .banco.dir{right:14px;left:auto}
+body.toque.retrato .relogio{top:calc(218px + var(--st,0px))}body.toque.retrato .quadroStatus{top:calc(300px + var(--st,0px))}
+body.toque:not(.retrato) .banco#banco0 .bk{width:78px;height:78px}body.toque:not(.retrato) .quadroStatus{top:250px}
+.modalMeta .arvSeta{border-left-color:rgba(19,32,61,.4)}
+body.empe .arv{flex-direction:column;align-items:center}body.empe .arv .arvSeta{rotate:90deg}body.empe .arv .nEvo{width:300px}body.empe .arvCol.duas{grid-template-columns:repeat(2,260px)}body.empe .arvCol.duas .nEvo{width:260px}
+.modalMeta .cx,.pausa .cx{background:#fff}
+.listaG.pvL{grid-auto-rows:max-content}body.empe .listaG.pvL{max-height:calc(var(--mh) - 600px)}
