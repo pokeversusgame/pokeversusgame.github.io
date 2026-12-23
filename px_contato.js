@@ -5,6 +5,7 @@
 // garras, mandíbulas, punho...) -> impacto grande (estrela, anel, detritos, poeira, kit do elemento) -> resto (fumaça/brasas/rachaduras).
 import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
+const MOVEL = new Set(['voo', 'cavar', 'rola', 'sombra', 'barrigada', 'chute', 'prende']);   // movimento especial do corpo: continua desenhado aqui
 import { tem } from './px_modelo.js';   // v168: golpes que já têm animação nova ficam fora daqui
 
 const N = 4, TAU = Math.PI * 2, rnd = Math.random, RR = (a, b) => a + (b - a) * rnd(), cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -337,7 +338,7 @@ function barrigada(e) {   // pouso da barrigada: onda de choque no chão
   estrela(x, y - H * .1, H * 1.1, 8, P, { d: .3, cam: 'atras', mx: .6 }); if (aco) for (let i = 0; i < 6; i++) tw(x + RR(-1, 1) * H * .8, y - RR(0, H * .8), 12, PAL.STEEL, { d: .35, dl: i * .03 });
 }
 function evento(e, L) {
-  L0 = L; if (!L) return; const g = e.g; if (tem(g)) return;
+  L0 = L; if (!L) return; const g = e.g; if (tem(g) && !(e.tipo === 'golpe' && MOVEL.has(g.forma))) return;
   switch (e.tipo) {
     case 'golpe': if (g && COBRE.has(g.forma)) golpe(e); break;
     case 'corte': if (g && COBRE.has(g.forma)) corte(e); break;
@@ -390,7 +391,7 @@ function update(dt, L) {
   if (dt > 0) for (const f of L.f) {
     if (!f || f.fora || f.vivo === false) continue; const st = est(f), H = alt(f);
     if (f.preparo && f.preparo.g && COBRE.has(f.preparo.g.forma) && !tem(f.preparo.g)) carga(f, f.preparo.g, dt);
-    if (f.dash && COBRE.has(f.dash.g.forma)) { const a = Math.atan2(f.dash.vy, f.dash.vx); st.rest = .2; st.ang = a; st.rg = f.dash.g; trilha(f, f.dash.g, dt, a); }
+    if (f.dash && COBRE.has(f.dash.g.forma) && !tem(f.dash.g)) { const a = Math.atan2(f.dash.vy, f.dash.vx); st.rest = .2; st.ang = a; st.rg = f.dash.g; trilha(f, f.dash.g, dt, a); }
     else if (st.rest > 0 && st.rg) { st.rest -= dt; trilha(f, st.rg, dt, st.ang || 0, .5); }
     if (st.lunge > 0) { st.lunge -= dt; if (st.g) trilha(f, st.g, dt, st.ang || 0, .55); }
     if (f.salto && f.salto.g && COBRE.has(f.salto.g.forma)) { const s = f.salto, dz = (f.z || 0) - (st.z0 || 0), vx = (s.x1 - s.x0) / s.tot, vy = (s.y1 - s.y0) / s.tot - dz / dt * .6; st.g = s.g; if (s.t / s.tot > .12) trilha(f, s.g, dt, Math.atan2(vy, vx), .8); }

@@ -652,6 +652,9 @@ export class AnimGolpes {
     return true;
   }
 
+  // v171: os mesmos sons em lista [tempo, arquivo, volume, altura], na ordem
+  sonsDe(nome) { const d = defDe(nome), r = []; if (d) for (const [f, lst] of d.sons) for (const [nm, vol, pit] of lst) r.push([Math.max(0, (f - (d.ini || 0)) / FPS), nm, Math.round(vol * .85), pit]); return r.sort((a, b) => a[0] - b[0]); }
+
   info(nome) {
     const d = defDe(nome);
     return d ? { carga: d.carga, viagem: d.viagem, impacto: d.impacto, tela: d.tela, usuarioSo: d.usuarioSo, quadros: d.quadros.length } : null;

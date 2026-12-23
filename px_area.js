@@ -4,6 +4,7 @@
 // O alcance vem do evento do motor (g.alc / e.R / pilar.r): nada de número fixo para a área.
 import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
+import { tem } from './px_modelo.js';   // v171: golpes com animação nova ficam fora daqui (menos a pedra dos pilares, que continua sendo desta camada)
 
 const N = 4, TAU = Math.PI * 2, hyp = Math.hypot, sin = Math.sin, cos = Math.cos, YR = .8;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -700,7 +701,7 @@ function mkTornado(p) {
 export const camada = registrar({
   cobre(g) { return !!g && (g.forma === 'cone' || g.forma === 'onda' || g.forma === 'pilares' || g.forma === 'si' || g.forma === 'area' || !!g.tornado); },
   evento(e, L) {
-    LREF = L;
+    LREF = L; { const gx = e.g || (e.p && e.p.g); if (tem(gx) && gx.forma !== 'pilares') return; }
     switch (e.tipo) {
       case 'golpe': if (e.g && e.g.forma === 'si') mkSi(e.f, e.g); else if (e.g && e.g.forma === 'pilares') ULT = { f: e.f, g: e.g }; break;
       case 'onda': if (e.g && this.cobre(e.g)) mkOnda(e); break;

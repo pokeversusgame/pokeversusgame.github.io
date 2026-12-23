@@ -5,6 +5,7 @@
 import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
 import { OPC } from './pxopc.js';
+import { figura } from './px_figuras.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot, atan = Math.atan2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u, sai = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -13,12 +14,36 @@ const G = 4, OUT = 5, MAX = 240;
 
 // ---------------------------------------------------------------- paletas [contorno, escuro, médio, claro, miolo], nos 5 níveis do filtro do Pix
 const LV = [15, 71, 128, 189, 255], C = (r, g, b) => '#' + [r, g, b].map(v => LV[v].toString(16).padStart(2, '0')).join('');
+export const cor5 = C;
 export const PAL = {
   ELECTRIC: [C(2, 1, 0), C(4, 2, 0), C(4, 3, 0), C(4, 4, 1), C(4, 4, 4)],
   GRASS: [C(0, 1, 0), C(0, 2, 0), C(1, 3, 0), C(2, 4, 1), C(4, 4, 2)],
   ICE: [C(0, 1, 2), C(1, 2, 4), C(2, 3, 4), C(3, 4, 4), C(4, 4, 4)],
   TERRA: [C(1, 0, 0), C(2, 1, 0), C(3, 2, 1), C(4, 3, 2), C(4, 4, 3)],
   CINZA: [C(1, 1, 1), C(2, 2, 2), C(3, 3, 3), C(4, 4, 4), C(4, 4, 4)],
+  FIRE: [C(1, 0, 0), C(3, 1, 0), C(4, 2, 0), C(4, 3, 0), C(4, 4, 2)],
+  WATER: [C(0, 0, 2), C(0, 1, 3), C(1, 2, 4), C(2, 3, 4), C(4, 4, 4)],
+  PSYCHIC: [C(1, 0, 1), C(3, 0, 2), C(4, 1, 2), C(4, 2, 3), C(4, 3, 4)],
+  GHOST: [C(0, 0, 1), C(1, 0, 2), C(2, 1, 3), C(3, 2, 4), C(4, 4, 4)],
+  DARK: [C(0, 0, 0), C(1, 0, 1), C(1, 1, 2), C(2, 2, 3), C(4, 3, 4)],
+  DRAGON: [C(0, 0, 1), C(1, 0, 3), C(2, 1, 4), C(2, 3, 4), C(4, 4, 4)],
+  FLYING: [C(0, 1, 2), C(1, 2, 3), C(2, 3, 4), C(3, 4, 4), C(4, 4, 4)],
+  FIGHTING: [C(1, 0, 0), C(3, 0, 0), C(4, 1, 0), C(4, 2, 1), C(4, 4, 2)],
+  STEEL: [C(0, 0, 1), C(1, 1, 2), C(2, 2, 3), C(3, 3, 4), C(4, 4, 4)],
+  ROCK: [C(0, 0, 0), C(1, 1, 1), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3)],
+  GROUND: [C(1, 0, 0), C(2, 1, 0), C(3, 2, 1), C(4, 3, 2), C(4, 4, 3)],
+  BUG: [C(0, 1, 0), C(1, 2, 0), C(2, 3, 0), C(3, 4, 1), C(4, 4, 3)],
+  NORMAL: [C(1, 1, 0), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3), C(4, 4, 4)],
+  FAIRY: [C(2, 0, 1), C(3, 1, 2), C(4, 2, 3), C(4, 3, 4), C(4, 4, 4)],
+  POISON: [C(0, 0, 1), C(2, 0, 2), C(3, 1, 3), C(4, 2, 4), C(4, 3, 4)],
+  OSSO: [C(1, 1, 0), C(2, 2, 1), C(3, 3, 2), C(4, 4, 3), C(4, 4, 4)],
+  LAMA: [C(1, 0, 0), C(1, 1, 0), C(2, 1, 0), C(3, 2, 1), C(4, 3, 2)],
+  LUZ: [C(3, 2, 0), C(4, 3, 0), C(4, 4, 1), C(4, 4, 3), C(4, 4, 4)],
+  ROSA: [C(2, 0, 0), C(4, 0, 1), C(4, 1, 2), C(4, 3, 3), C(4, 4, 4)],
+  CURA: [C(0, 2, 1), C(1, 3, 1), C(1, 4, 2), C(3, 4, 3), C(4, 4, 4)],
+  AURORA: [C(0, 1, 2), C(0, 3, 2), C(1, 4, 3), C(3, 4, 4), C(4, 4, 4)],
+  SANGUE: [C(1, 0, 0), C(2, 0, 0), C(3, 0, 1), C(4, 1, 2), C(4, 3, 3)],
+  ALGODAO: [C(1, 1, 2), C(2, 2, 3), C(3, 3, 4), C(4, 4, 4), C(4, 4, 4)],
 };
 
 // ---------------------------------------------------------------- formas
@@ -51,7 +76,7 @@ const raioCam = (k, P, pts, w) => { if (w < 2) return; traco(k, pts, w + OUT * 2
 
 // ---------------------------------------------------------------- PEÇAS: cada uma entra na lista IT com idade t (negativa = espera) e duração d
 let IT = [], LL = null, T = 0; const TIROS = new Map(), HOOK = { som: null };
-export const ligar = h => Object.assign(HOOK, h);
+export const ligar = h => Object.assign(HOOK, h), alvoDe = f => LL && f ? LL.outro(f) : null;
 const D = d => OPC.curto ? d * .5 : d, N = n => max(1, Math.round(OPC.curto ? n * .5 : n));   // efeitos curtos: metade do tempo e das partículas
 const por = o => { if (IT.length >= MAX && o.k === 'pt') return o; o.t = -(o.dl || 0); o.cam = o.cam || 'frente'; IT.push(o); return o; };
 export const peca = {
@@ -67,6 +92,11 @@ export const peca = {
   descarga: o => por({ k: 'descarga', n: 3, ...o, d: D(o.d || .8) }),
   chicote: o => por({ k: 'chicote', ...o, d: 2 }),
   cristais: o => por({ k: 'cristais', ...o, d: D(o.d || .4) }),
+  fig: o => por({ k: 'fig', s: 20, a: 0, vx: 0, vy: 0, g: 0, vr: 0, dr: 0, sd: rnd() * 99, ent: .08, ...o, d: D(o.d || .5) }),
+  coluna: o => por({ k: 'coluna', sd: rnd() * 99, ...o, d: D(o.d || .6) }),
+  racha: o => { const L = []; for (let i = 0, n = o.n || 7; i < n; i++) { let a = i / n * TAU + rr(-.3, .3), x = 0, y = 0; const p = [[0, 0]], l = o.r * rr(.65, 1.1); for (let d = 0; d < l; d += 16) { a += rr(-.5, .5); x += cos(a) * 16; y += sin(a) * 16 * .5; p.push([x, y]); } L.push(p); } return por({ k: 'racha', cam: 'chao', L, ...o, d: D(o.d || 1) }); },
+  cupula: o => por({ k: 'cupula', ...o, d: D(o.d || .8) }),
+  raia: o => por({ k: 'raia', w: 8, ...o, d: D(o.d || .28) }),
   emissor: o => por({ k: 'emissor', ac: 0, ...o, d: D(o.d || .8) }),
 };
 
@@ -135,6 +165,7 @@ export const MODELOS = {
     erra(c) { const P = this.P; peca.jorro(10, { forma: 'caco', x: c.x, y: c.y, v0: 100, v1: 340, a0: -PI, a1: .3, g: 900, d0: .4, d1: .75, s0: 8, s1: 14, P, ci: [2, 3, 4], gy: c.y + 26 }); peca.onda({ x: c.x, y: c.y + 24, r1: 46, w: 7, P, d: .35 }); peca.jorro(4, { forma: 'fumo', x: c.x, y: c.y, r: 12, v0: 20, v1: 70, d0: .3, d1: .5, s0: 9, s1: 14, P, ci: [4] }); },
   },
 };
+export const nucleo = { TAU, PI, sin, cos, abs, max, min, hyp, atan, clamp, lerp, sai, rnd, rr, hs, alto, meio, some, forca, destaque, contexto, D, N };
 export const tem = g => !!g && Object.prototype.hasOwnProperty.call(MODELOS, g.nome);
 
 // ---------------------------------------------------------------- desenho das peças (u = idade de 0 a 1)
@@ -157,7 +188,16 @@ function cipoPts(q) {
   if (q.ti == null) q.fim = [ex, ey]; q.acabou = rec >= 1; return pts;
 }
 const DES = {
-  pt(k, p, u) { let s = p.s; if (u > .7) s *= 1 - (u - .7) / .3; if (s >= 3 || p.forma === 'fumo') FORMA[p.forma](k, p, s, u); },
+  pt(k, p, u) { let s = p.s; if (u > .7) s *= 1 - (u - .7) / .3; if (s >= 3 || p.forma === 'fumo') { const F = FORMA[p.forma]; F ? F(k, p, s, u) : figura(k, p.forma, p.x, p.y, s, p.rot, p.P, { t: p.t, sd: p.sd, u: 1 }); } },
+  fig(k, q, u) { const p = q.fn ? q.fn(q, u) : [q.x, q.y, q.s, q.a]; if (!p) return; let s = p[2] * (q.ent ? sai(q.t / q.ent) : 1); if (u > .75 && !q.dura) s *= 1 - (u - .75) / .25; figura(k, q.n, p[0], p[1], s, p[3], q.P, { t: q.t, u: p[4] ?? 1, sd: q.sd, fl: q.fl, ach: q.ach }); },
+  // jorro que sobe do chão: água, luz, terra ou fogo
+  coluna(k, q, u) { const P = q.P, h = q.h * (u < .3 ? sai(u / .3) : 1 - Math.pow((u - .3) / .7, 2)), w = q.w * (1 - u * .35), t = q.t * 16 + q.sd; if (h < 8) return;
+    if (q.est === 'luz') { for (const [o, c] of [[1, 2], [.68, 3], [.34, 4]]) { k.fillStyle = P[c]; const m = w * o * (1 - u * u); k.fillRect(q.x - m, q.y - q.h, m * 2, q.h); k.beginPath(); k.ellipse(q.x, q.y, m, m * .4, 0, 0, TAU); k.fill(); } return; }
+    if (q.est === 'chama') { for (let i = 0; i < 4; i++) { const v = i / 4; figura(k, 'chama', q.x + sin(t * .6 + i * 2) * w * .18, q.y - h * v - w * .3, w * (1 - v * .55), -PI / 2, P, { t: q.t, sd: i * 3 + q.sd }); } return; }
+    const l = o => { k.beginPath(); k.moveTo(q.x - w - o, q.y + 4 + o); for (let i = 0; i <= 6; i++) { const v = i / 6; k.lineTo(q.x - w * (1 - v * .45) - o + sin(t + i * 1.7) * 5, q.y - h * v); } for (let i = 6; i >= 0; i--) { const v = i / 6; k.lineTo(q.x + w * (1 - v * .45) + o + sin(t + i * 2.1) * 5, q.y - h * v); } k.lineTo(q.x + w + o, q.y + 4 + o); k.closePath(); k.fill(); };
+    k.fillStyle = P[0]; l(OUT); k.fillStyle = P[1]; l(0); k.fillStyle = P[2]; l(-w * .28); k.fillStyle = P[3]; l(-w * .6); for (let i = 0; i < 5; i++) { const a = sin(t * .5 + i * 1.9) * w * .7, r = w * (.34 + .16 * hs(i, 3)); k.fillStyle = P[0]; disco(k, q.x + a, q.y - h - r * .3, r + OUT); k.fillStyle = P[q.est === 'terra' ? 2 : 3 + i % 2]; disco(k, q.x + a, q.y - h - r * .3, r); } },
+  racha(k, q, u) { const a = sai(u * 5), b = clamp((u - .55) / .45, 0, 1); for (const [w, c] of [[9, q.P[0]], [4, q.P[q.ci ?? 1]]]) for (const p of q.L) { const n = Math.ceil(p.length * a), i0 = Math.floor(p.length * b); if (n - i0 > 1) traco(k, p.slice(i0, n).map(z => [q.x + z[0], q.y + z[1]]), w, c); } },
+  cupula(k, q, u) { const [x, y] = q.f ? meio(q.f) : [q.x, q.y], r = q.r * (u < .15 ? sai(u / .15) : 1), P = q.P, f = u > .75 ? (u - .75) / .25 : 0; k.fillStyle = P[3]; pontilhado(k, x, y, r, r, .72 + f * .28, 3); k.lineCap = 'butt'; for (const [w, c] of [[15, 0], [8, 2], [3, 4]]) { k.strokeStyle = P[c]; k.lineWidth = w * (1 - f * .8); k.beginPath(); k.arc(x, y, r, 0, TAU); k.stroke(); } k.strokeStyle = P[4]; k.lineWidth = 7 * (1 - f); k.beginPath(); k.arc(x, y, r * .8, -2.5 + q.t * 2.2, -1.5 + q.t * 2.2); k.stroke(); },
   raio(k, q, u) {
     let w = q.w * (u < .25 ? 1 : 1 - (u - .25) * .95), i0 = 0; const f = Math.min(q.fs.length - 1, Math.floor(u * q.fs.length)); let F = q.fs[f]; if (!F) return; let pts = F.pts;
     if (q.cresce) { const n = max(2, Math.ceil(pts.length * clamp(q.t / q.cresce, 0, 1))); pts = pts.slice(0, n); }
@@ -190,39 +230,65 @@ function formaRaio(q) {   // o caminho nasce pronto (idade zero): aparece junto 
 }
 
 // ---------------------------------------------------------------- eventos do motor
-const ATO = new Map();   // último golpe modelo de cada lutador: { c, g, espera } — espera = ação já saiu e ainda não se sabe se acertou
+const ATO = new Map();   // último golpe novo de cada lutador: { c, g, espera } — espera = ação já saiu e ainda não se sabe se acertou
+const DESV = new Map(); let PIL = null;   // quem acabou de desviar; último golpe de pilares
 const mesmo = (a, b) => a.nome === b.nome;   // no online o golpe chega como outro objeto
 const toca = (s, k = 1) => { if (s && HOOK.som) HOOK.som(s[0], s[1] * k, s[2], s[3] || 0); };
+const somDe = (M, g) => M.som || (M.som = M.sons ? M.sons(HOOK.sons ? HOOK.sons(g.nome) : [], g) : {});
+const ato = (f, g) => { let o = ATO.get(f); const c = contexto(f, LL.outro(f), g); if (!o || !mesmo(o.g, g)) ATO.set(f, o = { c, g }); else Object.assign(o.c, c); return o; };
+const espera = o => { o.espera = true; o.tE = 0; };
 function evento(e, L) {
   LL = L || LL; if (!LL) return; const g = e.g || (e.p && e.p.g);
-  if (e.tipo === 'imune' && tem(g)) { for (const o of ATO.values()) if (o.c.al === e.f && mesmo(o.g, g) && (o.espera || g.forma === 'proj')) { o.espera = false; const M = MODELOS[g.nome]; M.nada({ ...o.c, ...contexto(o.c.f, e.f, g), cipo: o.c.cipo }); toca(M.som.imp, .4); } for (const q of TIROS.values()) if (mesmo(q.g, g)) q.fim = 1; return; }
+  if (e.tipo === 'desviou') { DESV.set(e.f, T); return; }
+  if (e.tipo === 'pilar') { if (PIL && MODELOS[PIL.g.nome].pilar) MODELOS[PIL.g.nome].pilar(PIL.c, e); return; }
+  if (e.tipo === 'interrompe') { const o = ATO.get(e.f); if (o) o.si = null; return; }
+  if (e.tipo === 'imune' && tem(g)) { for (const o of ATO.values()) if (o.c.al === e.f && mesmo(o.g, g) && (o.espera || g.forma === 'proj' || o.dash)) { o.espera = false; o.c.bateu = 1; const M = MODELOS[g.nome]; M.nada({ ...o.c, ...contexto(o.c.f, e.f, g), cipo: o.c.cipo }); toca(somDe(M, g).imp, .4); } for (const q of TIROS.values()) if (mesmo(q.g, g)) q.fim = 1; return; }
   if (!tem(g)) return; const M = MODELOS[g.nome]; if (e.tipo !== 'proj' && e.tipo !== 'estoura' && !LL.times.some(t => t.includes(e.f))) return;
-  if (e.tipo === 'golpe') { const c = contexto(e.f, LL.outro(e.f), g); ATO.set(e.f, { c, g, espera: false }); M.prep(c); toca(M.som.ini); }
-  else if (e.tipo === 'raio' || e.tipo === 'corte') { let o = ATO.get(e.f); if (!o || !mesmo(o.g, g)) ATO.set(e.f, o = { c: contexto(e.f, LL.outro(e.f), g), g }); const c = Object.assign(o.c, contexto(e.f, LL.outro(e.f), g)); M.acao(c, e); o.espera = true; o.tE = 0; }
+  if (e.tipo === 'golpe') { const c = contexto(e.f, LL.outro(e.f), g), o = { c, g, espera: false }; ATO.set(e.f, o); if (g.forma === 'si') o.si = { t: 0, d: .25 }; if (g.forma === 'pilares') PIL = o; M.prep(c); toca(somDe(M, g).ini); if (M.linha && HOOK.soSom) HOOK.soSom(g.nome); }
+  else if (e.tipo === 'canal') { const o = ato(e.f, g); o.si = { t: 0, d: (e.f.canal && e.f.canal.tot) || 2, canal: 1, carga: g.forma !== 'si' }; }
+  else if (e.tipo === 'raio' || e.tipo === 'corte') { const o = ato(e.f, g); M.acao(o.c, e); if (!M.movido) espera(o); }
+  else if ((e.tipo === 'onda' || e.tipo === 'cone' || e.tipo === 'area') && M[e.tipo]) M[e.tipo](ato(e.f, g).c, e);
   else if (e.tipo === 'proj' && e.p && M.lanca) TIROS.set(e.p, M.lanca(e.p));
-  else if (e.tipo === 'estoura') { for (const q of TIROS.values()) if (mesmo(q.g, g) && hyp(q.p.x - e.x, q.p.y - e.y) < 40) { q.fim = 1; M.erra({ x: e.x, y: e.y }); toca(M.som.imp, .4); break; } }
-  else if (e.tipo === 'acerto' && e.alvo && e.f) { const o = ATO.get(e.f), c = { ...(o && mesmo(o.g, g) ? o.c : {}), ...contexto(e.f, e.alvo, g) }, v = nivel(e); if (o) o.espera = false; for (const q of TIROS.values()) if (q.p.id === e.pid) q.fim = 1;
-    if (M.lanca) { c.ax = c.x; c.ay = c.y; } M.impacto(c, v); M.resto(c, v); toca(M.som.imp, v.fraco ? .7 : 1); }
+  else if (e.tipo === 'estoura') { for (const q of TIROS.values()) if (mesmo(q.g, g) && hyp(q.p.x - e.x, q.p.y - e.y) < 40) { q.fim = 1; M.erra({ x: e.x, y: e.y, gy: e.y + 30, H: 80, g, ang: 0 }); toca(somDe(M, g).imp, .4); break; } }
+  else if (e.tipo === 'acerto' && e.alvo && e.f) { const o = ATO.get(e.f), meu = o && mesmo(o.g, g), c = { ...(meu ? o.c : {}), ...contexto(e.f, e.alvo, g) }, v = nivel(e); if (o) o.espera = false; for (const q of TIROS.values()) if (q.p.id === e.pid) q.fim = 1;
+    if (M.lanca) { c.ax = c.x; c.ay = c.y; } bate(M, g, meu ? o : null, c, v); }
+}
+// n = quantas vezes este mesmo golpe já pegou (vários acertos e pulsos de feixe): só o primeiro tem o impacto cheio
+function bate(M, g, o, c, v) {
+  let n = 0; if (o) { o.c.bateu = 1; n = o.n || 0; o.n = n + 1; } c.n = n; v.n = n; const S = somDe(M, g);
+  if (n && M.leve) { M.leve(c, v); if (g.forma !== 'feixe') toca(S.imp, .6); return; }
+  M.impacto(c, v); M.resto(c, v); toca(S.imp, v.fraco ? .7 : 1);
 }
 function update(dtv, L, dt = dtv) {
   LL = L || LL; if (!LL || !(dt > 0)) return; T += dt;
   for (const f of LL.f) if (f && !f.fora && f.preparo && tem(f.preparo.g) && !(LL.oculto && LL.oculto(f))) MODELOS[f.preparo.g.nome].carrega(f, dt);   // telégrafo da IA: mostra o que vem
-  for (const [f, o] of ATO) { if (o.espera && (o.tE += dt) > .001) { o.espera = false; const M = MODELOS[o.g.nome]; M.erra(o.c); toca(M.som.imp, .4); } if (!LL.f.includes(f)) ATO.delete(f); }
-  for (const [p, q] of TIROS) { const M = q.M; if (p.morto || q.fim || !LL.proj.includes(p)) { if (!q.fim) { M.erra({ x: p.x, y: p.y }); toca(M.som.imp, .4); } TIROS.delete(p); continue; } q.t += dtv; if (dtv > 0) M.voa(q, dtv); }
+  for (const f of LL.f) if (f && f.dash && tem(f.dash.g) && MODELOS[f.dash.g.nome].trilha) { const o = ato(f, f.dash.g); if (o.dash !== f.dash) { o.dash = f.dash; o.c.bateu = 0; } if (dtv > 0) MODELOS[o.g.nome].trilha(o.c, dtv); }
+  for (const f of LL.f) if (f && f.feixe && tem(f.feixe.g) && MODELOS[f.feixe.g.nome].corpo && dtv > 0) MODELOS[f.feixe.g.nome].corpo(ato(f, f.feixe.g).c, dtv);
+  for (const [f, o] of ATO) { const M = MODELOS[o.g.nome];
+    if (o.espera && (o.tE += dt) > .001) { o.espera = false; o.c.bateu = 1; M.erra(o.c); toca(somDe(M, o.g).imp, .4); }
+    if (o.dash && !f.dash) { o.dash = null; if (!o.c.bateu) { o.c.bateu = 1; M.erra({ ...o.c, x: f.x, y: meio(f)[1], gy: f.y }); } }
+    if (o.si) { const s = o.si; if (some(f)) o.si = null; else if (dtv > 0) { s.t += dtv; if (s.canal && M.canal && s.t < s.d) M.canal(o.c, dtv, s.t / s.d); if (s.t >= s.d) { o.si = null; if (!s.carga && M.efeito) { Object.assign(o.c, contexto(f, LL.outro(f), o.g)); M.efeito(o.c); toca(somDe(M, o.g).imp); } } } }
+    if (!LL.f.includes(f)) ATO.delete(f); }
+  for (const [p, q] of TIROS) { const M = q.M; if (p.morto || q.fim || !LL.proj.includes(p)) {
+      if (!q.fim) { const al = p.dono && LL.outro(p.dono), c = { ...contexto(p.dono, al, q.g), n: 0 };   // golpe de status não avisa que pegou: vale o projétil ter sumido em cima do alvo
+        if (q.g.cat === 'S' && !some(al) && hyp(p.x - c.x, p.y - c.y) < al.raio * 1.4 + p.r + 24 && !(T - (DESV.get(al) ?? -9) < .1)) { M.impacto(c, { m: 1, st: 1 }); M.resto(c, { m: 1, st: 1 }); toca(somDe(M, q.g).imp); }
+        else { M.erra({ ...c, x: p.x, y: p.y, gy: p.y + (p.dono ? p.dono.raio * .6 : 26), H: 80 }); toca(somDe(M, q.g).imp, .4); } }
+      TIROS.delete(p); continue; } q.t += dtv; if (dtv > 0) M.voa(q, dtv); }
   for (let i = IT.length - 1; i >= 0; i--) { const q = IT[i]; q.t += dt; if (q.t < 0) continue;
-    if (q.k === 'chicote' ? q.acabou || some(q.f) || (q.ti == null && q.t > .3) : q.t >= q.d) { IT.splice(i, 1); if (q.fim && q.k === 'cristais') q.fim(q.x, q.y); continue; }
+    if (q.k === 'chicote' ? q.acabou || some(q.f) || (q.ti == null && q.t > .3) : q.t >= q.d || (q.vai && !q.vai(q))) { IT.splice(i, 1); if (q.fim && q.k === 'cristais') q.fim(q.x, q.y); continue; }
     if (q.k === 'raio' && !q.fs) formaRaio(q);
-    else if (q.k === 'emissor') { q.ac += dt * q.taxa; while (q.ac >= 1) { q.ac--; q.fn(); } }
-    else if (q.k === 'cristais') { if (some(q.al)) q.t = q.d; else { q.x = q.al.x; q.y = q.al.y - (q.al.z || 0); } }
-    else if (q.k === 'pt') { const f = max(0, 1 - q.dr * dt); q.vx *= f; q.vy = q.vy * f + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; if (q.forma === 'folha' && q.t > .25) q.x += sin(T * 6 + q.sd) * 34 * dt;
+    else if (q.k === 'emissor') { q.ac += dt * q.taxa; while (q.ac >= 1) { q.ac--; q.fn(q); } }
+    else if (q.k === 'cristais') { if (q.al) { if (some(q.al)) q.t = q.d; else { q.x = q.al.x; q.y = q.al.y - (q.al.z || 0); } } }
+    else if (q.k === 'fig') { if (!q.fn) { const f = max(0, 1 - q.dr * dt); q.vx *= f; q.vy = q.vy * f + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.vr * dt; } }
+    else if (q.k === 'pt') { const f = max(0, 1 - q.dr * dt); q.vx *= f; q.vy = q.vy * f + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot = q.seg ? atan(q.vy, q.vx) : q.rot + q.vr * dt; if ((q.forma === 'folha' || q.bal) && q.t > .25) q.x += sin(T * 6 + q.sd) * 34 * dt;
       if (q.gy != null && q.vy > 0 && q.y >= q.gy) { q.y = q.gy; if (q.forma === 'folha' || q.vy < 160 || q.qk) { q.vx = q.vy = q.vr = q.g = 0; } else { q.qk = 1; q.vy *= -.3; q.vx *= .5; } } } }
 }
 function desenhar(c, cam) {
   const tiros = cam === 'frente' && TIROS.size, vai = IT.some(q => q.cam === cam && q.t >= 0); if (!tiros && !vai && !(cam === 'frente' && IT.some(q => q.k === 'raio' && !q.fs))) return;
   const k = Pix.abrir(c); try { k.save();
     for (const q of IT) { if (q.cam !== cam || q.t < 0) continue; if (q.k === 'raio' && !q.fs) formaRaio(q); if (q.k === 'descarga' && q.sd == null) q.sd = rnd() * 999 | 0; const d = DES[q.k]; if (d) d(k, q, clamp(q.t / q.d, 0, 1)); }
-    if (tiros) for (const { p, len, w, t, M } of TIROS.values()) { const a = atan(p.vy, p.vx), g = .4 + .6 * sai(t / .1), P = M.P; for (const [u, v, e] of [[-26, -21, .72], [-34, 20, .66], [0, 0, 1]]) { const o = sin(T * 16 + v) * 3, L = local(p.x, p.y, a)(u, v + o); lanca(k, L[0], L[1], a, len * e * g, w * e * g, P); } }
+    if (tiros) for (const q of TIROS.values()) { const { p, len, w, t, M } = q; if (M.pinta) { M.pinta(k, q); continue; } const a = atan(p.vy, p.vx), g = .4 + .6 * sai(t / .1), P = M.P; for (const [u, v, e] of [[-26, -21, .72], [-34, 20, .66], [0, 0, 1]]) { const o = sin(T * 16 + v) * 3, L = local(p.x, p.y, a)(u, v + o); lanca(k, L[0], L[1], a, len * e * g, w * e * g, P); } }
     k.restore(); } finally { Pix.fechar(c, k); }
 }
 export const vivos = () => IT.length + TIROS.size;   // para os testes: tem de voltar a zero
-export const camada = registrar({ cobre: tem, evento, update, desenhar, limpar() { IT = []; TIROS.clear(); ATO.clear(); } });
+export const camada = registrar({ cobre: tem, evento, update, desenhar, limpar() { IT = []; TIROS.clear(); ATO.clear(); DESV.clear(); PIL = null; } });

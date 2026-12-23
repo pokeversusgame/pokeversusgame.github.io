@@ -18,7 +18,7 @@ import {Anime} from './anime.js';
      if(dx>dy&&el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(cs.overflowX))return;
      if(dy>=dx&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(cs.overflowY))return}
    e.preventDefault()},{passive:false})}
-import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
+import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
 const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
@@ -88,7 +88,7 @@ const AG=new AnimGolpes({escala:1.5,aoSom:(n,vol,pit)=>som('anim/se/'+n,vol/100*
 const EF=new Efeitos({escala:1.5,altura:f=>spr[f.lado].meta.Idle.ay*S*.95,
   desenharCorpo:(c2,f,o)=>desenhar(c2,spr[f.lado],anim(spr[f.lado],f.pose),f.dir,f.poseT,o.x,o.y,S,true,o.alfa??1,o.tinta)});
 const AN=new Anime({terreno:TR,proibido:(x,y)=>TR.proibido(x,y),geo:f=>EF.geoFeixe(f)});   // camada anime comum a AG e EF (anime.js)
-MOD.ligar({som:(n,vol,pit,ini)=>som('anim/se/'+n,vol/100*.47,pit/100,ini)});   // v168: som do impacto sai junto do acerto, não por cronômetro
+MOD.ligar({som:(n,vol,pit,ini)=>som('anim/se/'+n,vol/100*.47,pit/100,ini),sons:n=>AG.sonsDe(n),soSom:n=>AG.soSom(n)});   // v168: som do impacto sai junto do acerto, não por cronômetro
 const autoral=n=>!EF.temReceita(n);   // o mod desligava a animação autoral desses golpes
 const semAnim=new Set(),projSimples=new Set();   // projSimples: animação sem desenho de viagem (o Ruby também desenhava a cabeça à parte)   // projéteis/jatos sem animação própria: ficam com o desenho simples
 const pontoL=f=>()=>({x:f.x,y:f.y-f.z,h:spr[f.lado].meta.Idle.ay*S});
@@ -406,7 +406,7 @@ function tratarEventos(){for(const e of L.ev){try{tcEvento(e)}catch(err){console
   case 'onda':vis.tremor=.35;break;
   case 'area':vis.tremor=Math.max(vis.tremor,e.g&&e.g.t==='ROCK'?.4:.2);break;
   case 'cone':break;
-  case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome)&&!PX.cobre(e.g))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
+  case 'raio':{const al=L.outro(e.f),h=spr[al.lado].meta.Idle.ay*S;if(autoral(e.g.nome)&&!PX.cobre(e.g)&&!MOD.tem(e.g))AG.tocar(e.g.nome,{u:pontoL(e.f),t:()=>({x:e.x1,y:e.y1+h*.5,h})});break}
   case 'buff':if(e.b.nome!=='CC')vis.quadro={f:e.f,b:e.b,t:0,g:e.g};if(e.ch)statTxt(e.f,e.ch);break;
   case 'golpe':{const a=animGolpe(e);if(e.g&&e.g.pw>=120&&!koAtivo())vis.golpeBig={txt:e.g.nome.toUpperCase(),cor:(COR_TIPO[e.g.t]||'#C8FF2E'),lado:e.f.lado,t:0,d:.9};   /* v148: golpe muito forte anuncia o nome grande */if(e.g.forma==='feixe')e.f._feixeSimples=!a;
     if(a)for(const x of L.ev)if(x!==e&&x.f===e.f&&x.g===e.g&&(x.tipo==='onda'||x.tipo==='cone'||x.tipo==='buff'))x.anim=1}
