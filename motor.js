@@ -6,16 +6,18 @@ import {altura,emLava,emAgua,zonaEm,zonaIdx} from './mapa.js';
 import * as HB from './habil.js';
 import {ferir} from './arenas/vivo.js';   // 13/12 habilidades e clima
 
-export const K = 1.5, PASSO = 1/60, TEMPO_LUTA = 120;
+export const K = 1.5, PASSO = 1/60, TEMPO_LUTA = 150;
 // Formatos da Arena (mod/84 FORMATOS, REGRAS_LUTA §10): tempo por formato; evento de pedras por formato (§11.2)
-export const TEMPO_FORMATO = {1:120, 3:240, 6:420};
+export const TEMPO_FORMATO = {1:150, 3:360, 6:600};
 const EV_FORMATO = {1:[28,34,2], 3:[40,50,3], 6:[50,60,3]};   // [primeiro, intervalo, pedras por lado]
 const ERUPCAO_FORMATO = {1:[35,35,2], 3:[45,45,3], 6:[50,55,3]}; // Caldeira (§11.3)
 // Troca (mod/87): 1 troca a cada 10 s por treinador (v148; antes 30); o jogador tem 6 s para escolher; o novo entra pelo ponto de entrada.
 export const TROCA_CD = 10, TROCA_ESCOLHA = 6;
 const SO_DANO=new Set(["King’s Shield","King's Shield",'Silk Trap','Obstruct']);   // v154: escudos que deixam passar golpes de status (como na série)
-export const RITMO = 1.6, VEL_PROJ = 1.4, REC_ARENA = 1.2, INTERVALO_GOLPE = .9, DANO_OBSTACULO = 1.8;   // v119 (pedido dele): golpes menos seguidos (recarga +20%, 0,9 s entre um golpe e outro) e obstáculos quebram mais rápido // pedido 10/12: luta mais rápida e dinâmica
-export const VIDA_ARENA = 3;
+// v177 (pedido dele, 23/12: "como se o jogo estivesse muito acelerado, não sei nem qual golpe derrotou o oponente"): anda, atira e recarrega mais devagar, e a vida dura mais.
+// Antes: RITMO 1.6, VEL_PROJ 1.4, REC_ARENA 1.2, INTERVALO_GOLPE .9, VIDA_ARENA 3. VEZ = respiro da CPU depois que o outro ataca (um golpe de cada vez na tela). DOT_K = veneno/queimadura por segundo.
+export const RITMO = 1.35, VEL_PROJ = 1.15, REC_ARENA = 1.5, INTERVALO_GOLPE = 1.6, DANO_OBSTACULO = 1.8, VEZ = .95, DOT_K = .8;   // v119 (pedido dele): golpes menos seguidos (recarga +20%, 0,9 s entre um golpe e outro) e obstáculos quebram mais rápido // pedido 10/12: luta mais rápida e dinâmica
+export const VIDA_ARENA = 4.3;
 // Botão de mobilidade (igual à Arena do mod, A:83): a maioria PULA (passa pedra baixa, sobe no platô);
 // Voador/Levitate VOA (1,6 s no alto); pesado (>= 200 kg) não pula, mas quebra pedra baixa andando.
 const PESADOS=[95,248], LEVITA=[93];
@@ -57,7 +59,7 @@ const ITEM_TIPO={silkscarf:'NORMAL',charcoal:'FIRE',mysticwater:'WATER',miracles
   softsand:'GROUND',sharpbeak:'FLYING',twistedspoon:'PSYCHIC',silverpowder:'BUG',hardstone:'ROCK',spelltag:'GHOST',dragonfang:'DRAGON',blackglasses:'DARK',metalcoat:'STEEL',fairyfeather:'FAIRY'};
 const ITEM_NOME={focussash:'FOCUS SASH',sitrus:'SITRUS BERRY',lum:'LUM BERRY',rockyhelmet:'ROCKY HELMET'};
 const SOLO_DUR={gelo:9,agua:10},SOLO_RMAX=120,SOLO_MAX=14,ENTULHO_MAX=6;
-const DANO_K=2.1, FEIXE_PERIODO=.3, FEIXE_TOTAL=2.4, TETO_DANO=.5, TETO_CRIT=.65, JANELA_COMBO=2;
+const DANO_K=2.1, FEIXE_PERIODO=.3, FEIXE_TOTAL=2.4, TETO_DANO=.36, TETO_CRIT=.45, JANELA_COMBO=2;
 const PODER_FORMA={sombra:1.1,rola:1,furia:1,chute:1.1,voo:1.1,melee:1.05,dash:1.1,proj:1,onda:.9,cone:.85,area:.9,feixe:.8,raio:.9,pilares:.95,prende:.7,barrigada:1.1,cavar:1.05};
 // golpes que mexem com o cenário, como no anime (10/12, vídeo do Onix e do Snorlax): pilares saem do chão, cauda prende,
 // pulo com barrigada abre cratera, cavar e sair debaixo do alvo
@@ -133,7 +135,7 @@ class Lutador{
       esqCargas:2,esqRec:0,esqGap:0,esqT:0,esqVx:0,esqVy:0,iframes:0,puloCd:0,trava:0,caido:0,hitstun:0,
       cond:null,condT:0,condTick:0,conf:0,acordadoImune:0,buffs:[],pose:'Idle',poseT:0,poseFixa:0,feixe:null,dash:null,preparo:null,
       golpesDados:0,danoFeito:0,kos:0,teraTipo:bd&&TERA_TIPOS.includes(bd.tera)?bd.tera:e.tipos[0],item:bd&&bd.item||null,itemGasto:false,restoT:0,_bd:bd||null})
-    this.hab=HB.habInicial(dex,bd);this.st.hp*=VIDA_ARENA;this.mob=e.tipos.includes('FLYING')||LEVITA.includes(dex)?'voa':PESADOS.includes(dex)?'pesado':'pula';this.movEsp=movEspDe(dex,e.tipos,this.mob);this.fase=0;this.voo=0;this.hp=this.st.hp;this.vel=velBase(this.st.spe);
+    this.hab=HB.habInicial(dex,bd);this.st.hp=Math.round(this.st.hp*VIDA_ARENA);this.mob=e.tipos.includes('FLYING')||LEVITA.includes(dex)?'voa':PESADOS.includes(dex)?'pesado':'pula';this.movEsp=movEspDe(dex,e.tipos,this.mob);this.fase=0;this.voo=0;this.hp=this.st.hp;this.vel=velBase(this.st.spe);
   }
   get vivo(){return this.hp>0&&!this.fora}   // recolhido (troca) conta como fora de campo
   get noAr(){return this.z>0.5}
@@ -212,7 +214,7 @@ export class Luta{
     f.dir=dirDe(Math.cos(ang),Math.sin(ang));f.poseT=0;f.poseFixa=.45;
     f._alt=!f._alt;f.pose=g.forma==='si'?'Folego':g.forma==='melee'?(f._alt?'Golpe':'Golpe2'):g.forma==='dash'?'Avanco':g.forma==='prende'?'Prende':g.forma==='barrigada'?'Folego':g.forma==='cavar'?'Mergulha':g.forma==='chute'?'Folego':g.forma==='rola'?'Gira':g.forma==='furia'?'Avanco':g.forma==='sombra'?'Afunda'
       :g.cat==='E'?(g.t==='ELECTRIC'?'Choque':(g.forma==='onda'||g.forma==='cone')?'Onda':'Especial'):'Golpe';
-    this.emit({tipo:'golpe',f,g});
+    (this.golpeT||(this.golpeT=[-9,-9]))[f.lado]=this.t;this.emit({tipo:'golpe',f,g});
     const ca=Math.cos(ang),sa=Math.sin(ang);
     switch(g.forma){
       case 'si': if(canaliza(g)){f.canal={t:CANAL,tot:CANAL,i};f.vx*=.3;f.vy*=.3;this.emit({tipo:'canal',f,g});break}   // v153 (pedido dele): atributo e cura = parado 2 s; apanhar cancela
@@ -318,7 +320,7 @@ export class Luta{
     // v153 (pedido dele: golpes de atributo inúteis): o reforço vale para todos os golpes enquanto dura (antes eram 1 a 3 acertos);
     // +1 = x1.3, +2 = x1.6; 10 s (+2: 12 s; três ou mais estágios: 14 s); Speed também acelera a recarga
     const pos=Object.values(e).reduce((s,v)=>s+Math.max(0,v),0),dois=Object.values(e).some(v=>v>=2);
-    const b={nome:g.nome,t:pos>=3?14:dois?12:10,tipo:g.t},st=(v,a,c)=>v>=2?c:a;
+    const b={nome:g.nome,t:pos>=3?19:dois?16:13,tipo:g.t},st=(v,a,c)=>v>=2?c:a;
     if(e.ATK)b.atkK=e.ATK>0?st(e.ATK,1.3,1.6):.8;
     if(e.SPA)b.spaK=e.SPA>0?st(e.SPA,1.3,1.6):.8;
     if(e.DEF)b.recebeP=e.DEF>0?st(e.DEF,.75,.6):1.2;
@@ -407,7 +409,7 @@ export class Luta{
      const iv=alvo.item;if(iv==='assaultvest'&&!fis||iv==='eviolite'&&ESPECIES[alvo.dex].evo)m*=.67}
     const fator=.34*Math.sqrt(Math.max(g.pw,30)/45)*PODER_FORMA[g.forma];
     let dano=Math.max(1,Math.round(base*m*fator*DANO_K*escala));
-    {const mx=alvo.st.hp,r0=dano/mx;if(r0>.3)dano=Math.round(mx*(.3+(r0-.3)*.55)); // acima de 30% da vida o excesso pesa só metade
+    {const mx=alvo.st.hp,r0=dano/mx;if(r0>.22)dano=Math.round(mx*(.22+(r0-.22)*.55)); // acima de 22% da vida o excesso pesa só metade
       dano=Math.min(dano,Math.round(mx*(crit?TETO_CRIT:TETO_DANO)))}
     dano=Math.min(dano,alvo.hp);dano=HB.danoFinal(this,f,alvo,dano);const hpAntes=alvo.hp;
     if(dano>=alvo.hp&&alvo.item==='focussash'&&!alvo.itemGasto&&alvo.hp>1){alvo.itemGasto=true;dano=alvo.hp-1;this.emit({tipo:'item',f:alvo,nome:ITEM_NOME.focussash})}
@@ -429,7 +431,7 @@ export class Luta{
     if(alvo.ia)alvo.iframes=g.forma==='feixe'?.05:.08;else if(g.forma==='feixe')alvo.iframes=.05;else{alvo.iframes=forte?.5:.1;if(forte)alvo.caido=.42}
     if(alvo.ia&&forte&&alvo.preparo&&this.rnd()<.5){alvo.preparo=null;this.emit({tipo:'interrompe',f:alvo})}
     if(alvo.cond==='slp'){alvo.cond=null;alvo.acordadoImune=5}
-    this.hitstop=Math.max(this.hitstop,g&&g.forma==='feixe'?.04:crit||ef>1?.14:forte?.1:.06);   // v148: golpe pesa (comum .06, forte .1, crítico/super .14)
+    this.hitstop=Math.max(this.hitstop,g&&g.forma==='feixe'?.04:crit||ef>1?.18:forte?.14:.08);   // v148: golpe pesa (comum .06, forte .1, crítico/super .14)
     alvo.poseT=0;alvo.poseFixa=0;   /* v134: quem apanha larga a pose do próprio golpe */
     // combo: acertos seguidos do mesmo lutador no mesmo alvo, cada um até 2 s após o anterior; levar golpe zera o combo de quem levou
     alvo.cmb=null;let cb=f.cmb;if(cb&&cb.alvo===alvo&&this.t-cb.t<=JANELA_COMBO)cb.n++;else cb=f.cmb={alvo,n:1,t:0};cb.t=this.t;
@@ -556,7 +558,7 @@ export class Luta{
       this.energia[f.lado]=0;this.espUsado[f.lado]=true;this.emit({tipo:'tera',f,t:f.tera});return true}
     const m=MEGAS[f.item];if(!m)return false;
     // Mega Evolução: atributos e tipos da forma Mega até o fim da luta (a vida mantém a mesma fração)
-    const fr=f.hp/f.st.hp;f.st=statsL50(m.st,f._bd);f.st.hp*=VIDA_ARENA;if(f.hpMult)f.st.hp=Math.round(f.st.hp*f.hpMult);   // chefe/raide mantém a vida multiplicada
+    const fr=f.hp/f.st.hp;f.st=statsL50(m.st,f._bd);f.st.hp=Math.round(f.st.hp*VIDA_ARENA);if(f.hpMult)f.st.hp=Math.round(f.st.hp*f.hpMult);   // chefe/raide mantém a vida multiplicada
     f.hp=Math.max(1,Math.round(f.st.hp*fr));f.vel=velBase(f.st.spe);
     f.tipos=m.tipos.slice();f.tiposNat=m.tipos.slice();f.nome=m.nome;f.forma=m.sprite;f.home=m.home;f.mega=1;const nh=HB.habMega(m.nome);if(nh){f.hab=nh;f._habOrig=null}
     f.iframes=Math.max(f.iframes,2.6);f.trava=Math.max(f.trava,2.3);f.vx=f.vy=f.kx=f.ky=0;f.pose='Folego';f.poseT=0;f.poseFixa=2.3;   // v155: transformação de 2,5 s (parado e intocável)
@@ -661,7 +663,7 @@ export class Luta{
     if(f.cond&&f.vivo){f.condT-=dt;f.condTick+=dt;
       if(f.condTick>=1){f.condTick-=1;
         if(f.cond==='psn'&&f.hab==='POISONHEAL'){if(f.hp<f.st.hp){const v=Math.max(1,Math.round(f.st.hp*.02));f.hp=Math.min(f.st.hp,f.hp+v);this.emit({tipo:'dreno',f,v})}}
-        else if((f.cond==='psn'||f.cond==='brn')&&!HB.semDanoIndireto(f)){const d=Math.max(1,Math.round(f.st.hp*(f.cond==='psn'?(f.tox?Math.min(.07,.012*f.tox++):.02):.015)));f.hp=Math.max(0,f.hp-d);this.emit({tipo:'dot',f,d,c:f.cond});
+        else if((f.cond==='psn'||f.cond==='brn')&&!HB.semDanoIndireto(f)){const d=Math.max(1,Math.round(f.st.hp*DOT_K*(f.cond==='psn'?(f.tox?Math.min(.07,.012*f.tox++):.02):.015)));f.hp=Math.max(0,f.hp-d);this.emit({tipo:'dot',f,d,c:f.cond});
           if(f.hp<=0){const o=this.outro(f);o.kos++;this.nocaute(f,o)}}
         if(f.cond==='par'&&this.rnd()<.25){f.caido=.4;f.preparo=null;this.emit({tipo:'paralisou',f})}}
       if(f.condT<=0){if(f.cond==='slp')f.acordadoImune=5;f.cond=null}}
@@ -840,8 +842,8 @@ export class Luta{
     // contra-ataque de anime: viu projétil ou feixe vindo, responde com o seu para os golpes se chocarem
     f.iaContraCd=(f.iaContraCd||0)-dt;
     if(f.iaContraCd<=0&&!f.preparo&&this.podeAgir(f)){const vem=this.proj.some(p=>p.dono===o&&p.dist<170*K&&hyp(p.x-f.x,p.y-f.y)<300*K)||(o.feixe&&o.feixe.t<.35&&!o.feixe.luta);
-      if(vem){f.iaContraCd=1.3;const ops=f.golpes.map((g,i)=>i).filter(i=>f.cd[i]<=0&&f.golpes[i].cat!=='S'&&(f.golpes[i].forma==='proj'||f.golpes[i].forma==='feixe'));
-        if(ops.length&&this.rnd()<.5){const fx=ops.find(i=>f.golpes[i].forma==='feixe');this.pedirGolpe(f,o.feixe&&fx!=null?fx:ops[0])}}}
+      if(vem){f.iaContraCd=3.2;const ops=f.golpes.map((g,i)=>i).filter(i=>f.cd[i]<=0&&f.golpes[i].cat!=='S'&&(f.golpes[i].forma==='proj'||f.golpes[i].forma==='feixe'));
+        if(ops.length&&this.rnd()<.4){const fx=ops.find(i=>f.golpes[i].forma==='feixe');this.pedirGolpe(f,o.feixe&&fx!=null?fx:ops[0])}}}
     if(f.iaLadoT<=0){f.iaLadoT=1.3+this.rnd()*1.3;if(this.rnd()<.55)f.iaLado*=-1}
     if(f.iaPlano==null||f.iaT<=0||f.cd[f.iaPlano]>2.5){f.iaPlano=this.escolher(f,o);f.iaT=2+this.rnd()*2.5}
     const g=f.golpes[f.iaPlano];
@@ -891,7 +893,7 @@ export class Luta{
       if((gp&&chao(gp)&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.dash&&this.rnd()<dt*6)||(d<120*K&&chao(o.golpes[o.iaPlano||0])&&this.rnd()<dt*2)||(f.hp<f.st.hp*.5&&this.rnd()<dt*.5))this.pular(f)}
     // atacar
     // atolado em líquido que não é o seu: a IA primeiro sai, depois ataca
-    if(f.iaPausa<=0&&f.cd[f.iaPlano]<=0&&this.podeAgir(f)&&(!o.preparo||g.ef&&g.ef.rebate)&&!(f.fluido&&!this.nativo(f,f.fluido))){const al=g.alc;
+    if(f.iaPausa<=0&&f.cd[f.iaPlano]<=0&&this.podeAgir(f)&&!(this.golpeT&&this.t-this.golpeT[1-f.lado]<VEZ)&&(!o.preparo||g.ef&&g.ef.rebate)&&!(f.fluido&&!this.nativo(f,f.fluido))){const al=g.alc;
       const noAlc=g.forma==='si'?true:(g.forma==='melee'||g.forma==='dash'||g.forma==='prende')?d<=al+f.raio+24:g.forma==='cavar'?d<=al&&d>90*K:(g.forma==='onda'||g.forma==='cone')?d<=al+o.raio:d<=al;
       const vis=g.forma==='si'||g.forma==='onda'||!this.bloqueio(f.x,f.y,o.x,o.y);
       if(noAlc&&vis&&!(o.alto&&CHAO[g.forma])&&this.rnd()<dt*3*(1+nv)){this.pedirGolpe(f,f.iaPlano);

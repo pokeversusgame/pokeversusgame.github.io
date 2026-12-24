@@ -10,7 +10,7 @@ import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 import {golpe, TERA_TIPOS} from './motor.js';
 
-export const VERSAO_REDE = 172;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 177;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
 export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
