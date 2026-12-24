@@ -3,6 +3,7 @@
 // Tudo desenhado em blocos de 4 px do mundo (grade do Pix), cores chapadas [contorno, escuro, médio, claro, branco] e some por pontilhado.
 // O alcance vem do evento do motor (g.alc / e.R / pilar.r): nada de número fixo para a área.
 import { registrar } from './pxreg.js';
+import { fumaca } from './energia.js';
 import { Pix } from './fx.js';
 import { tem } from './px_modelo.js';   // v171: golpes com animação nova ficam fora daqui (menos a pedra dos pilares, que continua sendo desta camada)
 
@@ -67,7 +68,7 @@ function updPools(dt) {
 }
 function drwPools(k, cam) {
   if (cam !== 'frente') return;
-  for (const p of PUF) { const q = stg(p.t / p.l, .4, 1), P = p.P; if (q >= 4) continue; E(k, p.x + 2, p.y + 4, p.r, p.r * .85, P[1], q); E(k, p.x, p.y, p.r * .92, p.r * .8, P[2], q); E(k, p.x - p.r * .25, p.y - p.r * .3, p.r * .5, p.r * .4, P[3], q); }
+  for (const p of PUF) { const q = stg(p.t / p.l, .4, 1), P = p.P, u = p.t / p.l; if (q >= 4) continue; fumaca(k, p.x, p.y, p.r * 1.45, P[2], u < .12 ? u / .12 : 1 - (u - .12) / .88, p.vx < 0); }   // v178: poeira com volume
   for (const d of DEB) { const q = stg(d.t / d.l, .6, 1), x = d.x, y = d.y - d.z, g = d.t * (d.vx > 0 ? 8 : -8) + d.l * 40, F = m => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = d.s * (.5 + .2 * hs(i, d.l)) + m; return [x + cos(a) * l, y + sin(a) * l * .9]; }); Fc(k, F(2.2), d.c0, q); Fc(k, F(0), d.c, q); }
   for (const s of ESP) {
     const q = stg(s.t / s.l, .55, 1), x = s.x, y = s.y; if (q >= 4) continue;

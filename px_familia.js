@@ -1,7 +1,9 @@
 // px_familia.js — v171: transforma uma linha curta ("soco punho n=2 cr") em golpe completo: preparo, ação, impacto e resíduo.
 // Cada tipo tem a sua língua em TIPO (cores, formas, jeito de se mover, marca no chão); cada golpe escolhe o gesto, a figura e os detalhes.
 // As linhas ficam em px_golpes.js. Só desenho: dano, mira e tempo continuam no motor.js.
-import { MODELOS, PAL, peca, nucleo, alvoDe } from './px_modelo.js';
+import { MODELOS, PAL, peca, nucleo, alvoDe, halo } from './px_modelo.js';
+import { cometa } from './energia.js';
+import { folhasDoJato } from './jatos.js';
 import { figura } from './px_figuras.js';
 import { OPC } from './pxopc.js';
 const { TAU, PI, sin, cos, abs, max, min, hyp, atan, clamp, lerp, sai, rnd, rr, hs, alto, meio, some, forca, destaque } = nucleo;
@@ -62,14 +64,29 @@ export const TIPO = {
     imp(c, R, v) { const n = v.fraco ? 4 : 8; for (let i = 0; i < n; i++) { const a = i / n * TAU; peca.fig({ n: i % 2 ? 'coracao' : 'estrela5', x: c.x, y: c.y, vx: cos(a) * R * 4.2, vy: sin(a) * R * 3.8, dr: 3.4, s: R * .23, a: i % 2 ? 0 : a, vr: i % 2 ? 0 : 4, d: .5, P: i % 2 ? PAL.ROSA : this.P }); } peca.onda({ x: c.x, y: c.y, r1: R * 1.3, ach: 1, cam: 'frente', w: 8, P: this.P, d: .35 }); },
     fim(c) { peca.emissor({ taxa: 10, d: .45, dl: .08, fn: () => peca.estrela({ x: c.x + rr(-.6, .6) * c.H, y: c.y + rr(-.5, .5) * c.H, R: rr(12, 22), P: this.P, d: .24 }) }); } },
 };
-for (const t in TIPO) TIPO[t].P = PAL[t];
+for (const t in TIPO) { TIPO[t].P = PAL[t]; TIPO[t].nome = t; }
 
+// ---------------------------------------------------------------- v178: a matéria de cada golpe (energia.js), no lugar do disco com ícone
+const MT = { NORMAL: 'luz', FIRE: 'fogo', WATER: 'agua', ELECTRIC: 'raio', GRASS: 'planta', ICE: 'gelo', FIGHTING: 'aura', POISON: 'lodo', GROUND: 'rocha', FLYING: 'vento', PSYCHIC: 'psi', BUG: 'planta', ROCK: 'rocha', GHOST: 'sombra', DRAGON: 'fogo', DARK: 'sombra', STEEL: 'metal', FAIRY: 'lua' };
+const MF = { anel: 'anel', nuvem: 'nuvem', tornado: 'tornado', pedra: 'rocha', chama: 'fogo', estrela5: 'estrela', lua: 'lamina', sol: 'sol', espiral: 'vortice', gelo: 'gelo', portal: 'portal' };
+const BT = { planta: 'folhas', luz: 'estelar', estrela: 'estelar', lua: 'estelar', fogo: 'fogo', sol: 'fogo', fogo5: 'fogo', agua: 'agua', raio: 'raio', sombra: 'sombra', portal: 'sombra', gelo: 'gelo', rocha: 'rocha', lodo: 'lodo', vento: 'vento', tornado: 'vento', lamina: 'vento' };
+// corpo do tiro: pelo que a linha pede (m=...), pela figura ou pelo tipo. Figura com desenho próprio (osso, nota, coração...) fica, com um rastro de luz
+function materia(T, s) { const f = s.fig || 'bola', lama = s.p === 'LAMA' || s.pt === 'LAMA'; if (s.m) return s.m; if (f === 'bola') return lama ? 'lodo' : MT[T.nome]; if (f === 'gota') return T.nome === 'WATER' ? 'agua' : 'lodo'; if ((f === 'agulha' || f === 'espinho') && T.nome === 'ICE') return 'gelo'; return MF[f] || null; }
+const COL = { luz: ['luz', 'choque'], chama: ['fogo', 'fogo'], agua: ['agua', 'agua'] };   // colunas (co=, torre=): folhas que elas usam
+const DETRITO = new Set(['GRASS', 'ICE', 'ROCK', 'GROUND', 'FLYING', 'WATER', 'FAIRY', 'BUG']);   // tipos em que sobra algo sólido voando (folha, lasca, pedra, pena, gota)
+const batidaDe = (T, m) => m && BT[m] || (m === 'nuvem' || !m || m === 'anel' ? BT[MT[T.nome]] : null) || 'choque';
+
+// figuras grandes de contato (punho, garra, cauda, dentes, asa...): qual energia corre por dentro delas
+const VESTE = { FIRE: 'fogo', WATER: 'agua', ELECTRIC: 'raio', ICE: 'gelo', PSYCHIC: 'espiral', GHOST: 'fogo', DARK: 'fogo', DRAGON: 'fogo', POISON: 'bolhas', FIGHTING: 'fogo' }, vesteDe = T => VESTE[T.nome] || 'luz';
+const RASTRO = { FIRE: 'fogo', DRAGON: 'fogo', WATER: 'agua', ELECTRIC: 'raio', GHOST: 'sombra', DARK: 'sombra', FLYING: 'vento', STEEL: 'luz', NORMAL: 'luz', FAIRY: 'luz', ICE: 'luz', ROCK: 'luz', GROUND: 'luz' }, rastroDe = T => RASTRO[T.nome] || 'aura';   // cauda de energia atrás do punho, da garra, da asa...
 // ---------------------------------------------------------------- pedaços usados por vários gestos
 const PO = PAL.NORMAL;
 function poeira(c, n, R, dl = 0, P = PO) { peca.jorro(n, { forma: 'fumo', x: c.x, y: c.gy - 4, r: R * .5, v0: 40, v1: 150, a0: -PI, a1: 0, ach: .35, dr: 2, d0: .35, d1: .6, s0: 9, s1: 17, P, ci: [2, 3], dl }); }
 function raias(c, P, n, r0, r1, w = 7) { const a0 = rnd() * TAU; for (let i = 0; i < n; i++) peca.raia({ x: c.x, y: c.y, a: a0 + i / n * TAU + rr(-.12, .12), r0, r1: r1 * rr(.8, 1.1), w, P, d: .24 }); }
 function enxame(c, P, n, R, dl = 0) { for (let i = 0; i < n; i++) { const a0 = rnd() * TAU, w = rr(5, 9), z = rnd() * 9; peca.fig({ n: 'bolinha', P, d: rr(.4, .6), dl: dl + i * .012, s: 6, ent: 0, fn: (q, u) => [c.x + cos(a0) * R * u * 1.4 + sin(q.t * w * 3 + z) * R * .28, c.y + sin(a0) * R * u * 1.1 + cos(q.t * w * 2.6 + z) * R * .22, 7 * (1 - u * .4), 0] }); } }
 function espetos(c, P, n, h, d, al = c.al) { const L = []; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) - .5 : 0; L.push({ x: u * c.H * .9, a: -PI / 2 + u * 1.4 + rr(-.1, .1), h: c.H * h * rr(.75, 1.15) * (1 - abs(u) * .5), w: c.H * rr(.08, .13), tras: i % 2 }); } const b = { x: c.x, y: c.gy, al, L, P, d }; peca.cristais({ ...b, tras: 1, cam: 'atras' }); peca.cristais({ ...b, tras: 0 }); }
+// v178: pontos de luz alongados que voam para fora
+function fagulhas(P, x, y, n, v0, v1, a0 = 0, a1 = TAU) { peca.jorro(Math.round(n), { forma: 'bloco', x, y, r: 6, v0, v1, a0, a1, g: 260, dr: 3, d0: .22, d1: .5, s0: 6, s1: 13, P, ci: [3, 4] }); }
 // partículas do tipo saindo do ponto do impacto
 function estouro(T, c, R, n, k = 1) { const [a, b] = T.f, o = { x: c.x, y: c.y, r: R * .3, v0: T.v[0] * k, v1: T.v[1] * k, g: T.g, dr: T.dr, d0: T.d[0], d1: T.d[1], s0: T.s[0], s1: T.s[1], P: T.P, ci: T.ci, gy: T.g > 0 ? c.gy : null, bal: T.bal, seg: T.seg, ...(T.sobe ? { a0: -PI * .95, a1: -PI * .05 } : {}) }; peca.jorro(n * .65, { forma: a, ...o }); peca.jorro(n * .35, { forma: b, ...o, s0: T.s[0] * .7, s1: T.s[1] * .7 }); }
 function junta(T, f, dt, taxa = 24, r = .85) { const [x, y] = meio(f), H = alto(f); if (rnd() < dt * taxa) { const a = rnd() * TAU, R = H * r; peca.particula({ forma: T.carga, x: x + cos(a) * R, y: y + sin(a) * R, vx: -cos(a) * R * 3, vy: -sin(a) * R * 3, vr: 5, s: rr(8, 14), d: .28, P: T.P, ci: 3, seg: T.seg }); } }
@@ -94,14 +111,15 @@ const cor = (s, P) => s ? PAL[s] || P : P;
 
 // o que todo impacto tem: destaque, clarão, assinatura do tipo, partículas, marca e os extras pedidos na linha
 function impactoBase(T, s, c, v, R) {
-  const P = T.P, F = v.m, pw = +c.g.pw || 40; destaque(c, P, v); peca.clarao({ x: c.x, y: c.y, R: R * .8, P });
-  if (s.sem !== 'tipo') T.imp(c, R, v); estouro(T, c, R, (v.fraco ? 5 : 8 + pw / 14) * (s.q || 1), .8 + pw / 400);
-  if (T.t2) { T.t2.imp(c, R * .75, v); estouro(T.t2, c, R, 6); }
+  const P = T.P, F = v.m, pw = +c.g.pw || 40, mt = s._m, bt = batidaDe(T, mt); destaque(c, P, v);
+  peca.batida({ mat: bt, tipo: T.nome, P: s._P || P, x: c.x, y: c.y - (bt === 'agua' ? R * .15 : 0), R: R * (bt === 'choque' ? 1.45 : mt ? 1.95 : 1.5) * (v.fraco ? .8 : 1), a: bt === 'fogo' || bt === 'choque' ? rnd() * TAU : 0, d: bt === 'raio' ? .4 : bt === 'choque' || bt === 'vento' ? .46 : .56, luz: bt === 'rocha' || bt === 'lodo' ? .12 : .45, cam: 'frente' });
+  if (mt || bt === 'fogo' || bt === 'agua' || bt === 'sombra') { raias(c, s._P || P, v.fraco ? 4 : 8, R * .8, R * 2, 6); fagulhas(s._P || P, c.x, c.y, (v.fraco ? 6 : 12 + pw / 12) * (OPC.curto ? .5 : 1), 160, 520 + pw * 1.5); if (DETRITO.has(T.nome)) estouro(T, c, R, 4 + pw / 30, .9); } else { if (s.sem !== 'tipo') T.imp(c, R, v); estouro(T, c, R, (v.fraco ? 5 : 8 + pw / 14) * (s.q || 1), .8 + pw / 400); }
+  if (T.t2) { if (mt) peca.batida({ mat: batidaDe(T.t2, null), tipo: T.t2.nome, P: T.t2.P, x: c.x, y: c.y, R: R * 1.35, a: rnd() * TAU, d: .5, dl: .07, al: .9, cam: 'frente' }); else { T.t2.imp(c, R * .75, v); estouro(T.t2, c, R, 6); } }
   if (pw >= 110 && !v.fraco) { peca.onda({ x: c.x, y: c.gy, r1: c.H * 1.6, w: 13, P, d: .42 }); raias(c, P, 8, R * .9, R * 2.2, 9); }
   if ((s.cr || pw >= 130) && !v.fraco) peca.racha({ x: c.x, y: c.gy, r: c.H * (s.cr ? .95 : .8), n: 8, P: PAL.ROCK, d: .9 });
   if (s.ch) peca.onda({ x: c.x, y: c.gy, r1: c.H * 1.25 * F, w: 9, P, d: .38 });
   if (s.co && !v.fraco) for (const [i, e] of String(s.co).split(',').entries()) { if (e === 'gelo' || e === 'pedra' || e === 'raiz') espetos(c, e === 'gelo' ? PAL.ICE : e === 'raiz' ? PAL.GRASS : PAL.ROCK, 7, .85 * F, .45); else peca.coluna({ est: e, x: c.x, y: c.gy, h: c.H * (e === 'luz' ? 3.2 : 1.7) * F, w: c.H * .3 * F, P: e === 'terra' ? PAL.GROUND : P, d: .5, dl: i * .06, cam: 'atras' }); }
-  if (s.im) for (const [i, n] of String(s.im).split(',').entries()) peca.fig({ n, x: c.x, y: c.y - (i ? R * .4 : 0), s: R * (s.ims || .85), a: 0, vy: s.imv || 0, d: s.imd || .45, dl: .03 + i * .08, P: cor(s.imp, P), vr: s.imr || 0 });
+  if (s.im && (!mt || mt === 'luz' && !s.m)) for (const [i, n] of String(s.im).split(',').entries()) peca.fig({ n, x: c.x, y: c.y - (i ? R * .4 : 0), s: R * (s.ims || .85), a: 0, vy: s.imv || 0, d: s.imd || .45, dl: .03 + i * .08, P: cor(s.imp, P), vr: s.imr || 0 });
   if (s.so) { const nm = String(s.so).split(','); for (let i = 0; i < 4; i++) peca.fig({ n: nm[i % nm.length], x: c.x + rr(-.5, .5) * c.H, y: c.y - rr(0, .3) * c.H, vy: -rr(50, 100), vx: rr(-15, 15), s: c.H * .13, d: .65, dl: .06 + i * .08, P: cor(s.sop, P) }); }
   if (s.dr) suga(c, T, s);
 }
@@ -124,13 +142,13 @@ function base(T, s) {
 function contato(T, s, forma) {
   const B = base(T, s), via = VIA[s.via] || VIA.reto, P = cor(s.p, T.P), fig = s.fig, n = s.n || 1, corpo = !fig || s.arq === 'corpo';
   const bate = (c, R, dl, i) => { if (corpo) return; const z = n > 1 ? [rr(-.5, .5) * R, rr(-.55, .45) * R] : [0, 0], a = c.ang, vi = s.via === 'cruz' ? VIA.reto : via, aa = s.via === 'cruz' ? (i % 2 ? PI - .4 : .4) : a + (n > 1 && s.via !== 'dentro' ? rr(-.35, .35) : 0);
-    peca.fig({ n: fig, P, d: s.dur || .34, dl, ent: .03, a, fn: (q, u) => { const p = vi(min(1, u + .12), aa); return [c.x + z[0] + p[0] * R, c.y + z[1] + p[1] * R, R * p[3] * (n > 1 ? .62 : .85) * (s.f || 1), p[2] + (s.giro ? q.t * 16 : 0), fig === 'presa' ? clamp(u * 3.2, 0, 1) : 1]; } }); };
+    peca.fig({ n: fig, mt: vesteDe(T), rs: n > 1 || fig === 'presa' ? null : rastroDe(T), ra: c.ang, P, d: s.dur || .34, dl, ent: .03, a, fn: (q, u) => { const p = vi(min(1, u + .12), aa); return [c.x + z[0] + p[0] * R, c.y + z[1] + p[1] * R, R * p[3] * (n > 1 ? .62 : .85) * (s.f || 1), p[2] + (s.giro ? q.t * 16 : 0), fig === 'presa' ? clamp(u * 3.2, 0, 1) : 1]; } }); };
   const riscos = (c, R, v) => { const m = s.garra || s.corte; if (!m) return; const g = sg(c.ang), P2 = cor(s.rp, P); if (s.garra) for (let i = 0; i < m; i++) { const o = (i - (m - 1) / 2) * R * .42; peca.corte({ x: c.x + o * .7, y: c.y + o * .35 * g, a: g > 0 ? 1.05 : PI - 1.05, len: R * 1.15, w: R * .16, P: P2, dl: i * .018, d: .3 }); if (s.garra2) peca.corte({ x: c.x - o * .7, y: c.y + o * .35 * g, a: g > 0 ? PI - 1.05 : 1.05, len: R * 1.05, w: R * .14, P: P2, dl: .09 + i * .018, d: .28 }); }
     else for (let i = 0; i < m; i++) peca.corte({ x: c.x, y: c.y, a: (g > 0 ? 1 : PI - 1) * (i % 2 ? -1 : 1) * (s.ang ?? .75) + i * .22, len: R * (s.len || 1.5), w: R * .26, P: P2, dl: i * .07, d: .32 }); };
-  return { ...B,
+  return { ...B, folhas: [...(corpo ? [] : [['j', vesteDe(T), P], ['c', rastroDe(T), P]]), ['e', batidaDe(T, null), T.P]],
     prep(c) { const f = c.f, H = alto(f), a = c.ang, t0 = forma === 'dash' ? 1 : .115; if (forma === 'dash') { poeira({ x: f.x, gy: f.y }, 4, H * .5); peca.onda({ x: f.x, y: f.y, r1: H * .6, w: 6, P, d: .25 }); } else peca.jorro(3, { forma: 'fumo', x: f.x - cos(a) * 14, y: f.y - 4, r: 10, v0: 30, v1: 90, a0: PI + a - .5, a1: PI + a + .5, ach: .4, d0: .25, d1: .4, s0: 7, s1: 12, P: PO, ci: [3] });
       if (corpo && !s.aura) return; if (corpo) return aura(c, T, s);   // a figura cresce na frente do corpo enquanto ele avança
-      peca.fig({ n: fig, P, d: t0, dura: 1, ent: .06, vai: q => !c.bateu && (forma !== 'dash' || f.dash || q.t < .06), fn: q => { const [x, y] = meio(f), r = f.raio * .6 + H * .2 + (forma === 'dash' ? 0 : q.t / t0 * H * .35), m = f.mira ?? a, L = fig === 'presa' ? 0 : m; return [x + cos(m) * r, y + sin(m) * r, H * .3 * (s.f || 1) * (s.s || 1), L + (s.giro || s.via === 'gira' ? q.t * 18 : 0), 0]; } }); if (s.aura) aura(c, T, s); },
+      peca.fig({ n: fig, mt: vesteDe(T), rs: fig === 'presa' ? null : rastroDe(T), ra: a, P, d: t0, dura: 1, ent: .06, vai: q => !c.bateu && (forma !== 'dash' || f.dash || q.t < .06), fn: q => { const [x, y] = meio(f), r = f.raio * .6 + H * .2 + (forma === 'dash' ? 0 : q.t / t0 * H * .35), m = f.mira ?? a, L = fig === 'presa' ? 0 : m; return [x + cos(m) * r, y + sin(m) * r, H * .3 * (s.f || 1) * (s.s || 1), L + (s.giro || s.via === 'gira' ? q.t * 18 : 0), 0]; } }); if (s.aura) aura(c, T, s); },
     trilha(c, dt) { const f = c.f, [x, y] = meio(f), H = alto(f), a = atan(f.dash.vy, f.dash.vx); c.acT = (c.acT || 0) + dt * (OPC.curto ? 22 : 48); while (c.acT >= 1) { c.acT--; const o = rr(-.45, .45) * H, q = { x: x - cos(a) * f.raio * .5 - sin(a) * o, y: y - sin(a) * f.raio * .5 + cos(a) * o }; if (rnd() < .4) peca.raia({ ...q, a: a + PI, r0: 0, r1: H * rr(.5, .95), w: 5, P, d: .2, cam: 'atras' }); else peca.particula({ ...q, forma: T.tr === 'anel' ? 'bloco' : T.tr, vx: -cos(a) * 90 + rr(-40, 40), vy: -sin(a) * 90 + rr(-40, 40) + (T.g < 0 ? -60 : 0), dr: 2, s: rr(T.s[0], T.s[1]), d: rr(.22, .42), P: T.P, ci: pega(T.ci), cam: rnd() < .6 ? 'atras' : 'frente', vr: 5, seg: T.seg, rot: T.tr === 'chama' ? a + PI : rnd() * TAU }); } },
     impacto(c, v) { const R = raio(c, v, s); impactoBase(T, s, c, v, R); for (let i = 0; i < (v.fraco ? 1 : n); i++) { bate(c, R, i * .055, i); if (i) peca.estrela({ x: c.x + rr(-.5, .5) * R, y: c.y + rr(-.5, .5) * R, R: R * .6, n: 5, rot: rnd(), P, d: .16, dl: i * .055 + .03 }); } riscos(c, R, v); if (corpo && T.f[0] !== 'bloco') poeira(c, 4, R); },
     leve(c, v) { const R = raio(c, v, s) * .8; bate(c, R, 0, c.n); riscos(c, R, v); B.leve(c, v); },
@@ -154,20 +172,34 @@ const MOV = {
   solo(k, q, X) { const g = q.p.y + X.r * .6; for (let i = X.n - 1; i >= 0; i--) { const x = q.p.x - cos(X.a) * i * X.s * 1.1, y = g - sin(X.a) * i * X.s * 1.1, h = X.s * (1 - i * .18) * (1 + sin(q.t * 30 + i) * .1); X.fig(x, y - h * .4, h, X.pe ? -PI / 2 : X.a); } },
   nada() {},
 };
+// v178: com corpo de energia, quem gira em volta aponta para onde vai, e quem brota do chão sobe
+const MOVE = {
+  volta(k, q, X) { for (let i = 0; i < X.n; i++) { const z = q.t * 9 + i / X.n * TAU; X.fig(q.p.x + cos(z) * X.s * 1.15, q.p.y + sin(z) * X.s * .85, X.s * .62, z + PI / 2); } },
+  helice(k, q, X) { const L = []; for (let i = 0; i < X.n; i++) L.push(q.t * 13 + i / X.n * TAU); L.sort((a, b) => cos(a) - cos(b)); for (const z of L) X.loc(cos(z) * X.s * .3, sin(z) * X.s * 1.1, X.s * (.66 + .1 * cos(z)), cos(z) * .45); },
+  solo(k, q, X) { const g = q.p.y + X.r * .6; for (let i = X.n - 1; i >= 0; i--) { const x = q.p.x - cos(X.a) * i * X.s * 1.2, y = g - sin(X.a) * i * X.s * 1.2, h = X.s * (1 - i * .16) * (1 + sin(q.t * 24 + i) * .08); X.fig(x, y - h * .45, h, X.pe ? PI / 2 - cos(X.a) * .35 : X.a); } },
+};
 function projetil(T, s) {
-  const B = base(T, s), P = cor(s.p, T.P), fig = s.fig || 'bola', mov = MOV[s.mov] || (s.n > 1 ? MOV.tres : MOV.reto), n = s.n || 1, chao = s.mov === 'solo';
-  return { ...B, P: T.P,
-    prep(c) { const [x, y, a] = boca(c), F = forca(c.g), pw = +c.g.pw || 40, H = alto(c.f); peca.fig({ n: fig === 'tornado' || fig === 'onda' || s.mov === 'queda' || chao ? 'bola' : fig, P, d: .13, dura: 1, ent: .1, fn: () => { const z = boca(c); return [z[0], z[1], H * .22 * F * (s.s || 1), z[2]]; } });
-      estouro({ ...T, sobe: 0, g: T.g * .3 }, { x, y, gy: c.f.y }, 12, 4 + pw / 25, .45); if (pw >= 80) peca.onda({ x, y, r1: H * .5 * F, ach: 1, cam: 'frente', w: 7, P, d: .22, dl: .06 }); if (pw >= 120) { peca.onda({ x: c.f.x, y: c.f.y, r1: H * 1.1, w: 11, P, d: .35 }); poeira({ x: c.f.x, gy: c.f.y }, 6, H * .6); }
+  const P = cor(s.p, T.P), mt = materia(T, s); s._m = mt || 'luz'; s._P = P; const bt = batidaDe(T, mt), B = base(T, s), fig = s.fig || 'bola', mov = (mt && MOVE[s.mov]) || MOV[s.mov] || (s.n > 1 ? MOV.tres : MOV.reto), n = s.n || 1, chao = s.mov === 'solo';
+  const muitos = n > 1, cd = s.mov === 'fila' || s.mov === 'volta' ? .42 : muitos ? .62 : 1, me = mt === 'anel' ? 1.15 : mt === 'tornado' ? 1.25 : mt === 'nuvem' ? 1.1 : muitos ? .82 : .98;   // quanto da cauda aparece e o tamanho do corpo
+  const folhas = [['c', mt || 'luz', P], ['e', bt, P], ['e', 'choque', P]];
+  return { ...B, P: T.P, folhas,
+    prep(c) { const [x, y, a] = boca(c), F = forca(c.g), pw = +c.g.pw || 40, H = alto(c.f), S0 = min(H * .3, 30) * F * min(1.3, s.s || 1);
+      peca.batida({ mat: bt, tipo: T.nome, P, x, y, R: S0 * 2.3, d: .15, rev: 1, al: .9, luz: .4 });   // a energia se junta na boca
+      peca.energia({ mat: mt && mt !== 'tornado' && mt !== 'anel' ? mt : 'luz', tipo: T.nome, P, d: .14, dura: 1, ent: .13, cauda: .3, fn: () => { const z = boca(c); return [z[0], z[1], S0 * .8, z[2]]; } });
+      peca.batida({ mat: 'choque', tipo: T.nome, P, x, y, R: S0 * (1.5 + pw / 160), d: .26, dl: .12, al: .8, luz: .3 });   // clarão da saída
+      fagulhas(P, x, y, 6 + pw / 20, 120, 420, a - .8, a + .8); if (pw >= 80) peca.onda({ x, y, r1: H * .5 * F, ach: 1, cam: 'frente', w: 7, P, d: .22, dl: .06 }); if (pw >= 120) { peca.onda({ x: c.f.x, y: c.f.y, r1: H * 1.1, w: 11, P, d: .35 }); poeira({ x: c.f.x, gy: c.f.y }, 6, H * .6); }
       if (s.mov === 'queda') peca.raia({ x: c.f.x, y: y - H * .3, a: -PI / 2, r0: 0, r1: H * 2.4, w: 12, P, d: .3 }); },
     lanca(p) { return { p, g: p.g, M: this, m: forca(p.g), t: 0, ac: 0, al: alvoDe(p.dono) }; },
-    voa(q, dt) { const p = q.p, a = atan(p.vy, p.vx), tr = s.tr || T.tr; if (tr === 'nao') return; q.ac += dt * (s.tx || 34) * (OPC.curto ? .5 : 1); const S = tam(p.g, s); let y = p.y; if (chao) y = p.y + (p.dono ? p.dono.raio : 30) * .6;
+    voa(q, dt) { const p = q.p, a = atan(p.vy, p.vx), tr0 = s.tr || T.tr, tr = mt && !/^(folha|floco|raio|anel)$/.test(tr0) || tr0 === 'fumo' ? 'bloco' : tr0; if (tr0 === 'nao') return; q.ac += dt * (s.tx || 34) * (mt ? .6 : .8) * (OPC.curto ? .5 : 1); const S = tam(p.g, s); let y = p.y; if (chao) y = p.y + (p.dono ? p.dono.raio : 30) * .6;
       if (s.mov === 'queda') { q.ac = min(q.ac, 1); const al = q.al, r = al ? max(0, hyp(al.x - p.x, al.y - p.y) - al.raio) : 0; y = p.y - min(520, r * 1.15); }
       while (q.ac >= 1) { q.ac--; const o = rr(-.7, .7) * S; if (tr === 'anel') { if (rnd() < .3) peca.onda({ x: p.x, y, r0: 4, r1: S * 1.1, ach: 1, cam: 'atras', w: 6, P: T.P, d: .28 }); continue; } if (tr === 'raio') { if (rnd() < .4) { const z = rnd() * TAU; peca.raio({ x0: p.x, y0: y, x1: p.x + cos(z) * S * 1.9, y1: y + sin(z) * S * 1.9, passo: 16, amp: 9, w: 5, ramos: 0, formas: 1, d: .1, P: T.P }); } continue; }
         peca.particula({ forma: tr, x: p.x - cos(a) * S * .6 - sin(a) * o, y: y - sin(a) * S * .6 + cos(a) * o, vx: -cos(a) * 50 + rr(-30, 30), vy: -sin(a) * 50 + rr(-30, 30) + (chao ? -rr(60, 220) : T.g < 0 ? -50 : 20), g: chao ? 700 : 0, dr: 1.5, vr: 4, s: rr(T.s[0], T.s[1]) * .85, d: rr(.25, .45), P: T.P, ci: pega(T.ci), cam: rnd() < .5 ? 'atras' : 'frente', seg: T.seg, bal: T.bal, rot: tr === 'chama' ? a + PI : rnd() * TAU }); } },
-    pinta(k, q) { const p = q.p, a = atan(p.vy, p.vx), S = tam(p.g, s) * (.45 + .55 * sai(q.t / .12)), giro = s.giro ? q.t * 15 * sg(a) : 0, ca = cos(a), sa = sin(a), fu = (x, y, z, an) => figura(k, fig, x, y, z, an, P, { t: q.t, sd: p.id || 0, u: 1, ach: s.ach });
-      mov(k, q, { s: S, n, a, gi: giro, giro: s.giro, d: sg(a), r: p.dono ? p.dono.raio : 30, pe: s.empe, fig: fu, loc: (u, v, z, g = giro) => fu(p.x + ca * u - sa * v, p.y + sa * u + ca * v, z, a + g) }); if (s.f2) figura(k, s.f2, p.x, p.y, S * .55, a - q.t * 6, cor(s.p2, P), { t: q.t, u: 1 }); },
-    impacto(c, v) { if (v.st) return pegou(T, s, c, v); const R = raio(c, v, s); if (s.mov === 'queda' || s.bate) peca.fig({ n: s.bate || fig, P, x: c.x, y: c.y, s: R * .8, a: s.mov === 'queda' ? PI / 2 : c.ang, vr: s.giro ? 8 : 0, d: .16 }); impactoBase(T, s, c, v, R); },
+    pinta(k, q) { const p = q.p, a = atan(p.vy, p.vx), S = tam(p.g, s) * (.45 + .55 * sai(q.t / .12)), giro = !mt && s.giro ? q.t * 15 * sg(a) : 0, ca = cos(a), sa = sin(a), lz = OPC.calmo ? 0 : .28; let nv = 0;
+      const corpo = (x, y, z, an) => { halo(k, T.nome, x, y, z * (muitos ? 2.6 : 3.6), muitos ? .32 : .6); cometa(k, mt, P, x, y, z * me, an, q.t, { cauda: cd * min(1, .25 + q.t * 5), luz: mt === 'rocha' || mt === 'lodo' ? 0 : lz, sd: nv++ * 5 }); };
+      if (!mt) { halo(k, T.nome, p.x, chao ? p.y + 10 : p.y, S * 3.4, .55); if (s.mov !== 'queda' && s.mov !== 'arco' && !chao) cometa(k, 'luz', P, p.x, p.y, S * .8, a, q.t, { cauda: min(1, .25 + q.t * 5), al: .8, luz: lz }); }
+      const fu = mt ? corpo : (x, y, z, an) => figura(k, fig, x, y, z, an, P, { t: q.t, sd: p.id || 0, u: 1, ach: s.ach });
+      mov(k, q, { s: S, n, a, gi: giro, giro: !mt && s.giro, d: sg(a), r: p.dono ? p.dono.raio : 30, pe: s.empe, fig: fu, loc: (u, v, z, g = giro) => fu(p.x + ca * u - sa * v, p.y + sa * u + ca * v, z, a + g) }); if (s.f2 && !mt) figura(k, s.f2, p.x, p.y, S * .55, a - q.t * 6, cor(s.p2, P), { t: q.t, u: 1 }); },
+    impacto(c, v) { if (v.st) return pegou(T, s, c, v); const R = raio(c, v, s); if (s.bate || s.mov === 'queda' && !mt) peca.fig({ n: s.bate || fig, P, x: c.x, y: c.y, s: R * .8, a: s.mov === 'queda' ? PI / 2 : c.ang, vr: s.giro ? 8 : 0, d: .16 }); impactoBase(T, s, c, v, R); },
     resto(c, v) { if (!v.st) restoBase(T, s, c, v); },
   };
 }
@@ -201,29 +233,31 @@ function jato(T, s) {
   const B = base(T, s), P = cor(s.p, T.P); return { ...B, linha: 1,
     prep(c) { const [x, y] = boca(c), H = alto(c.f), F = forca(c.g); estouro({ ...T, sobe: 0 }, { x, y, gy: c.f.y }, 14, 8, .5); peca.onda({ x, y, r1: H * .7 * F, ach: 1, cam: 'frente', w: 9, P, d: .28 }); if ((+c.g.pw || 0) >= 100) { peca.onda({ x: c.f.x, y: c.f.y, r1: H * 1.2, w: 11, P, d: .35 }); poeira({ x: c.f.x, gy: c.f.y }, 6, H * .6); } },
     canal(c, dt, u) { junta(T, c.f, dt, 20 + u * 40, 1.1); },
-    corpo(c, dt) { const f = c.f, b = f.feixe; if (!b || !(b.len > 40)) return; c.acF = (c.acF || 0) + dt * (s.tx || 16) * (OPC.curto ? .5 : 1); while (c.acF >= 1) { c.acF--; const [x, y] = meio(f), a = b.ang, L = b.len, o = (s.lado ? (c.ld = -(c.ld || 1)) * s.lado : rr(-1, 1)) * alto(f) * .22, vv = 900; const D0 = clamp(L / vv, .08, .5); if (s.fig) peca.fig({ n: s.fig, P, d: D0 * (OPC.curto ? 2 : 1), dura: 1, x: x + cos(a) * f.raio - sin(a) * o, y: y + sin(a) * f.raio + cos(a) * o, vx: cos(a) * vv, vy: sin(a) * vv, s: alto(f) * .13 * (s.s || 1), a, vr: s.giro ? 12 : 0, ent: .05, vai: () => !!f.feixe }); } },   // v171: as figuras somem junto com o jato
-    impacto(c, v) { impactoBase(T, { ...s, co: null }, c, { ...v, m: v.m * .8 }, raio(c, v, { s: .8 })); },
+    corpo(c, dt) { const f = c.f, b = f.feixe; if (!b || !(b.len > 40)) return; c.acF = (c.acF || 0) + dt * 26 * (OPC.curto ? .4 : 1); while (c.acF >= 1) { c.acF--; const [x, y] = meio(f), a = b.ang, u = rr(.1, .95) * b.len, l = rnd() < .5 ? -1 : 1, o = l * alto(f) * .2, fl = T.nome === 'ICE' && rnd() < .4; peca.particula({ forma: fl ? 'floco' : 'bloco', P, ci: 4, x: x + cos(a) * u - sin(a) * o, y: y + sin(a) * u + cos(a) * o, vx: cos(a) * rr(180, 420) - sin(a) * l * rr(40, 150), vy: sin(a) * rr(180, 420) + cos(a) * l * rr(40, 150), g: T.nome === 'FIRE' ? -200 : 160, dr: 2, s: rr(6, 12), d: rr(.2, .4), vr: 4 }); } },   // v178: fagulhas que se soltam do jato (antes eram ícones andando em fila)
+    impacto(c, v) { impactoBase(T, { ...s, co: null, _m: MT[T.nome], _P: P }, c, { ...v, m: v.m * .8 }, raio(c, v, { s: .62 })); },
     leve(c, v) { estouro(T, c, c.H * .3, 4, .7); }, erra() {},
   };
 }
-// onda em volta do corpo
+// onda em volta do corpo. v178: o anel principal é feito da matéria do tipo (mar em pé, muro de fogo, anel de raios, de luz...)
+const RODA = { FIRE: ['labareda', 1], WATER: ['mar', 1], POISON: ['mar', 1], ELECTRIC: ['raio'], NORMAL: ['luz'], PSYCHIC: ['espiral'], FAIRY: ['luz'], GRASS: ['luz'], BUG: ['luz'], DRAGON: ['labareda', 1], FLYING: ['luz'], DARK: ['labareda', 1], GHOST: ['labareda', 1], ICE: ['gelo'] };
 function emVolta(T, s) {
-  const B = base(T, s), P = cor(s.p, T.P); return { ...B,
+  const B = base(T, s), P = cor(s.p, T.P), rm = RODA[T.nome]; return { ...B, folhas: [...(rm ? [['j', rm[0], P]] : []), ['e', batidaDe(T, null), T.P]],
     prep(c) { peca.jorro(5, { forma: T.carga === 'fumo' ? 'bloco' : T.carga, x: c.f.x, y: meio(c.f)[1], r: 20, v0: 60, v1: 160, d0: .15, d1: .25, s0: 10, s1: 16, P: T.P, ci: [3, 4] }); },
     onda(c, e) { const f = c.f, R = e.R || c.g.alc, [x, y] = meio(f), H = alto(f), n = s.n || 14, F = forca(c.g);
-      for (let i = 0; i < (s.an || 2); i++) peca.onda({ x: f.x, y: s.ar ? y : f.y, r0: 14, r1: R * (1 - i * .24), ach: s.ar ? .8 : .62, w: 15 * F - i * 3, P, ci: 2 + i % 3, d: .42, dl: i * .07, cam: s.ar ? 'frente' : 'chao' });
+      if (rm) peca.roda({ mat: rm[0], empe: rm[1], P, x: f.x, y: s.ar && !rm[1] ? y : f.y, r1: R * .95, ach: s.ar ? .8 : .62, h: rm[1] ? min(H * .55, 52) * F : min(H * .2, 20) * F, d: .62 });
+      for (let i = rm ? 1 : 0; i < (s.an || 2); i++) peca.onda({ x: f.x, y: s.ar ? y : f.y, r0: 14, r1: R * (1 - i * .24), ach: s.ar ? .8 : .62, w: 15 * F - i * 3, P, ci: 2 + i % 3, d: .42, dl: i * .07, cam: s.ar ? 'frente' : 'chao' });
       if (s.cr) peca.racha({ x: f.x, y: f.y, r: R * .9, n: 11, P: PAL.ROCK, d: 1 });
-      if (s.fig) for (let i = 0; i < n; i++) { const a = i / n * TAU + rr(-.1, .1), so = s.pula ? 1 : 0, dl = rr(0, .05); peca.fig({ n: s.fig, P, d: s.dur || .5, dl, ent: .06, fn: (q, u) => { const r = R * (.12 + .84 * sai(u * 1.15)), z = so ? sin(min(1, u * 1.1) * PI) * H * .55 : 0, an = s.vira ? a + u * s.vira : a; return [f.x + cos(an) * r, (s.ar ? y : f.y - H * .12) + sin(an) * r * .62 - z, H * (s.f || .2) * (1 + u * .3), s.empe ? 0 : s.fig === 'onda' ? (cos(a) < 0 ? PI : 0) : s.giro ? q.t * 9 : an]; } }); }
+      if (s.fig && !(rm && rm[1] && /^(onda|chama)$/.test(s.fig))) for (let i = 0; i < n; i++) { const a = i / n * TAU + rr(-.1, .1), so = s.pula ? 1 : 0, dl = rr(0, .05); peca.fig({ n: s.fig, P, d: s.dur || .5, dl, ent: .06, fn: (q, u) => { const r = R * (.12 + .84 * sai(u * 1.15)), z = so ? sin(min(1, u * 1.1) * PI) * H * .55 : 0, an = s.vira ? a + u * s.vira : a; return [f.x + cos(an) * r, (s.ar ? y : f.y - H * .12) + sin(an) * r * .62 - z, H * (s.f || .2) * (1 + u * .3), s.empe ? 0 : s.fig === 'onda' ? (cos(a) < 0 ? PI : 0) : s.giro ? q.t * 9 : an]; } }); }
       if (s.raios) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rr(-.15, .15); peca.raio({ x0: x, y0: y, x1: f.x + cos(a) * R * .95, y1: f.y + sin(a) * R * .6, passo: 34, amp: 17, w: 8 * F, ramos: 1, d: rr(.28, .42), P }); }
       if (s.esp2) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = R * rr(.45, .85), q = { x: f.x + cos(a) * r, gy: f.y + sin(a) * r * .62, H: H * .9 }; peca.cristais({ x: q.x, y: q.gy, P, d: .5, dl: r / R * .15, cam: sin(a) > 0 ? 'frente' : 'atras', L: [-1, 0, 1].map(z => ({ x: z * 13, a: -PI / 2 + z * .35, h: H * (z ? .4 : .75), w: 9 })) }); }
       if (s.torre) peca.coluna({ est: s.torre, x: f.x, y: f.y, h: H * 2, w: H * .4, P, d: .5, cam: 'atras' }); },
   };
 }
 function leque(T, s) {
-  const B = base(T, s), P = cor(s.p, T.P); return { ...B,
+  const B = base(T, s), P = cor(s.p, T.P); return { ...B, folhas: [...(s.fig === 'chama' ? [['c', 'fogo', P]] : []), ['e', batidaDe(T, null), T.P]],
     prep(c) { const [x, y] = boca(c); peca.onda({ x, y, r1: alto(c.f) * .45, ach: 1, cam: 'frente', w: 7, P, d: .2 }); },
     cone(c, e) { const f = c.f, [x, y] = meio(f), H = alto(f), R = e.R, n = max(6, Math.round((s.n || 18) * (OPC.curto ? .5 : 1))), vel = R * 2.4;
-      for (let i = 0; i < n; i++) { const a = e.ang + (hs(i, 2) - .5) * (s.abre || .95), v = vel * rr(.85, 1.1), dl = i / n * .16; peca.fig({ n: s.fig, P: s.p2 && i % 2 ? PAL[s.p2] : P, d: R / v, dl, x: x + cos(a) * f.raio, y: y + sin(a) * f.raio, vx: cos(a) * v, vy: sin(a) * v, s: H * (s.f || .15) * rr(.8, 1.3), a, vr: s.giro ? 12 : 0, ent: .08, ach: s.ach }); }
+      for (let i = 0; i < n; i++) { const a = e.ang + (hs(i, 2) - .5) * (s.abre || .95), v = vel * rr(.85, 1.1), dl = i / n * .16; peca.fig({ n: s.fig, P: s.p2 && i % 2 ? PAL[s.p2] : P, d: R / v, dl, x: x + cos(a) * f.raio, y: y + sin(a) * f.raio, vx: cos(a) * v, vy: sin(a) * v, s: H * (s.f || .15) * (s.fig === 'chama' ? 1.7 : 1) * rr(.8, 1.3), a, vr: s.giro ? 12 : 0, ent: .08, ach: s.ach }); }
       peca.jorro(8, { forma: T.f[1], x: x + cos(e.ang) * f.raio, y: y + sin(e.ang) * f.raio, a0: e.ang - .45, a1: e.ang + .45, v0: vel * .5, v1: vel, dr: 1, d0: .25, d1: .42, s0: 10, s1: 18, P: T.P, ci: T.ci });
       if (s.arcos) for (let i = 0; i < s.arcos; i++) peca.fig({ n: 'anel', P, d: .4, dl: i * .06, a: e.ang, ach: .3, fn: (q, u) => [x + cos(e.ang) * R * u, y + sin(e.ang) * R * u, 12 + R * .3 * u, e.ang] }); },
   };
@@ -283,6 +317,6 @@ function sonsDo(forma) { return (l, g) => { const r = {}; if (!l.length && g && 
 export function lote(tipo, texto, forma) {
   const feitos = []; for (const l of texto.trim().split('\n')) { const i = l.indexOf('|'); if (i < 0) continue; const nome = l.slice(0, i).trim(), g = forma(nome); if (!g) { console.warn('golpe sem ficha', nome); continue; } if (Object.prototype.hasOwnProperty.call(MODELOS, nome)) continue; const s = ler(l.slice(i + 1)), fm = g.forma, T = { ...(TIPO[tipo]) };
     if (s.t2) T.t2 = TIPO[s.t2]; if (s.pt) { T.P = PAL[s.pt] || T.P; } if (s.mk === 'nao') T.mk = null;
-    const mk = MOVIDO.has(fm) ? contato : ARQ[fm]; if (!mk) continue; const M = mk(T, s, fm); if (MOVIDO.has(fm)) { M.movido = 1; M.prep = () => {}; M.trilha = null; M.carrega = () => {}; } M.som = null; M.sons = sons(fm); M.tipo = tipo; M.linhaTxt = l; MODELOS[nome] = M; feitos.push(nome); }
+    const mk = MOVIDO.has(fm) ? contato : ARQ[fm]; if (!mk) continue; const M = mk(T, s, fm); if (MOVIDO.has(fm)) { M.movido = 1; M.prep = () => {}; M.trilha = null; M.carrega = () => {}; } M.folhas = M.folhas || (fm === 'si' ? null : [['e', batidaDe(T, null), T.P], ...(fm === 'feixe' ? folhasDoJato(g) : [])]); for (const e of ((s.co || '') + ',' + (s.torre || '')).split(',')) if (COL[e] && M.folhas) M.folhas = [...M.folhas, ['j', COL[e][0], T.P], ['e', COL[e][1], T.P]]; M.som = null; M.sons = sons(fm); M.tipo = tipo; M.linhaTxt = l; MODELOS[nome] = M; feitos.push(nome); }
   return feitos;
 }

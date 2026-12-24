@@ -5,6 +5,7 @@
 // garras, mandíbulas, punho...) -> impacto grande (estrela, anel, detritos, poeira, kit do elemento) -> resto (fumaça/brasas/rachaduras).
 import { registrar } from './pxreg.js';
 import { ondaTorta } from './onda.js';
+import { fumaca } from './energia.js';
 import { Pix } from './fx.js';
 const MOVEL = new Set(['voo', 'cavar', 'rola', 'sombra', 'barrigada', 'chute', 'prende']);   // movimento especial do corpo: continua desenhado aqui
 import { tem } from './px_modelo.js';   // v168: golpes que já têm animação nova ficam fora daqui
@@ -91,7 +92,7 @@ const DES = {
   puf(k, q, u) {
     const r = q.r0 + (q.r1 - q.r0) * u, ud = uf(u), P = q.P; let ol = P[3], bo = P[1], sh = P[2], hl = P[0];
     if (q.cool) { if (u < .28) { ol = P[2]; bo = P[0]; sh = P[1]; hl = P[0]; } else if (u < .62) { ol = P[3]; bo = P[1]; sh = P[2]; hl = P[0]; } else { ol = P[3]; bo = P[2]; sh = P[3]; hl = P[1]; } }
-    const x = q.x, y = q.y; disco(k, x, y, r + N, ol, ud); disco(k, x, y, r, sh, ud); disco(k, x - r * .14, y - r * .16, r * .84, bo, ud); disco(k, x - r * .3, y - r * .32, r * .42, hl, ud);
+    fumaca(k, q.x, q.y, r * 1.5, u < .25 ? hl : bo, u < .1 ? u / .1 : 1 - Math.max(0, u - .35) / .65, (q.x | 0) % 2);   // v178: fumaça com volume
   },
   blk(k, q, u) { const s = q.s, ud = uf(u), g = (q.sd ??= rnd() * 9) + q.t * (q.sd > 4.5 ? 9 : -9), P = (r, d) => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = r * (.82 + .3 * Math.abs(Math.sin(q.sd * 3 + i * 2.1))); return [q.x + s / 2 + Math.cos(a) * l - d, q.y + s / 2 + Math.sin(a) * l * .9 - d]; });
     if (q.ol) forma(k, P(s * .56 + 3, 0), q.ol, ud); forma(k, P(s * .6, 0), q.c, ud); },
@@ -401,7 +402,7 @@ function update(dt, L) {
 // ---------------------------------------------------------------------------------------------------------------- desenho
 function nuvem(k, q, u) {   // Play Rough: nuvem de briga que balança
   const ud = uf(u), P = q.P, H = q.H, j = () => Math.sin(q.t * 34 + 1) * 4;
-  for (const [dx, dy, r] of [[0, 0, .55], [-.45, .1, .38], [.45, -.05, .4], [-.15, -.4, .34], [.2, .4, .36], [-.4, .42, .3], [.5, .38, .28]]) { const x = q.x + dx * H + j() * (dx > 0 ? 1 : -1), y = q.y + dy * H + (dy > 0 ? 1 : -1) * j() * .5; disco(k, x, y, r * H + N, P[3], ud); disco(k, x, y, r * H, P[2], ud); disco(k, x - r * H * .12, y - r * H * .14, r * H * .84, P[1], ud); disco(k, x - r * H * .3, y - r * H * .3, r * H * .4, P[0], ud); }
+  for (const [dx, dy, r] of [[0, 0, .55], [-.45, .1, .38], [.45, -.05, .4], [-.15, -.4, .34], [.2, .4, .36], [-.4, .42, .3], [.5, .38, .28]]) { const x = q.x + dx * H + j() * (dx > 0 ? 1 : -1), y = q.y + dy * H + (dy > 0 ? 1 : -1) * j() * .5; fumaca(k, x, y, r * H * 1.5, P[1], u > .75 ? (1 - u) / .25 : 1, dx < 0); }
 }
 function pontoMarca(k, x, y, R, P, u, fase) {   // zona que vai ser atingida (telegrafo do golpe)
   const ry = R * .62, pul = fase ? 1 : .5 + .5 * Math.sin(L0.t * 9); elipse(k, x, y, R, ry, FUMO[3], .83); aneis(k, x, y, R, ry, 3, P[3], 0); aneis(k, x, y, R, ry, 1, P[1], 0); k.save(); k.globalAlpha *= pul; aneis(k, x, y, R, ry, 1, P[0], 0); k.restore();

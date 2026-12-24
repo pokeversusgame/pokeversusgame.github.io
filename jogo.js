@@ -236,7 +236,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
     on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   if(!opts.previa)AR.novo(L,arenaSel,MAPA);else AR.novo({},arenaSel,MAPA);montarHud();if(!opts.previa){tela('luta');if(!on&&L.trn[0]&&L.trn[1]){vis.inicio+=VS_T;L.f.forEach(f=>f._ent.t-=VS_T)}}   // v174: antes da primeira bola, os dois treinadores frente a frente (VS)
-  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega()]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
+  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega()]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();MOD.aquece(L.f.flatMap(f=>f.golpes));AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
 }
 // v174: abertura. Os dois treinadores frente a frente (VS, só fora do online: lá a tela de adversário encontrado já faz isso) e, em seguida,
@@ -403,6 +403,7 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
     const NM=s=>String(s||'').toUpperCase();
     const txt=e.luta?'BEAM CLASH!':e.explode?'STALEMATE! BOTH HIT':e.venceu!=null?NM(e.gv)+' WINS THE CLASH!':e.res==='anula'?'CANCELLED OUT!':e.res==='passa'?NM(e.gv)+' BREAKS THROUGH!':e.res==='engole'?NM(e.gv)+' ABSORBS IT!':e.res==='corta'?NM(e.gv)+' CUTS THE BEAM!':'CLASH!';
     const ld=e.venceu!=null?e.venceu:e.lado;vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:ld===0?'#19D3FF':ld===1?'#FF3D6E':'#FFC83D',tam:38,d:1.1});
+    if(e.luta)for(const o of vis.nums)if(o.gp)o.t=99;   // v178: na luta de jatos a etiqueta do golpe cobria o aviso
     if(e.luta&&(L.f[0].feixe||{}).luta)vis.nums.push({x:e.x,y:y-90,t:-.4,txt:TQ()?'TAP YOUR MOVES FAST TO PUSH!':'MASH 1-4 TO PUSH!',cor:'#C8FF2E',peq:1});break}
   case 'recolhe':if(spr[e.f.lado])(vis.recolhe||(vis.recolhe=[])).push({sp:spr[e.f.lado],dir:e.f.dir,x:e.f.x,y:e.f.y,lado:e.f.lado,raio:e.f.raio,t:0,d:.3});if(!(e.f.lado===0&&AR.tem(0))&&!AR.visivel(e.f.lado,VIS))vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:e.f.nome.toUpperCase()+', COME BACK!',cor:'#fff',peq:1,caixa:e.f.lado});break;
   case 'entra':{const f=e.f;f.entrou=true;f._ent={t:0,d:.95};spr[f.lado]=sprTimes[f.lado][f.idx];montarHud();grito(f.dex);

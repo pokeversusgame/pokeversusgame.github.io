@@ -1,5 +1,6 @@
 // px_figuras.js — v171: as figuras dos golpes (punho, garra, folha, pedra, olho...), em pixel art por código.
 // Cada figura usa 5 tons [contorno, escuro, médio, claro, miolo]. Coordenadas de -1 a 1; quem chama dá o centro, o tamanho e o ângulo (figura aponta para +u).
+import { cometa } from './energia.js';
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos;
 // camadas: ['p', tom, pontos] polígono com contorno; 'f' sem contorno; ['l', tom, largura, pontos] linha; ['e', tom, u, v, ru, rv] elipse com contorno; 'd' sem contorno
 const D = {
@@ -52,7 +53,7 @@ const D = {
   engrenagem: null, estrela5: null, bola: null, bolha: null, chama: null, espiral: null, teia: null, anel: null, broca: null, presa: null, sol: null, gota: null, nuvem: null, tornado: null, olhar: null, floco: null, tri: null, cauda: null, corrente: null, disco: null, portal: null, onda: null,
 };
 const rot = (x, y, a, s, fl) => { const c = cos(a), n = sin(a); return (u, v) => { const p = u * s, q = v * s * fl; return [x + c * p - n * q, y + n * p + c * q]; }; };
-const ENG = 4;
+let ENG = 4;
 function via(k, L, p) { k.beginPath(); for (let i = 0; i < p.length; i += 2) { const q = L(p[i], p[i + 1]); i ? k.lineTo(q[0], q[1]) : k.moveTo(q[0], q[1]); } }
 // v175: o contorno das figuras é curvo. Cantos abertos viram curva que passa pelo ponto; cantos fechados ficam em ponta, só arredondados.
 // As de RETO (pedra, gelo, raio...) continuam facetadas, com a quina levemente gasta
@@ -83,12 +84,12 @@ const V = {
   estrela5(k, x, y, s, a, P) { const L = rot(x, y, a, s, 1); pol(k, L, est(5, .45), P, 3, 1); pol(k, rot(x, y, a, s * .55, 1), est(5, .45), P, 4); },
   engrenagem(k, x, y, s, a, P, o) { const L = rot(x, y, a + (o.t || 0) * 5, s, 1), p = []; for (let i = 0; i < 32; i++) { const g = i / 32 * TAU, r = i % 4 < 2 ? 1 : .74; p.push(cos(g) * r, sin(g) * r); } pol(k, L, p, P, 3, 1); eli(k, x, y, s * .52, s * .52, 0, P, 4); eli(k, x, y, s * .24, s * .24, 0, P, 1, 1); },
   bola(k, x, y, s, a, P, o) { const t = (o.t || 0) * 9; eli(k, x, y, s, s, 0, P, 2, 1); eli(k, x - s * .1, y - s * .12, s * .74, s * .74, 0, P, 3); k.lineCap = 'butt'; for (let i = 0; i < 2; i++) { k.strokeStyle = P[i ? 1 : 4]; k.lineWidth = Math.max(4, s * .2); k.beginPath(); k.arc(x, y, s * (i ? .82 : .5), t + i * 2.4, t + i * 2.4 + 1.7); k.stroke(); } eli(k, x - s * .22, y - s * .26, s * .27, s * .27, 0, P, 4); },
-  bolha(k, x, y, s, a, P) { k.strokeStyle = P[0]; k.lineWidth = 11; k.beginPath(); k.arc(x, y, s, 0, TAU); k.stroke(); k.strokeStyle = P[3]; k.lineWidth = 5; k.stroke(); eli(k, x - s * .35, y - s * .4, Math.max(3, s * .24), Math.max(3, s * .16), -.7, P, 4); k.strokeStyle = P[4]; k.lineWidth = 4; k.beginPath(); k.arc(x, y, s * .62, .3, 1.3); k.stroke(); },
+  bolha(k, x, y, s, a, P) { const g0 = k.globalAlpha, w = Math.max(1.2, s * .1); k.globalAlpha = g0 * .45; k.fillStyle = P[2]; k.beginPath(); k.arc(x, y, s, 0, TAU); k.fill(); k.globalAlpha = g0; k.strokeStyle = P[1]; k.lineWidth = w * 1.9; k.stroke(); k.strokeStyle = P[3]; k.lineWidth = w; k.stroke(); k.strokeStyle = P[4]; k.lineWidth = w * 1.1; k.lineCap = 'round'; k.beginPath(); k.arc(x, y, s * .7, .35, 1.25); k.stroke(); k.fillStyle = P[4]; k.beginPath(); k.ellipse(x - s * .36, y - s * .4, Math.max(1, s * .24), Math.max(1, s * .14), -.7, 0, TAU); k.fill(); },   // v178: de vidro (o contorno grosso parecia um símbolo)
   gota(k, x, y, s, a, P) { const L = rot(x, y, a, s, 1); pol(k, L, [-1.3, 0, -.2, -.6, .5, -.62, .95, 0, .5, .62, -.2, .6], P, 2, 1); pol(k, L, [-.9, -.04, -.1, -.42, .45, -.42, .5, -.06], P, 3); if (s > 9) pol(k, L, [.1, -.3, .5, -.3, .5, -.08, .1, -.08], P, 4); },
-  chama(k, x, y, s, a, P, o) { const t = (o.t || 0) * 11 + (o.sd || 0), w = sin(t) * .16, z = cos(t * 1.3) * .14, L = rot(x, y, a, s, 1), F = [-.88, 0, -.66, -.52, -.12, -.72, .36, -.66, .92 + z * .6, -.62 + w, .62, -.26, 1.38 + w * .5, z * .9, .58, .24, .78 - z * .6, .6 + w, .26, .66, -.12, .72, -.66, .52], f = (e, c, b) => pol(k, (u, v) => L(-.34 * (1 - e) + u * e, v * e), F, P, c, b); f(1, 1, 1); f(.82, 2); f(.6, 3); if (s > 9) f(.34, 4); },
+  chama(k, x, y, s, a, P, o) { cometa(k, 'fogo', P, x - cos(a) * s * .3, y - sin(a) * s * .3, s * .62, a + Math.PI, (o.t || 0) * 1.2, { cauda: .4, sd: Math.abs(o.sd || 0) * 3 | 0 }); },   // v178: fogo da energia.js (a cabeça embaixo, a ponta para onde a chama sobe)
   espiral(k, x, y, s, a, P, o) { const t = a + (o.t || 0) * 7, p = []; for (let i = 0; i <= 26; i++) { const g = i / 26, r = g, b = g * TAU * 1.9; p.push(cos(b) * r, sin(b) * r); } const L = rot(x, y, t, s, 1); lin(k, L, p, 13, P[0]); lin(k, L, p, 6, P[3]); },
   teia(k, x, y, s, a, P) { const L = rot(x, y, a, s, 1); for (const [w, c] of [[11, P[0]], [4, P[4]]]) { for (let i = 0; i < 4; i++) { const g = i * PI / 4; lin(k, L, [cos(g), sin(g), -cos(g), -sin(g)], w, c); } for (const r of [.42, .8]) { const p = []; for (let i = 0; i <= 8; i++) p.push(cos(i * PI / 4) * r, sin(i * PI / 4) * r); lin(k, L, p, w, c); } } },
-  anel(k, x, y, s, a, P, o) { const e = o.ach || .36; for (const [w, c] of [[17, P[0]], [9, P[2]], [4, P[4]]]) { k.strokeStyle = c; k.lineWidth = w; k.beginPath(); k.ellipse(x, y, s * e, s, a, 0, TAU); k.stroke(); } },
+  anel(k, x, y, s, a, P, o) { const e = o.ach || .36, w = Math.max(1.4, Math.min(5, s * .12)), g = k.globalAlpha; for (const [m, c, al] of [[4.2, P[2], .22], [2.2, P[2], .55], [1.2, P[3], 1], [.5, P[4], 1]]) { k.globalAlpha = g * al; k.strokeStyle = c; k.lineWidth = w * m; k.beginPath(); k.ellipse(x, y, s * e, s, a, 0, TAU); k.stroke(); } k.globalAlpha = g; },   // v178: anel de luz, sem contorno escuro
   disco(k, x, y, s, a, P, o) { eli(k, x, y, s, s * .4, a, P, 2, 1); eli(k, x, y, s * .66, s * .22, a, P, 4); },
   broca(k, x, y, s, a, P, o) { const L = rot(x, y, a, s, 1); pol(k, L, [-.9, -.62, 1.15, 0, -.9, .62], P, 2, 1); pol(k, L, [-.9, -.62, 1.1, 0, -.9, -.1], P, 3); const d = ((o.t || 0) * 5) % 1; for (let i = 0; i < 4; i++) { const u = -.9 + ((i + d) / 4) * 2, h = .62 * (1.15 - u) / 2.05; if (h > .05) lin(k, L, [u, -h, u + .3, h * .75], Math.max(4, s * .13), P[i % 2 ? 1 : 4], 'butt'); } },
   presa(k, x, y, s, a, P, o) { const ab = (1 - (o.u ?? 1)) * .95 + .02, L = rot(x, y, 0, s, 1);
@@ -108,7 +109,8 @@ const V = {
 // desenha a figura n em (x, y): s = meio tamanho, a = ângulo; as de camadas espelham sozinhas quando apontam para a esquerda
 const APEL = { faisca: 'raiozinho', caco: 'gelo', bloco: 'bolinha', fumo: 'nuvem' };
 export function figura(k, n, x, y, s, a, P, o = {}) {
-  if (s < 3) return; n = APEL[n] || n; reta = RETO.has(n); if (V[n]) return V[n](k, x, y, s, a, P, o); const F = D[n]; if (!F) return; const L = rot(x, y, a, s, o.fl ?? (cos(a) < -.01 ? -1 : 1));
+  if (s < 3) return; n = APEL[n] || n; ENG = Math.max(1.2, Math.min(4, s * .15));   // v178: contorno fino nas figuras pequenas
+  reta = RETO.has(n); if (V[n]) return V[n](k, x, y, s, a, P, o); const F = D[n]; if (!F) return; const L = rot(x, y, a, s, o.fl ?? (cos(a) < -.01 ? -1 : 1));
   let corpo = null; for (const c of F) { if (c[0] === 'p') { pol(k, L, c[2], P, c[1], true); corpo = c[2]; } else if (c[0] === 'f') { if (corpo && s > 13) { k.save(); viaC(k, L, corpo); k.clip(); pol(k, L, c[2], P, c[1]); k.restore(); } else pol(k, L, c[2], P, c[1]); } else if (c[0] === 'l') lin(k, L, c[3], Math.max(3, c[2] * s), P[c[1]]); else { const q = L(c[2], c[3]); eli(k, q[0], q[1], c[4] * s, c[5] * s, a, P, c[1], c[0] === 'e'); } }
 }
 export const FIGURAS = new Set([...Object.keys(D).filter(n => D[n]), ...Object.keys(V), ...Object.keys(APEL)]);

@@ -14,17 +14,17 @@ Thunder|raio ceu w=20 ramos=4 cr ch
 Thunder Cage|raio gaiola w=9 ramos=1
 Thunder Shock|raio w=7 amp=26 passo=30 ramos=1
 Thunder Wave|tiro anel mov=aneis n=3 tr=raio pega=raiozinho j=volta ele
-Eerie Impulse|tiro espiral giro s=1.2 tr=raio pega=divisa j=cai ele p=GHOST
+Eerie Impulse|tiro espiral giro s=1.2 tr=raio pega=divisa j=cai ele p=GHOST m=raio
 Charge Beam|jato raiozinho giro tx=20
 Discharge|onda raios an=2
 Overdrive|onda nota n=12 ar an=3 f=.17 raios
 Parabolic Charge|onda raiozinho n=10 vira=1.2 giro dr drp=ELECTRIC drf=raiozinho
 Electro Ball|tiro bola tr=raio giro
 Electroweb|tiro teia s=1.3 giro tr=faisca im=teia ims=1.2 imd=.7
-Volt Switch|tiro raiozinho mov=volta n=4 tr=raio s=1.1
+Volt Switch|tiro raiozinho mov=volta n=4 tr=raio s=1.1 m=raio
 Zap Cannon|tiro bola s=1.25 tr=raio f2=raiozinho cr ch
-Electro Shot|tiro agulha mov=helice n=3 s=1.3 tr=raio co=luz
-Rising Voltage|tiro raiozinho mov=solo n=3 empe tr=faisca co=luz
+Electro Shot|tiro agulha mov=helice n=3 s=1.3 tr=raio co=luz m=raio
+Rising Voltage|tiro raiozinho mov=solo n=3 empe tr=faisca co=luz m=raio
 Wildbolt Storm|tiro tornado s=1.3 tr=raio p=FLYING t2=FLYING
 Nuzzle|soco cabeca f=.8 so=raiozinho
 Spark|corpo aura=raiozinho
@@ -45,26 +45,26 @@ Magnetic Flux|orbita anel,raiozinho n=6 ele
 L('GRASS', `
 Energy Ball|tiro bola f2=petala tr=bloco
 Absorb|tiro bola s=.8 tr=bolha dr
-Bullet Seed|tiro semente mov=fila n=3 s=.8 tr=bloco
+Bullet Seed|tiro semente mov=fila n=3 s=.8 tr=bloco m=planta
 Giga Drain|tiro bola mov=helice n=3 s=1.1 dr im=espiral
 Grav Apple|tiro bola mov=queda s=1.1 p=ROSA co=raiz tr=folha
 Leaf Storm|tiro folha mov=helice n=6 s=1.15 tr=folha tx=60 giro ch
 Leaf Tornado|tiro tornado s=1.2 tr=folha
 Magical Leaf|tiro folha n=3 tr=estrela5 p=AURORA
 Mega Drain|tiro bola mov=helice n=2 dr
-Seed Bomb|tiro semente mov=arco n=3 s=1.05 tr=fumo ch
+Seed Bomb|tiro semente mov=arco n=3 s=1.05 tr=fumo ch m=planta
 Seed Flare|tiro sol s=1.4 giro tr=petala co=luz ch
 Apple Acid|tiro gota n=3 p=CURA t2=POISON mov=arco
 Frenzy Plant|tiro tora mov=solo n=4 empe s=1.25 tr=folha co=raiz cr
 Grass Pledge|tiro folha mov=solo n=3 empe co=raiz,luz
-Matcha Gotcha|tiro espiral s=1.2 giro tr=gota dr
-Syrup Bomb|tiro ovo mov=arco p=FIRE s=1.1 tr=gota im=teia imp=FIRE
+Matcha Gotcha|tiro espiral s=1.2 giro tr=gota dr m=vortice
+Syrup Bomb|tiro ovo mov=arco p=FIRE s=1.1 tr=gota im=teia imp=FIRE m=lodo
 Sleep Powder|tiro nuvem n=3 tr=fumo pega=zz j=sobe nuv sp=FLYING
 Grass Whistle|tiro nota mov=zigue n=1 tr=folha pega=nota,zz j=volta
 Spore|tiro cogumelo s=1.1 tr=bolha pega=cogumelo,zz j=cai nuv
 Stun Spore|tiro nuvem n=2 p=ELECTRIC tr=bloco pega=raiozinho j=fecha nuv sp=ELECTRIC ele
 Cotton Spore|tiro nuvem mov=volta n=4 p=ALGODAO sp=ALGODAO tr=nao pega=nuvem j=fecha
-Strength Sap|tiro raiozinho mov=helice n=2 pega=divisa j=cai p=CURA
+Strength Sap|tiro raiozinho mov=helice n=2 pega=divisa j=cai p=CURA m=planta
 Leaf Blade|corte lamina via=arco corte=2 len=1.7
 Power Whip|soco cauda via=marreta f=1.3 corte=1 ch cr
 Wood Hammer|soco martelo via=marreta f=1.35 p=TERRA cr ch
@@ -96,11 +96,11 @@ Ice Fang|boca presa via=dentro co=gelo
 Avalanche|soco pedra n=5 via=cima p=ICE cr
 Ice Punch|soco punho co=gelo
 Blizzard|area floco n=20 f=20 neve giro vento=180
-Freeze-Dry|tiro floco s=1.3 giro tr=fumo co=gelo im=floco
+Freeze-Dry|tiro floco s=1.3 giro tr=fumo co=gelo im=floco m=gelo
 Frost Breath|tiro nuvem mov=fila n=3 tr=fumo s=1.1
-Glaciate|tiro onda s=1.3 tr=floco co=gelo cr
+Glaciate|tiro onda s=1.3 tr=floco co=gelo cr m=gelo
 Ice Shard|tiro espinho n=3 s=.95 tr=floco
-Icicle Spear|tiro agulha mov=fila n=3 s=1.4 tr=floco
+Icicle Spear|tiro agulha mov=fila n=3 s=1.4 tr=floco m=gelo
 Ice Hammer|soco martelo via=marreta f=1.3 co=gelo cr
 Ice Spinner|soco disco via=gira f=1.3 corte=2 giro
 Triple Axel|chute pe n=3 via=arco corte=1 so=floco
@@ -125,22 +125,22 @@ Bitter Blade|corte lamina via=arco f=1.3 corte=2 len=1.8 p=GHOST dr drp=FIRE drf
 Raging Fury|soco punho n=5 co=chama ch
 V-create|soco divisa f=1.6 giro co=chama,luz cr ch
 Ember|tiro chama n=3 s=.75
-Fire Blast|tiro estrela5 s=1.5 giro im=estrela5 ims=1.2 co=chama ch
+Fire Blast|tiro estrela5 s=1.5 giro im=estrela5 ims=1.2 co=chama ch m=fogo5
 Fire Spin|tiro tornado s=1.15 im=tornado ims=1 imd=.6
 Flame Burst|tiro bola tr=chama so=chama ch
 Fusion Flare|tiro sol s=1.35 giro ch co=chama
 Incinerate|tiro nuvem n=2 s=1.1
-Inferno|tiro chama mov=volta n=6 s=1.2 co=chama im=tornado
+Inferno|tiro chama mov=volta n=6 s=1.2 co=chama im=tornado m=fogo
 Mystical Fire|tiro chama mov=helice n=3 p=PSYCHIC t2=PSYCHIC
 Overheat|tiro sol s=1.5 co=chama,chama cr ch tx=60
-Sacred Fire|tiro cruz s=1.2 giro p=LUZ co=luz,chama
+Sacred Fire|tiro cruz s=1.2 giro p=LUZ co=luz,chama m=fogo
 Shell Trap|tiro concha s=1.3 mov=arco cr ch co=chama
-Armor Cannon|tiro escudo s=1.35 tr=chama giro cr ch
+Armor Cannon|tiro escudo s=1.35 tr=chama giro cr ch m=fogo
 Blast Burn|tiro chama mov=solo n=4 empe s=1.5 co=chama,chama cr ch
 Blue Flare|tiro bola s=1.4 p=DRAGON f2=chama p2=ICE pt=DRAGON co=chama ch
 Burn Up|tiro chama s=1.7 ch co=chama
 Burning Jealousy|tiro mascara s=1.2 mov=zigue im=olhar imp=FIRE
-Eruption|tiro pedra mov=queda n=4 s=1.35 giro co=chama cr ch
+Eruption|tiro pedra mov=queda n=4 s=1.35 giro co=chama cr ch m=fogo
 Fiery Dance|tiro leque mov=volta n=3 s=1.1 giro
 Fire Pledge|tiro chama mov=solo n=3 empe co=chama,luz
 Magma Storm|tiro tornado s=1.5 tr=chama im=anel imr=6 co=terra cr
@@ -158,12 +158,12 @@ Whirlpool|tiro espiral s=1.4 giro im=espiral ims=1.3 imr=8 imd=.6
 Chilling Water|tiro gota mov=queda n=3 p=ICE t2=ICE
 Hydro Cannon|tiro bola s=1.6 tx=70 co=agua cr ch
 Hydro Steam|tiro nuvem s=1.3 n=2 p=ICE tr=fumo co=agua so=nuvem sop=ALGODAO
-Octazooka|tiro bola s=1.15 p=DARK im=mascara imp=DARK
-Snipe Shot|tiro agulha s=1.6 tr=gota corte=0
+Octazooka|tiro bola s=1.15 p=DARK im=mascara imp=DARK m=lodo
+Snipe Shot|tiro agulha s=1.6 tr=gota corte=0 m=agua
 Sparkling Aria|tiro bolha mov=helice n=5 s=1.05 so=nota,estrela5 tr=bolha
 Steam Eruption|tiro nuvem mov=solo n=3 s=1.4 p=ALGODAO tr=fumo co=agua,agua ch
 Water Pledge|tiro gota mov=solo n=3 empe co=agua,luz
-Water Shuriken|tiro estrela5 mov=fila n=3 giro s=.9 p=ICE tr=gota
+Water Shuriken|tiro estrela5 mov=fila n=3 giro s=.9 p=ICE tr=gota m=estrela
 Water Spout|tiro gota mov=queda n=5 s=1.45 co=agua,agua ch
 Aqua Tail|soco cauda via=arco f=1.3 corte=1 co=agua
 Waterfall|corpo aura=gota co=agua ch
@@ -267,23 +267,23 @@ Metal Sound|tiro anel mov=aneis n=4 tr=nao pega=divisa j=cai
 Steel Roller|corpo cr ch im=engrenagem imr=9
 `);
 L('PSYCHIC', `
-Psychic|tiro espiral s=1.4 giro im=olho ims=.8
+Psychic|tiro espiral s=1.4 giro im=olho ims=.8 m=psi
 Confusion|tiro anel mov=aneis n=3 s=.95 so=estrela5
-Extrasensory|tiro olho s=1.2 im=olho f2=estrela5
+Extrasensory|tiro olho s=1.2 im=olho f2=estrela5 m=psi
 Luster Purge|tiro sol s=1.3 giro p=LUZ co=luz tr=estrela5
 Mist Ball|tiro nuvem s=1.2 n=3 p=FAIRY tr=pena so=pena sop=FLYING
 Psycho Cut|corte lua s=1.35 n=2 giro corte=2 im=lua
-Psyshock|tiro bolinha mov=volta n=6 s=1 tr=bloco
+Psyshock|tiro bolinha mov=volta n=6 s=1 tr=bloco m=psi
 Psywave|tiro anel mov=zigue s=1.05 tr=anel
 Stored Power|tiro estrela5 mov=volta n=3 giro s=1.2
-Dream Eater|tiro lua s=1.25 tr=nuvem dr drp=PSYCHIC drf=nuvem im=zz imp=GHOST ims=.6
+Dream Eater|tiro lua s=1.25 tr=nuvem dr drp=PSYCHIC drf=nuvem im=zz imp=GHOST ims=.6 m=sombra
 Expanding Force|tiro anel mov=solo n=3 s=1.3 ch co=luz
 Hyperspace Hole|tiro portal s=1.25 im=portal ims=1.2 imr=6
 Mystical Power|tiro estrela5 mov=helice n=3 s=1 p=AURORA giro
 Prismatic Laser|tiro gelo mov=fila n=5 s=1.35 p=AURORA co=luz,luz ch
 Psychic Noise|tiro nota mov=zigue n=1 s=1.2 so=nota tr=anel
-Psycho Boost|tiro bola s=1.6 f2=espiral p2=GHOST ch cr im=espiral imr=8
-Psystrike|tiro espinho mov=volta n=7 s=1.2 im=cruz ch
+Psycho Boost|tiro bola s=1.6 f2=espiral p2=GHOST ch cr im=espiral imr=8 m=psi
+Psystrike|tiro espinho mov=volta n=7 s=1.2 im=cruz ch m=psi
 Synchronoise|tiro anel mov=aneis n=5 s=1.3 p=ROSA ch
 Psybeam|jato anel tx=16 s=1.5
 Photon Geyser|jato estrela5 giro tx=26 s=1.3 p=LUZ
@@ -322,7 +322,7 @@ Shadow Force|corpo garra=3 garra2 im=portal co=luz ch
 Spectral Thief|soco mao n=2 via=cruz f=1.6 dr drp=GHOST drf=seta
 Poltergeist|soco presente n=4 via=volta giro f=1.1 im=mascara
 Spirit Shackle|soco seta f=1.3 im=corrente ims=1.2
-Confuse Ray|tiro bola mov=zigue s=1 p=ELECTRIC tr=estrela5 pega=espiral,estrela5 j=volta
+Confuse Ray|tiro bola mov=zigue s=1 p=ELECTRIC tr=estrela5 pega=espiral,estrela5 j=volta m=luz
 Curse|orbita chama,agulha n=6 im=caveira reto
 Moongeist Beam|jato lua giro tx=16 s=1.6
 `);
@@ -345,7 +345,7 @@ Pursuit|soco pe n=2 f=1 corte=1
 Thief|soco mao f=1.25 dr drp=ELECTRIC drf=moeda
 Wicked Blow|soco punho f=1.6 p=SANGUE rp=SANGUE corte=1 ch
 Dark Pulse|tiro anel mov=aneis n=5 s=1.15 im=anel
-Night Daze|tiro lua s=1.3 giro p=SANGUE ch im=portal
+Night Daze|tiro lua s=1.3 giro p=SANGUE ch im=portal m=portal
 Snarl|tiro anel mov=aneis n=3 s=1 im=presa
 Nasty Plot|grande mascara f=.9 im=exclama so=chama
 Hone Claws|orbita lamina n=4 f=1.2 giro im=estrela5
@@ -369,7 +369,7 @@ Draining Kiss|soco coracao f=1.2 p=ROSA dr drp=ROSA drf=coracao
 Spirit Break|soco chifre f=1.35 im=estrela5 ch
 Fairy Wind|tiro tornado s=1 tr=estrela5
 Fleur Cannon|tiro petala mov=volta n=6 s=1.5 f2=bola ch co=luz tr=petala
-Moonblast|tiro lua s=1.5 giro co=luz im=lua tr=estrela5
+Moonblast|tiro lua s=1.5 giro co=luz im=lua tr=estrela5 m=lua
 Alluring Voice|tiro nota mov=helice n=3 so=coracao p=ROSA
 Springtide Storm|tiro tornado s=1.5 tr=coracao so=coracao sop=ROSA t2=FLYING
 Geomancy|orbita estrela5,folha n=8 co=luz p=AURORA cr
@@ -428,7 +428,7 @@ Jump Kick|chute pe via=reto f=1.5 ch
 `);
 L('FLYING', `
 Air Slash|tiro lua n=3 s=1.15 giro corte=2
-Aeroblast|tiro tornado s=1.45 mov=reto ch im=espiral imr=9
+Aeroblast|tiro tornado s=1.45 mov=reto ch im=espiral imr=9 m=vento
 Beak Blast|tiro broca s=1.4 t2=FIRE tr=chama
 Gust|tiro tornado s=.95
 Hurricane|tiro tornado s=1.5 co=agua im=tornado ims=1.3 imd=.6
@@ -472,11 +472,11 @@ Roar of Time|tiro anel mov=aneis n=6 s=1.6 f2=estrela5 im=sol imr=-6 ch cr
 Spacial Rend|tiro lua s=1.7 giro p=FAIRY im=portal corte=1 ch
 Twister|tiro tornado s=1.05
 Clanging Scales|tiro escama mov=volta n=7 s=1.3 tr=anel ch
-Core Enforcer|tiro tri s=1.5 giro p=CURA im=zz imp=CURA ch
-Draco Meteor|tiro pedra mov=queda n=5 s=1.5 giro co=chama cr ch
+Core Enforcer|tiro tri s=1.5 giro p=CURA im=zz imp=CURA ch m=luz
+Draco Meteor|tiro pedra mov=queda n=5 s=1.5 giro co=chama cr ch m=fogo
 Dragon Darts|tiro dragao n=2 s=1.4
-Dragon Energy|tiro dragao s=1.8 tx=70 ch co=luz
-Dragon Rage|tiro chama s=1.3 im=dragao
+Dragon Energy|tiro dragao s=1.8 tx=70 ch co=luz m=fogo
+Dragon Rage|tiro chama s=1.3 im=dragao m=fogo
 Dynamax Cannon|tiro bola s=1.5 f2=raiozinho p2=ROSA p=PSYCHIC ch co=luz
 Scale Shot|tiro escama mov=fila n=4 s=.95 giro
 Outrage|soco dragao n=2 f=1.5 aura=chama
@@ -489,7 +489,7 @@ Lunge|corpo aura=bolinha corte=1
 First Impression|soco pinca f=1.6 im=exclama ch
 Attack Order|tiro abelha mov=volta n=6 s=1.2
 Pin Missile|tiro agulha n=4 s=1.1
-Pollen Puff|tiro nuvem mov=arco s=1.15 p=ELECTRIC so=petala tr=bloco
+Pollen Puff|tiro nuvem mov=arco s=1.15 p=ELECTRIC so=petala tr=bloco m=planta
 Bug Bite|boca presa via=dentro f=.95
 Fell Stinger|soco agulha f=1.5 so=seta
 Infestation|soco abelha n=6 f=1 
@@ -620,23 +620,23 @@ Hyper Voice|onda nota n=10 ar an=4 f=.18 empe
 Round|onda nota n=8 ar an=2 f=.2 vira=2 empe p=FAIRY
 Egg Bomb|tiro ovo mov=arco s=1.35 giro ch cr so=ovo
 Feint|tiro punho s=1 tr=bloco im=exclama
-Hidden Power|tiro bola mov=volta n=6 s=1 p=AURORA
+Hidden Power|tiro bola mov=volta n=6 s=1 p=AURORA m=luz
 Present|tiro presente mov=arco s=1.15 giro p=ROSA so=estrela5
 Revelation Dance|tiro leque mov=helice n=3 s=1.2 giro p=FAIRY so=petala
-Secret Power|tiro portal s=1 p=AURORA im=estrela5
+Secret Power|tiro portal s=1 p=AURORA im=estrela5 m=luz
 Spike Cannon|tiro espinho mov=fila n=3 s=1 p=OSSO
 Swift|tiro estrela5 n=5 s=.95 giro p=ELECTRIC tr=estrela5
 Tri Attack|tiro tri mov=volta n=3 s=1.35 giro p=AURORA im=tri imp=AURORA t2=ELECTRIC
-Weather Ball|tiro bola s=1.05 f2=sol p2=LUZ tr=nuvem
+Weather Ball|tiro bola s=1.05 f2=sol p2=LUZ tr=nuvem m=luz
 Barrage|tiro ovo mov=arco n=3 s=.9
 Echoed Voice|tiro anel mov=aneis n=5 s=.9 so=nota
 Judgment|tiro sol mov=queda n=4 s=1.35 p=LUZ co=luz,luz ch
 Population Bomb|tiro cabeca n=6 s=.95 p=TERRA im=presa
-Relic Song|tiro nota mov=helice n=4 s=1.05 p=AURORA so=nota
+Relic Song|tiro nota mov=helice n=4 s=1.05 p=AURORA so=nota m=luz
 Snore|tiro zz mov=fila n=3 s=1.05 p=GHOST so=zz
 Sonic Boom|tiro lua s=1.1 tr=anel
-Techno Blast|tiro engrenagem s=1.45 giro p=AURORA ch co=luz
-Tera Blast|tiro gelo mov=volta n=5 s=1.25 p=AURORA tr=estrela5 im=estrela5
+Techno Blast|tiro engrenagem s=1.45 giro p=AURORA ch co=luz m=raio
+Tera Blast|tiro gelo mov=volta n=5 s=1.25 p=AURORA tr=estrela5 im=estrela5 m=luz
 Tera Starstorm|tiro estrela5 mov=queda n=6 s=1.35 giro p=AURORA co=luz ch
 Terrain Pulse|tiro anel mov=solo n=4 s=1.05 p=CURA co=luz
 Uproar|tiro anel mov=aneis n=4 s=1.15 im=nota so=nota
