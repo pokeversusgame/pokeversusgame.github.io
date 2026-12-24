@@ -154,7 +154,7 @@ const NOME_FMT={1:'1V1 DUEL',3:'3V3 SKIRMISH',6:'6V6 FULL BATTLE'};
 function montarFormatos(){if(desafio){const x=desafio;$('formatos').innerHTML=`<div class="on">VS ${x.classe} ${x.nome}</div><div data-volta="1">BACK TO LEAGUE</div>`;$('formatos').querySelector('[data-volta]').onclick=()=>{sairDesafio();T.abrir('liga')};
     $('escSub').textContent=`${ARENAS[x.arena].nome.toUpperCase()} · ${x.time.length} POKÉMON · LV ${x.lv}`;$('escTitulo').textContent=formato===1?'Choose your fighter':`Build your team of ${formato}`;$('dicaTroca').style.display=formato>1?'':'none';return}
   $('formatos').innerHTML=[1,3,6].map(n=>`<div class="${n===formato?'on':''}" data-n="${n}">${n}V${n}</div>`).join('');
-  const ks=Object.keys(ARENAS);$('formatos').innerHTML+='<div class="arG">'+`<div class="arM ale ${arenaPref==='random'?'on':''}" data-a="random" style="--f:${['gym','caldera','glacier','forest'].map(k=>`url(hd/mini/${k}.webp)`).join()}"><b>Random</b></div>`+ks.map(k=>`<div class="arM ${k===arenaPref?'on':''}" data-a="${k}" style="--f:url(hd/mini/${k}.webp)"><b>${ARENAS[k].nome.replace('The ','')}</b></div>`).join('')+'</div>';
+  const ks=Object.keys(ARENAS);$('formatos').innerHTML+='<div class="arG">'+`<div class="arM ale ${arenaPref==='random'?'on':''}" data-a="random" style="--f:${['gym','caldera','glacier','forest'].map(k=>`url(hd/mini/${k}.webp?2)`).join()}"><b>Random</b></div>`+ks.map(k=>`<div class="arM ${k===arenaPref?'on':''}" data-a="${k}" style="--f:url(hd/mini/${k}.webp?2)"><b>${ARENAS[k].nome.replace('The ','')}</b></div>`).join('')+'</div>';
   for(const d of $('formatos').querySelectorAll('[data-a]'))d.onclick=()=>{arenaPref=d.dataset.a;if(arenaPref!=='random')arenaSel=arenaPref;localStorage.setItem('alvArenaMapa',arenaPref);const y=$('formatos').scrollLeft;montarFormatos();$('formatos').scrollLeft=y};
   $('escSub').textContent=(arenaPref==='random'?'RANDOM ARENA':ARENAS[arenaPref].nome.toUpperCase())+' · RIVALS LV '+P.NIVEL_RIVAL[P.faixaDe(P.prog.pontos).i];
   for(const d of $('formatos').querySelectorAll('[data-n]'))d.onclick=()=>{formato=+d.dataset.n;localStorage.setItem('alvArenaFormato',formato);timeSel=timeSel.slice(0,formato);montarFormatos();marcarTime()};
@@ -227,7 +227,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   if(on){L.rede=on.R;on.R.L=L}L.chefe=opts.chefe||null;L.raid=!!opts.raid;
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
-  CO.limpar();TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),fundoImg,MAPA.pal,MW(),MH());LZ.limpar(arenaSel,MW(),MH());IMP.limpar(TR);
+  CO.limpar();limpaChao(fundoImg);LZ.limpar(arenaSel,MW(),MH());IMP.limpar(TR);
   vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,aq:3,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent='';
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
@@ -236,7 +236,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
     on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   if(!opts.previa)AR.novo(L,arenaSel,MAPA);else AR.novo({},arenaSel,MAPA);montarHud();if(!opts.previa){tela('luta');if(!on&&L.trn[0]&&L.trn[1]){vis.inicio+=VS_T;L.f.forEach(f=>f._ent.t-=VS_T)}}   // v174: antes da primeira bola, os dois treinadores frente a frente (VS)
-  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega()]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();MOD.aquece(L.f.flatMap(f=>f.golpes));AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
+  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega(),MAPA.carrega&&MAPA.carrega(L)]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();MOD.aquece(L.f.flatMap(f=>f.golpes));AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
   if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
 }
 // v174: abertura. Os dois treinadores frente a frente (VS, só fora do online: lá a tela de adversário encontrado já faz isso) e, em seguida,
@@ -451,23 +451,23 @@ let _lento=0,_lentoT=0;function resVigia(dt){if(RES<=1||document.hidden)return;_
 // ---------- câmera ----------
 // Degraus em que S×zoom é inteiro (3, 4, 5 e 6 px por pixel do sprite): parado, o pixel art fica nítido; só a transição é contínua.
 // Câmera de luta: enquadra os dois bem de perto (até 2x), soquinho de zoom nos golpes pesados/críticos/grandes e close no nocaute.
-const CAM_NIVEIS=[.75,1,4/3,5/3,2],FAIXA_DEITADO={x0:170,x1:1430,y0:95,y1:760},FAIXA_EMPE={x0:24,x1:876,y0:30,y1:870};let CAM_FAIXA=FAIXA_DEITADO;
+const FAIXA_DEITADO={x0:170,x1:1430,y0:95,y1:760},FAIXA_EMPE={x0:24,x1:876,y0:30,y1:870};let CAM_FAIXA=FAIXA_DEITADO;
 // 13/12 celular em pé: o canvas vira 900x900 (área de cima) e os controles ficam embaixo; VW/VH = tamanho do canvas em uso
 let VW=1600,VH=900,OY=0;function modoTela(){const ep=document.body.classList.contains('retrato'),w=ep?900:PALCO_W,h=ep?PALCO_H:900;   // 13/12 v90: em pé o canvas cobre o palco inteiro (placar e controles por cima); fora da arena, arquibancada
   CAM_FAIXA=ep?{x0:24,x1:876,y0:PALCO_T+226,y1:h-PALCO_B-420}:(FAIXA_DEITADO.x0=170+Math.round(PALCO_L*.6),FAIXA_DEITADO.x1=w-170-Math.round(PALCO_R*.6),FAIXA_DEITADO);OY=ep?196+PALCO_T:0;   // faixa livre entre o placar e os controles: é nela que a câmera enquadra a luta
   if(w!==VW||h!==VH||_vw!==innerWidth*innerHeight){_vw=innerWidth*innerHeight;const q=resIdeal(w,h);if(w!==VW||h!==VH||q!==RES||cv.width!==Math.round(w*q)){VW=w;VH=h;RES=q;cv.width=Math.round(w*q);cv.height=Math.round(h*q);cv.style.width=w+'px';cv.style.height=h+'px';cv._w=w;cv._h=h}c.imageSmoothingQuality='medium'}c.imageSmoothingEnabled=true}
 const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLigado',camToque);if(document.body.classList.contains('toque'))camToque();   // celular: HUD vai para o topo, controles nos cantos de baixo
-const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0,abriu:0};
+const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0,abriu:0,zs:0,zv:false};
 const CAM={...CAM_INI};window.__cam=CAM;
-function camMax(){const v=+localStorage.getItem('alvCamMax');return v>=1?v:OPC.perto?5/3:4/3}   // 13/12 v112 (pedido dele): câmera mais longe, vê mais da arena (antes ia até 2x)
-function camMin(){if(VW<1000)return Math.min(camMax(),.75);   // em pé a tela é estreita: abre um degrau a mais para o rival aparecer
-  const v=+localStorage.getItem('alvCamMin');return Math.min(camMax(),v>=1?v:1)}
+// v180 (vídeo de referência dele, 24/12): câmera mais aberta e zoom contínuo, sem degraus. Far = do meio-campo inteiro ao meio perto; Close = a distância de antes
+const camMax=()=>OPC.perto?5/3:.97,camMin=()=>VW<1000?(OPC.perto?.75:.66):OPC.perto?1:.7;
 function camReset(){Object.assign(CAM,CAM_INI,{cx:MW()/2,cy:MH()/2,alvoX:MW()/2,alvoY:MH()/2})}
 function camPunch(k,hold=.1){k*=OPC.treme;CAM.pk=Math.max(CAM.pk,k);CAM.pkT=Math.max(CAM.pkT,hold)}   // k = fração extra de zoom; segura 'hold' s e volta
 function slowK(){const k=vis.ko;if(!k)return 1;const t=k.t;return t<1.1?.3:t<1.7?.3+.7*(t-1.1)/.6:1}   // câmera lenta curta no nocaute (só o ritmo visual do quadro)
 const KO_D=2.6;   // v177: o aviso do nocaute fica tempo de ler
 const koAtivo=()=>!!(vis.ko&&vis.ko.t<vis.ko.d);
 // camera(): decide ONDE e QUANTO (alvo); camFinal(): suaviza com o tempo real e aplica o soquinho
+const limpaChao=im=>TR.limpar(arenaSel,(x,y)=>!!L&&(emLava(L.mapa,x,y,L.pocas)||emAgua(L.mapa,x,y)||altura(L.mapa,x,y)%1!==0||altura(L.mapa,x,y)<0||(MAPA.semMarca&&MAPA.semMarca(x,y))||L.pedras.some(p=>!p.pilar&&p.estado<2&&Math.hypot(p.x-x,(p.y-y)*1.4)<p.r*1.1)),im,MAPA.pal,MW(),MH());   // v180: também quando o campo do estádio troca
 function camera(dt){if(!L)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inc=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
   for(const f of L.f){if(f.fora)continue;if(f.hp<=0&&L.t-(f.koT??L.t)>1.2)continue;const h=spr[f.lado].meta.Idle.ay*S;
     inc(f.x-f.raio*1.1,f.y+8);inc(f.x+f.raio*1.1,f.y-(f.cava&&f.cava.modo==='voo'?Math.min(f.z,60):(f.z||0))-h-18);   // Fly: a câmera não sobe atrás dele (ele sai da tela)
@@ -480,12 +480,9 @@ if(f.salto)inc(f.salto.x1,f.salto.y1);
   let cx=MW()/2,cy=MH()/2,zFit=1;
   if(x0<=x1){cx=(x0+x1)/2;cy=(y0+y1)/2;zFit=Math.min((CAM_FAIXA.x1-CAM_FAIXA.x0)/Math.max(1,x1-x0),(CAM_FAIXA.y1-CAM_FAIXA.y0)/Math.max(1,y1-y0))}
   CAM.zFit=zFit;
-  // degrau: desce na hora (ninguém sai da tela); sobe só depois de caber com folga por 0,7 s
-  const niv=CAM_NIVEIS.filter(n=>n<=camMax()+1e-6);let alvo=0;for(let i=0;i<niv.length;i++)if(niv[i]<=zFit)alvo=i;
-  // 13/12 (comparado quadro a quadro com o Real Time Arena): a câmera não abre mais a arena inteira; fica perto (zoom mínimo 5/3) e segue o seu Pokémon
-  const iMin=Math.max(0,niv.findIndex(n=>n>=camMin()-1e-6));alvo=Math.max(alvo,iMin<0?0:iMin);if(CAM.nivel<iMin)CAM.nivel=iMin;
-  if(alvo<CAM.nivel){CAM.nivel=alvo;CAM.sobe=0}else if(alvo>CAM.nivel&&niv[CAM.nivel+1]*1.08<=zFit){CAM.sobe+=dt;if(CAM.sobe>.7){CAM.nivel++;CAM.sobe=0}}else CAM.sobe=0;
-  let zA=niv[CAM.nivel]||1;
+  // zoom contínuo: abre logo quando os dois se afastam e fecha devagar quando se juntam; mudança pequena não mexe na câmera
+  {const q=Math.max(camMin(),Math.min(camMax(),zFit*.84)),z0=CAM.zs||q,d=q/z0-1;if(!CAM.zs)CAM.zs=q;else if(d<-.03||d>.07||CAM.zv){CAM.zv=Math.abs(d)>.012;CAM.zs+=(q-CAM.zs)*Math.min(1,dt*(d<0?5:1.3))}}
+  let zA=CAM.zs;
   if(zFit<zA-1e-6&&!koAtivo()){   // os dois não cabem: centro puxado para o rival, mas o seu Pokémon nunca sai da faixa (rival fora da tela ganha seta na borda)
     const p=L.f[0];if(p&&!p.fora){const W=(CAM_FAIXA.x1-CAM_FAIXA.x0)/2/zA,H=(CAM_FAIXA.y1-CAM_FAIXA.y0)/2/zA,py=p.y-(p.z||0)-p.raio;
       cx=Math.max(p.x-.56*W,Math.min(p.x+.56*W,cx));cy=Math.max(py-.48*H,Math.min(py+.48*H,cy))}}
@@ -496,7 +493,7 @@ if(f.salto)inc(f.salto.x1,f.salto.y1);
   if(gA&&!koAtivo()){const W=(CAM_FAIXA.x1-CAM_FAIXA.x0)/2/zA,H=(CAM_FAIXA.y1-CAM_FAIXA.y0)/2/zA,pr=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));cx=pr(cx,gA.x1-W,gA.x0+W);cy=pr(cy,gA.y1-H,gA.y0+H)}
   if(koAtivo()){   // close no nocaute: no caído (com um pouco do outro, se perto), parte baixa da faixa p/ sobrar espaço ao letreiro
     const f=vis.ko.f,o=L.outro(f),perto=o&&!o.fora&&o.hp>0&&Math.hypot(o.x-f.x,o.y-f.y)<420;
-    zA=Math.min(niv[niv.length-1],Math.max(5/3,Math.min(2,zFit)));let k=0;for(let i=0;i<niv.length;i++)if(niv[i]<=zA+1e-6)k=i;CAM.nivel=k;zA=niv[k];
+    zA=OPC.perto?5/3:1.25;CAM.zs=Math.min(camMax(),zA);
     const px=perto?f.x*.8+o.x*.2:f.x,py=(perto?f.y*.8+o.y*.2:f.y)-f.raio;cx=px;cy=py-((VW<1000?(CAM_FAIXA.y0+CAM_FAIXA.y1)/2+.12*(CAM_FAIXA.y1-CAM_FAIXA.y0):520)-(CAM_FAIXA.y0+CAM_FAIXA.y1)/2)/zA}
   {const fo=focoIntro();if(fo){zA=fo.z;cx=fo.x;cy=fo.y;if(fo.snap){CAM.z=zA;CAM.cx=cx;CAM.cy=cy;CAM.vx=CAM.vy=CAM.vz=0}}}   // v119: abertura com a câmera em cada Pokémon
   CAM.zA=zA;CAM.alvoX=cx;CAM.alvoY=cy}
@@ -541,13 +538,13 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   camFinal(dt);
   {const z=CAM.zE,tx=Math.round(CAM.tx+ox),ty=Math.round(CAM.ty+oy);c.setTransform(z,0,0,z,tx,ty);desenhar.cam={z,tx,ty};VIS.x=-tx/z;VIS.y=-ty/z;VIS.w=VW/z;VIS.h=VH/z;if(FX.Pix.vista)FX.Pix.vista(-tx/z,-ty/z,VW/z,VH/z);
    hudSt('lutaBg','transformOrigin','0 0');hudSt('lutaBg','transform',z>1.0005||tx||ty?`translate(${tx}px,${ty}px) scale(${z})`:'')}
-  hudSt('lutaBg','visibility',LZ.fundo(c,fundoImg,MW(),MH(),VIS)?'hidden':'');   // v176: o chão entra na tela da luta (a luz precisa dele); a imagem de trás só aparece enquanto ele carrega
+  hudSt('lutaBg','visibility',LZ.fundo(c,MAPA.imagem&&MAPA.imagem()||fundoImg,MW(),MH(),VIS)?'hidden':'');   // v176: o chão entra na tela da luta (a luz precisa dele); a imagem de trás só aparece enquanto ele carrega
   {const dq=L.hitstop>0?dt*.35:dt,geo=f=>EF.geoFeixe(f);IMP.anda(dq,L,geo);LZ.anda(dq,L,geo)}
   if(MAPA.foraProprio){c.fillStyle='#17121F';for(const [x,y,w,h] of [[-1200,-1200,MW()+2400,1200],[-1200,MH(),MW()+2400,1200],[-1200,0,1200,MH()],[MW(),0,1200,MH()]])c.fillRect(x,y,w,h)}   // v172: o estádio já tem a própria arquibancada
   else if(VW<1000)arquibancada();else if(VW>MW()*CAM.zE+1)arqLados();
   for(const m of vis.marcasChao)marca(m);
   CN.chao(c,arenaSel,L,L.hitstop>0?0:dt);
-  if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);
+  if(MAPA.desenharChao)MAPA.desenharChao(c,L,dt);if(MAPA.trocou&&MAPA.trocou())limpaChao(MAPA.imagem()||fundoImg);
   TR.desenharChao(c);
   soloDesenho();LZ.chao(c,VIS,VW,VH,desenhar.cam);IMP.chao(c);
   pedras();AR.anda(L.hitstop>0&&!L.fim?0:dt,L);AR.sombra(c,VIS);

@@ -2,7 +2,9 @@ export function dentroPoligono(px,py,pol){let d=false;for(let i=0,j=pol.length-1
   if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))d=!d}return d}
 export function naRampa(m,x,y){return m.rampas.some(r=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1)}
 // altura: 0 chão · 0.5 rampa · 1 platô · -1 penhasco (bloqueado)
-export function altura(m,x,y){if(dentroPoligono(x,y,m.alto))return 1;if(dentroPoligono(x,y,m.penhasco))return -1;if(naRampa(m,x,y))return .5;return 0}
+// fora do campo oval (v180) também é bloqueado
+export const noOval=(m,x,y,q=0)=>{const o=m.oval;return !o||((x-o.x)/(o.rx-q))**2+((y-o.y)/(o.ry-q*.6))**2<=1};
+export function altura(m,x,y){if(m.oval&&!noOval(m,x,y))return -1;if(dentroPoligono(x,y,m.alto))return 1;if(dentroPoligono(x,y,m.penhasco))return -1;if(naRampa(m,x,y))return .5;return 0}
 
 import {PEDREIRA} from './arenas/pedreira.js';
 import {CALDEIRA} from './arenas/caldeira.js';

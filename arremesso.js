@@ -8,7 +8,7 @@ import {elipse} from './corpo.js';
 import {acende} from './luz.js';
 const P = 3, {G, MED} = MI, COR = ['#19D3FF', '#FF3D6E'], cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // onde cada um fica, no chão livre atrás da saída do próprio Pokémon (conferido arena por arena: fora de água, lava, desnível, mato alto e objetos)
-const LUGAR = {stadium: [[597, 774], [2004, 774]], quarry: [[816, 1050], [2334, 1020]], caldera: [[765, 900], [2286, 900]], tidepool: [[846, 850], [2355, 850]],
+const LUGAR = {stadium: [[1260, 1300], [2610, 1300]], quarry: [[816, 1050], [2334, 1020]], caldera: [[765, 900], [2286, 900]], tidepool: [[846, 850], [2355, 850]],
   glacier: [[816, 830], [2379, 801]], swamp: [[876, 735], [2346, 759]], powerplant: [[765, 880], [2325, 940]], gym: [[864, 913], [2334, 913]], desert: [[816, 720], [2256, 1125]],
   ruins: [[864, 900], [2334, 900]], sky: [[894, 786], [2304, 830]], forest: [[1188, 984], [2664, 972]], meadow: [[864, 885], [2589, 1056]], crystal: [[864, 900], [2334, 900]],
   moon: [[864, 900], [2334, 900]], ship: [[864, 900], [2334, 885]]};

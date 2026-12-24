@@ -2,7 +2,7 @@
 // Regras portadas do mod em Ruby (docs/arena/web/REGRAS_LUTA.md). Distâncias x1.5 (sprites 3x aqui, 2x lá).
 import {ESPECIES,GOLPES,MEGAS,efetividade} from './dados.js';
 export const ENERGIA_MAX=100,ENERGIA_FMT={1:2.1};   // v162: no 1v1 a luta dura ~20 s e a barra quase nunca enchia
-import {altura,emLava,emAgua,zonaEm,zonaIdx} from './mapa.js';
+import {altura,noOval,emLava,emAgua,zonaEm,zonaIdx} from './mapa.js';
 import * as HB from './habil.js';
 import {ferir} from './arenas/vivo.js';   // 13/12 habilidades e clima
 
@@ -170,7 +170,7 @@ export class Luta{
 
   // ---------- colisão ----------
   livre(f,x,y,z=f.z){const m=this.mapa,L=m.limite,r=Math.min(f.raio,30*K)*.6;
-    if(x<L.x0+r||x>L.x1-r||y<L.y0+r*.5||y>L.y1)return false;
+    if(x<L.x0+r||x>L.x1-r||y<L.y0+r*.5||y>L.y1)return false;if(m.oval&&!noOval(m,x,y,r)&&noOval(m,f.x,f.y,r))return false;
     const noAr=z>0.5;
     for(const p of this.pedras){if(p.estado===2)continue;if(!p.alto&&noAr)continue;if(hyp(x-p.x,(y-p.y)*1.3)<p.r*.85+r){this.bateu=p;return false}}
     if(noAr)return true;
@@ -538,6 +538,8 @@ export class Luta{
     const E=Array.isArray(ent)?ent:null;   // 13/12 online: [comando do lado 0, comando do lado 1]
     for(const f of this.f){if(f.ia)this.ia(f,dt);else this.jogador(f,dt,E?E[f.lado]||{}:ent||{})}
     for(const f of this.f)this.fisica(f,dt);
+    // v180: campo oval: quem pulou, voou ou foi jogado para fora da curva volta para a beira
+    {const O=this.mapa.oval;if(O)for(const f of this.f){const q=Math.min(f.raio,30*K)*.6,rx=O.rx-q-1,ry=O.ry-q*.6-1,n=Math.sqrt(((f.x-O.x)/rx)**2+((f.y-O.y)/ry)**2);if(n>1){f.x=O.x+(f.x-O.x)/n;f.y=O.y+(f.y-O.y)/n}}}
     // separação dos corpos
     const d=hyp(B.x-A.x,B.y-A.y),min=(A.raio+B.raio)*.8;
     if(A.vivo&&B.vivo&&d<min&&d>0&&A.esqT<=0&&B.esqT<=0&&!A.dash&&!B.dash&&!A.sub&&!B.sub&&!(A.fase>0)&&!(B.fase>0)&&!A.preso&&!B.preso&&Math.abs(A.z-B.z)<20){const p=(min-d)/2,ux=(B.x-A.x)/d,uy=(B.y-A.y)/d;this.andando=true;this.mover(A,-ux*p,-uy*p);this.mover(B,ux*p,uy*p);this.andando=false}
@@ -859,7 +861,7 @@ export class Luta{
     // foge de marcas de pedra
     for(const m of this.marcas){const dm=hyp(f.x-m.x,f.y-m.y);if(dm<m.R+f.raio*.3+10*K+20&&1.5-m.t<=1.1&&((m.x*7+m.y)%10)/10<.8){mx=(f.x-m.x)/(dm||1)*2;my=(f.y-m.y)/(dm||1)*2}}
     // não recua para dentro da parede/canto: perto do limite, o recuo vira deslize para o centro (10/12: "pokémon ficando preso no canto")
-    if(mx*ux+my*uy<.2){const Lm=this.mapa.limite,mg=80*K;if(f.x<Lm.x0+mg&&mx<0)mx=.5;if(f.x>Lm.x1-mg&&mx>0)mx=-.5;if(f.y<Lm.y0+mg*.6&&my<0)my=.5;if(f.y>Lm.y1-mg*.6&&my>0)my=-.5}
+    if(mx*ux+my*uy<.2){const Lm=this.mapa.limite,mg=80*K;if(f.x<Lm.x0+mg&&mx<0)mx=.5;if(f.x>Lm.x1-mg&&mx>0)mx=-.5;if(f.y<Lm.y0+mg*.6&&my<0)my=.5;if(f.y>Lm.y1-mg*.6&&my>0)my=-.5;const O=this.mapa.oval;if(O&&!noOval(this.mapa,f.x,f.y,mg)&&mx*(f.x-O.x)/O.rx+my*(f.y-O.y)/O.ry>0){const a=hyp(O.x-f.x,O.y-f.y)||1;mx=(O.x-f.x)/a+mx*.4;my=(O.y-f.y)/a+my*.4}}
     if(f.iaFuga>0){f.iaFuga-=dt;mx=Math.cos(f.iaFugaAng);my=Math.sin(f.iaFugaAng)}
     // não entra na lava (quem não é de Fogo); se estiver nela, sai pelo lado mais perto
     const liq=f.mob==='voa'?null:this.mapa.lava?(natT(f).includes('FIRE')?null:'lava'):this.mapa.agua?(natT(f).includes('WATER')?null:'agua'):null;
