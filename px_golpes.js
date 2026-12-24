@@ -13,6 +13,8 @@ import './cenas_veneno.js';
 import './cenas_sombra.js';
 import './cenas_psiquico.js';
 import './cenas_dragao.js';
+import './cenas_metal.js';
+import './cenas_voador.js';
 import { lote } from './px_familia.js';
 const ficha = n => Object.prototype.hasOwnProperty.call(GOLPES, n) ? golpe(n) : null;
 export const PRONTOS = {};
