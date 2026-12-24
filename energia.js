@@ -215,7 +215,11 @@ export function jorro(c, mat, P, x, y, a, L, h, t, o = {}) {
 }
 // fumaça com volume (gomos com luz de cima), no lugar do disco chapado. Um desenho por cor
 const PUFO = new Map(); function pufo(cor) { let cv = PUFO.get(cor); if (cv) return cv; cv = document.createElement('canvas'); cv.width = cv.height = 72; const c = cv.getContext('2d'), n = parseInt(cor.slice(1), 16), R = n >> 16 & 255, G = n >> 8 & 255, B = n & 255, m = (k, a) => `rgba(${min(255, R * k + (k > 1 ? 22 : 0)) | 0},${min(255, G * k + (k > 1 ? 22 : 0)) | 0},${min(255, B * k + (k > 1 ? 22 : 0)) | 0},${a})`;
-  for (const [x, y, r] of [[36, 38, 20], [22, 42, 14], [50, 42, 14], [29, 27, 14], [45, 26, 13], [36, 50, 13]]) { const g = c.createRadialGradient(x - r * .25, y - r * .45, r * .1, x, y, r); g.addColorStop(0, m(1.18, .95)); g.addColorStop(.55, m(1, .8)); g.addColorStop(.85, m(.78, .4)); g.addColorStop(1, m(.7, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } PUFO.set(cor, cv); return cv; }
+  // nuvem macia: gomos desiguais sem anel escuro entre eles, luz em cima e sombra embaixo
+  const L = [[38, 40, 21], [20, 45, 14], [55, 46, 12], [29, 26, 16], [48, 30, 14], [33, 55, 11]];
+  for (const [x, y, r] of L) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, m(1, 1)); g.addColorStop(.72, m(1, .92)); g.addColorStop(1, m(1, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+  c.globalCompositeOperation = 'source-atop'; const v = c.createLinearGradient(0, 10, 0, 66); v.addColorStop(0, m(1.16, .8)); v.addColorStop(.45, m(1, 0)); v.addColorStop(1, m(.7, .75)); c.fillStyle = v; c.fillRect(0, 0, 72, 72);
+  for (const [x, y, r] of L) { const g = c.createRadialGradient(x - r * .3, y - r * .4, 0, x - r * .3, y - r * .4, r * .9); g.addColorStop(0, m(1.2, .5)); g.addColorStop(1, m(1.2, 0)); c.fillStyle = g; c.fillRect(0, 0, 72, 72); } c.globalCompositeOperation = 'source-over'; PUFO.set(cor, cv); return cv; }
 export function fumaca(k, x, y, r, cor, al, vira) { if (r < 1 || al < .02) return; const g = k.globalAlpha; k.globalAlpha = g * al; k.save(); k.translate(x, y); if (vira) k.scale(-1, 1); k.drawImage(pufo(cor), -r, -r, r * 2, r * 2); k.restore(); k.globalAlpha = g; }
 // roda: a faixa do jato dobrada em círculo. empe = parede de pé (onda do mar, muro de fogo); sem ele, anel deitado no chão
 export function roda(c, mat, P, x, y, R, ach, h, t, o = {}) {
