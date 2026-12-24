@@ -75,8 +75,10 @@ function sombra(im, d, flip) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!data[(j * w + i) * 4 + 3]) continue; const U = (oy - j) / CF; if (U < 0) continue; const X = Math.floor((flip ? ox - i : i - ox) + U * .62), Y = Math.floor(-U * .3 + 1); poe(X, Y); poe(X + 1, Y); }
   let a = w, b = 0; for (let j = Math.max(0, Math.round(oy) - 9); j < Math.min(h, oy + 1); j++) for (let i = 0; i < w; i++) if (data[(j * w + i) * 4 + 3]) { if (i < a) a = i; if (i > b) b = i; }   // largura do pé, não da copa
   const rx = Math.max(4, (b - a) * .56), ry = Math.max(2.5, rx * .32); for (let j = -Math.ceil(ry); j <= ry; j++) for (let i = -Math.ceil(rx); i <= rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 < 1) poe(i + 1, j);
-  const cv = document.createElement('canvas'); cv.width = x1 - x0 + 1; cv.height = y1 - y0 + 1; const k = cv.getContext('2d'), g = k.createImageData(cv.width, cv.height), u = new Uint32Array(g.data.buffer);
-  for (const q of pr) u[((Math.floor(q / 2048) - 400) - y0) * cv.width + q % 2048 - 1024 - x0] = 0xff24121a; k.putImageData(g, 0, 0); return s[flip] = {cv, x: x0, y: y0};
+  x0 -= 3; y0 -= 3; const cv = document.createElement('canvas'), W = cv.width = x1 - x0 + 4, H = cv.height = y1 - y0 + 4, k = cv.getContext('2d'), g = k.createImageData(W, H), u = new Uint32Array(g.data.buffer);
+  let m = new Float32Array(W * H); for (const q of pr) m[((Math.floor(q / 2048) - 400) - y0) * W + q % 2048 - 1024 - x0] = 255;
+  for (const [o, n] of [[1, 2], [W, 2]]) for (let r = 0; r < n; r++) { const z = new Float32Array(W * H); for (let i = o; i < z.length - o; i++) z[i] = m[i - o] * .27 + m[i] * .46 + m[i + o] * .27; m = z; }   // v175: beira macia, sem degraus
+  for (let i = 0; i < m.length; i++) if (m[i] > 2) u[i] = (Math.round(m[i]) << 24 | 0x24121a) >>> 0; k.putImageData(g, 0, 0); return s[flip] = {cv, x: x0, y: y0};
 }
 let V = null;   // a vista do quadro: o que está fora dela nem é desenhado
 const fora = (p, w, h) => V && (p.x + w < V.x || p.x - w > V.x + V.w || p.y - h > V.y + V.h || p.y + 60 < V.y);
