@@ -295,7 +295,7 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
      const chS=e.g&&!e.evento?e.g.nome:'',som1=chS&&vis.nums.find(o=>o.soma===chS&&o.alvo===e.alvo&&o.t<(o.d||.8)*.8);
      if(som1){som1.txt+=e.dano;som1.t=Math.min(som1.t,.06);som1._w=null;som1._s0=som1._s;if(cr){som1.cor=cor;som1.tam=Math.max(som1.tam,tam);som1.treme=true}}else{
      for(const o of vis.nums)if(!o.peq&&typeof o.txt==='number'&&Math.abs(o.x-e.x)<110&&Math.abs(o.y-(e.y-30))<90&&o.t<(o.d||.8)*.7)o.t=(o.d||.8)*.7;   // número anterior no mesmo ponto já some: nunca um por cima do outro
-     vis.nums.push({x:e.x+(Math.random()-.5)*30,y:e.y-30,t:0,txt:e.dano,cor,tam,d:cr||pes?1.25:1,brilho:cr||pes,treme:cr,soma:chS,alvo:e.alvo,
+     vis.nums.push({x:e.x+(e.alvo&&e.f&&e.alvo.x<e.f.x?-1:1)*((e.alvo&&e.alvo._hS||80)*.52+8),y:e.alvo?e.alvo.y-(e.alvo.z||0)-(e.alvo._hS||80)*.86:e.y-30,t:0,txt:e.dano,cor,tam,d:cr||pes?1.25:1,brilho:cr||pes,treme:cr,soma:chS,alvo:e.alvo,
        tag:e.ef>0&&e.ef!==1?{txt:'x'+(+e.ef.toFixed(2)),cor:e.ef>1?'#FFC83D':'#8A94A6'}:null})}
      if(e.alvo&&(e.lava||e.aperto))e.alvo._dot={c:e.lava?'LAVA':'SQUEEZE',cor:e.lava?'#FF8A1E':'#FFC83D',t:L.t};
      if(e.alvo&&!e.evento){const u=e.alvo._fat;e.alvo._fat=u&&u.g===chS&&u.por===e.f&&L.t-u.t<1.5?{...u,d:u.d+e.dano,t:L.t}:{g:chS,tp:e.g&&e.g.t,por:e.f,d:e.dano,t:L.t}}
@@ -1006,7 +1006,7 @@ function numeros(dt){c.save();c.setTransform(1,0,0,1,0,0);   // textos em coorde
   // v176: cada texto novo procura um lugar livre acima dos que já estão na tela (antes o dano, o nome da habilidade e o estado saíam um por cima do outro)
   c.textAlign='center';c.lineJoin='round';const N=vis.nums;for(let i=N.length-1;i>=0;i--){const n=N[i];n.t+=dt;if(n.t>(n.d||(n.peq?.9:.8)))N.splice(i,1)}
   const fonte=n=>n.gp?`800 italic 27px ${FN}`:n.disc?`700 italic 15px ${FN}`:n.caixa!=null?`800 italic 22px ${FN}`:n.peq?`800 italic 23px ${FN}`:`800 italic ${n.tam||(n.grande?54:40)}px ${FN}`,postos=[];
-  for(const n of N){if(n.t<0)continue;if(n.seg&&!n.seg.fora){n.x=n.seg.x;n.y=n.seg.y-(n.seg.z||0)-n.seg.raio*2.6}const X=Math.max(CAM_FAIXA.x0+60,Math.min(CAM_FAIXA.x1-60,n.x*CAM.zE+CAM.tx)),y=Math.max(CAM_FAIXA.y0+25,Math.min(CAM_FAIXA.y1,(n.y-(n.gp?0:Math.min(30,n.t*36)))*CAM.zE+CAM.ty))+(n.dy||0);
+  for(const n of N){if(n.t<0)continue;if(n.seg&&!n.seg.fora){n.x=n.seg.x;n.y=n.seg.y-(n.seg.z||0)-(n.gp?Math.max(n.seg.raio*2.6,n.seg._hS||0)+62:n.seg.raio*2.6)}const X=Math.max(CAM_FAIXA.x0+60,Math.min(CAM_FAIXA.x1-60,n.x*CAM.zE+CAM.tx)),y=Math.max(CAM_FAIXA.y0+25,Math.min(CAM_FAIXA.y1,(n.y-(n.gp?0:Math.min(30,n.t*36)))*CAM.zE+CAM.ty))+(n.dy||0);
     if(n._w==null){c.font=fonte(n);n._w=c.measureText(n.txt).width+(n.tag?40:0);n._h=(n.gp?38:n.disc?19:n.caixa!=null?32:n.peq?22:(n.tam||(n.grande?54:40))*.8)+3;n._s=0;for(let k=0;k<8;k++){const o=postos.find(p=>Math.abs(p.X-X)<(p.w+n._w)/2+4&&y-n._s>p.y-p.h&&y-n._s-n._h<p.y);if(!o)break;n._s=y-(o.y-o.h)+2}}
     n._X=X;n._Y=y-n._s;postos.push({X,y:n._Y,w:n._w,h:n._h})}
   for(const n of [...N].sort((a,b)=>(a.peq||a.caixa!=null?1:0)-(b.peq||b.caixa!=null?1:0))){if(n.t<0||n._X==null)continue;const d=n.d||(n.peq?.9:.8),u=n.t/d,X=n._X,y=n._Y,al=u<.7?1:(1-u)/.3;c.globalAlpha=al;

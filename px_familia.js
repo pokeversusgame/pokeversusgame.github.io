@@ -6,6 +6,7 @@ import { cometa } from './energia.js';
 import { folhasDoJato } from './jatos.js';
 import { figura } from './px_figuras.js';
 import { OPC } from './pxopc.js';
+import { CENAS, encena } from './px_cena.js';
 const { TAU, PI, sin, cos, abs, max, min, hyp, atan, clamp, lerp, sai, rnd, rr, hs, alto, meio, some, forca, destaque } = nucleo;
 const pega = v => v[rnd() * v.length | 0], sg = a => cos(a) < -.01 ? -1 : 1;
 
@@ -317,6 +318,6 @@ function sonsDo(forma) { return (l, g) => { const r = {}; if (!l.length && g && 
 export function lote(tipo, texto, forma) {
   const feitos = []; for (const l of texto.trim().split('\n')) { const i = l.indexOf('|'); if (i < 0) continue; const nome = l.slice(0, i).trim(), g = forma(nome); if (!g) { console.warn('golpe sem ficha', nome); continue; } if (Object.prototype.hasOwnProperty.call(MODELOS, nome)) continue; const s = ler(l.slice(i + 1)), fm = g.forma, T = { ...(TIPO[tipo]) };
     if (s.t2) T.t2 = TIPO[s.t2]; if (s.pt) { T.P = PAL[s.pt] || T.P; } if (s.mk === 'nao') T.mk = null;
-    const mk = MOVIDO.has(fm) ? contato : ARQ[fm]; if (!mk) continue; const M = mk(T, s, fm); if (MOVIDO.has(fm)) { M.movido = 1; M.prep = () => {}; M.trilha = null; M.carrega = () => {}; } M.folhas = M.folhas || (fm === 'si' ? null : [['e', batidaDe(T, null), T.P], ...(fm === 'feixe' ? folhasDoJato(g) : [])]); for (const e of ((s.co || '') + ',' + (s.torre || '')).split(',')) if (COL[e] && M.folhas) M.folhas = [...M.folhas, ['j', COL[e][0], T.P], ['e', COL[e][1], T.P]]; M.som = null; M.sons = sons(fm); M.tipo = tipo; M.linhaTxt = l; MODELOS[nome] = M; feitos.push(nome); }
+    const mk = MOVIDO.has(fm) ? contato : ARQ[fm]; if (!mk) continue; const M = mk(T, s, fm); if (MOVIDO.has(fm)) { M.movido = 1; M.prep = () => {}; M.trilha = null; M.carrega = () => {}; } M.folhas = M.folhas || (fm === 'si' ? null : [['e', batidaDe(T, null), T.P], ...(fm === 'feixe' ? folhasDoJato(g) : [])]); for (const e of ((s.co || '') + ',' + (s.torre || '')).split(',')) if (COL[e] && M.folhas) M.folhas = [...M.folhas, ['j', COL[e][0], T.P], ['e', COL[e][1], T.P]]; M.som = null; M.sons = sons(fm); M.tipo = tipo; M.linhaTxt = l; if (CENAS[nome]) encena(M, CENAS[nome], { ...nucleo, alvoDe }); MODELOS[nome] = M; feitos.push(nome); }
   return feitos;
 }

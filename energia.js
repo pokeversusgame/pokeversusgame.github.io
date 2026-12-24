@@ -196,9 +196,10 @@ export const MATERIAS = Object.keys(MAT), BATIDAS = Object.keys(EXP), JATOS = Ob
 export function cometa(c, mat, P, x, y, s, a, t, o = {}) {
   const q = folha('c', mat, P), i = qual(q, floor(t * 20 + (o.sd || 0)) % QC), u = s, X = i % q.col * q.w, Y = (i / q.col | 0) * q.h, de = !!DIM[mat]; if (i < 0) return;
   c.save(); c.translate(x, y); if (mat !== 'tornado') { c.rotate(a); if (abs(a) > PI / 2 && !o.gira) c.scale(1, -1); } if (o.gira) c.rotate(o.gira); const ga = c.globalAlpha; c.globalAlpha = ga * (o.al ?? 1); const l = de ? 1 : o.cauda ?? 1;
-  if (l === 1) c.drawImage(q.bm || q.cv, X, Y, q.w, q.h, -q.cx * u, -q.ch / 2 * u, q.cw * u, q.ch * u);
-  else { const cab = (q.cw - q.cx + 1.05) * PPU | 0, r = q.w - cab; c.drawImage(q.bm || q.cv, X + r, Y, cab, q.h, -1.05 * u, -q.ch / 2 * u, cab / PPU * u, q.ch * u); c.drawImage(q.bm || q.cv, X, Y, r + .5, q.h, (-1.05 - r / PPU * l) * u, -q.ch / 2 * u, (r / PPU * l + .02) * u, q.ch * u); }
-  if (o.luz) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * o.luz; c.drawImage(q.bm || q.cv, X, Y, q.w, q.h, -q.cx * u * 1.06, -q.ch / 2 * u * 1.12, q.cw * u * 1.06, q.ch * u * 1.12); }
+  // v179: com a cauda curta, o brilho somado também encurta (antes ele desenhava a cauda inteira e a bola parecia um raio)
+  const poe = (ex, ey) => { if (l === 1) c.drawImage(q.bm || q.cv, X, Y, q.w, q.h, -q.cx * u * ex, -q.ch / 2 * u * ey, q.cw * u * ex, q.ch * u * ey); else { const cab = (q.cw - q.cx + 1.05) * PPU | 0, r = q.w - cab; c.drawImage(q.bm || q.cv, X + r, Y, cab, q.h, -1.05 * u, -q.ch / 2 * u * ey, cab / PPU * u, q.ch * u * ey); if (l > 0) c.drawImage(q.bm || q.cv, X, Y, r + .5, q.h, (-1.05 - r / PPU * l) * u, -q.ch / 2 * u * ey, (r / PPU * l + .02) * u, q.ch * u * ey); } };
+  if (o.esfera) { c.beginPath(); c.arc(0, 0, u * o.esfera, 0, TAU); c.clip(); } poe(1, 1);
+  if (o.luz) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * o.luz; poe(1.06, 1.12); }
   c.restore();
 }
 // cola um quadro da batida; u de 0 a 1; R = raio cheio
@@ -226,6 +227,15 @@ export function roda(c, mat, P, x, y, R, ach, h, t, o = {}) {
       else { c.transform(xb - xa, yb - ya, cos(a + PI / n) * -1, sin(a + PI / n) * -1, xa, ya); c.drawImage(q.bm || q.cv, X0 + tx * u, Y0, max(.6, sw), q.h, 0, -H, 1, H * 2); }
       c.restore(); } }
   c.globalAlpha = g; c.globalCompositeOperation = 'source-over';
+}
+// v179: a matéria do jato dobrada por qualquer caminho (chicote de fogo, espiral de água, dragão, laço). pts = [[x, y], ...]; h = meia largura (número ou função de 0 a 1)
+export function faixa(c, mat, P, pts, h, t, o = {}) {
+  const n = pts.length; if (n < 2) return; const q = folha('j', mat, P), i = qual(q, floor(t * 18) % QC); if (i < 0) return; const X0 = i % q.col * q.w, Y0 = (i / q.col | 0) * q.h, u = q.w / LP, f = typeof h === 'function' ? h : () => h, hm = max(4, o.hm || f(.5)), N = [];
+  for (let k = 0; k < n; k++) { const a = pts[max(0, k - 1)], b = pts[min(n - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = hyp(dx, dy) || 1; N.push([-dy / l, dx / l]); }
+  const g0 = c.globalAlpha, g = g0 * (o.al ?? 1); for (const [al, op, e] of [[1, 'source-over', 1], [o.luz || 0, 'lighter', 1.2]]) { if (!al) continue; c.globalAlpha = g * al; c.globalCompositeOperation = op; let s = 0;
+    for (let k = 0; k < n - 1; k++) { const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy); if (L < .3) continue; const v = (k + .5) / (n - 1), H = JH / 2 * f(v) * e, tx = (((s / hm - t * (o.vel ?? 5)) % LP) + LP) % LP, w = min(L / hm * 1.06, LP - tx); s += L; if (H < .6) continue;
+      const nx = (N[k][0] + N[k + 1][0]) / 2, ny = (N[k][1] + N[k + 1][1]) / 2, z = 1 + min(.6, 1.2 / L); c.save(); c.transform(dx * z, dy * z, nx, ny, a[0], a[1]); c.drawImage(q.bm || q.cv, X0 + tx * u, Y0, max(.6, w * u), q.h, 0, -H, 1, H * 2); c.restore(); } }
+  c.globalAlpha = g0; c.globalCompositeOperation = 'source-over';
 }
 // veste uma figura (punho, cauda, mandíbula, asa...) com a matéria do tipo: a figura vira o molde, a energia corre por dentro, com volume e brilho em volta
 let OV = null, OX = null, MV = null, MX = null; const LV = 320;

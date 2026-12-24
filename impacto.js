@@ -1,6 +1,7 @@
 // impacto.js — v176: o que o golpe faz no lugar onde bate (só desenho; nada aqui mexe nas regras).
 // Rasgo de luz no chão, cúpula de energia, onda torta que se abre, pedrinhas voando e a marca com a forma do golpe:
 // a marca nasce em brasa, esfria e fica no chão até o fim da luta.
+import {CENAS} from './px_cena.js';
 import {OPC} from './pxopc.js';
 import {LUZ, ponta, acende} from './luz.js';
 import {ondaTorta} from './onda.js';
@@ -44,9 +45,9 @@ function trilha(x0, y0, x1, y1, w, t) { const d = Math.hypot(x1 - x0, y1 - y0), 
   const f = QUENTE[t]; if (f && t !== 'ICE') { const m = H.map(([x, y], i) => [x + nx * w * .16, y + ny * w * .16]).concat(H.map(([x, y]) => [x - nx * w * .16, y - ny * w * .16]).reverse()); if (HOT.length > 9) HOT.shift(); HOT.push({x: (x0 + x1) / 2, y: (y0 + y1) / 2, R: d * .3, C: LUZ[t], f: f * .8, L: [m], t: 0, d: 2.2}); } }
 
 // ---------------------------------------------------------------- o choque
-export function bate(x, y, gy, r, t, n, ang, energia) { const C = LUZ[t] || LUZ.NORMAL, sd = rnd() * 99, D = OPC.curto ? .65 : 1; if (FX.length > 26) FX.splice(0, FX.length - 26);
-  if (n > 0) { FX.push({k: 'rasgo', x, y: gy, r: r * (n > 1 ? 3.6 : 2.3), C, t: 0, d: .2 * D, sd, m: n > 1 ? 13 : 9}); FX.push({k: 'onda', x, y: gy, r: r * (n > 1 ? 7.4 : 4.6), w: r * (n > 1 ? .9 : .55), C, t: -.05, d: (n > 1 ? .62 : .46) * D, sd}); }
-  if (n > 1 && !OPC.calmo) FX.push({k: 'cupula', x, y: gy, r: r * 3.1, C, t: -.03, d: .42 * D, sd}); if (n > 1) FX.push({k: 'onda', x, y: gy, r: r * 4, w: r * .4, C, t: -.13, d: .5 * D, sd: sd + 3});
+export function bate(x, y, gy, r, t, n, ang, energia, so) { const C = LUZ[t] || LUZ.NORMAL, sd = rnd() * 99, D = OPC.curto ? .65 : 1; if (FX.length > 26) FX.splice(0, FX.length - 26);
+  if (!so && n > 0) { FX.push({k: 'rasgo', x, y: gy, r: r * (n > 1 ? 3.6 : 2.3), C, t: 0, d: .2 * D, sd, m: n > 1 ? 13 : 9}); FX.push({k: 'onda', x, y: gy, r: r * (n > 1 ? 7.4 : 4.6), w: r * (n > 1 ? .9 : .55), C, t: -.05, d: (n > 1 ? .62 : .46) * D, sd}); }
+  if (!so && n > 1 && !OPC.calmo) FX.push({k: 'cupula', x, y: gy, r: r * 3.1, C, t: -.03, d: .42 * D, sd}); if (!so && n > 1) FX.push({k: 'onda', x, y: gy, r: r * 4, w: r * .4, C, t: -.13, d: .5 * D, sd: sd + 3});
   if (TR && n > 0 && !TR.proibido(x, gy)) { const q = n > 1 ? 11 : 5; TR.lascas(x, gy, OPC.calmo ? q >> 1 : q, n > 1 ? 1.35 : .85, Math.max(0, (gy - y) * .4)); if (!energia || n > 1) TR.poeira(x, gy, r * (n > 1 ? 2.6 : 1.5), n > 1 ? 9 : 5, n > 1 ? 1.5 : 1); } }
 // nocaute: o corpo cai e a terra pula em volta; fica uma cratera de raios escuros
 export function queda(x, y, r) { bate(x, y - r * .4, y, r, 'GROUND', 1, 0, false); marca(x, y, r * 4.2, {t: 'GROUND', nome: 'ko'}); acende(x, y, 360, 'NORMAL', 1, .7); }
@@ -54,7 +55,8 @@ const FISICO = new Set(['ROCK', 'GROUND', 'FIGHTING', 'STEEL', 'NORMAL']);
 export function evento(e, L) { const g = e.g; switch (e.tipo) {
   case 'acerto': { const a = e.alvo; if (!a || e.evento || a.fora) break; const hp = a.st && a.st.hp || 100, pw = g && +g.pw || 0, ch = g ? g.nome : '-', q = luvas.get(a), rep = q && q.ch === ch && L.t - q.t < .7 && !e.crit; luvas.set(a, {ch, t: rep ? q.t : L.t}); if (rep) break;
     let n = e.crit || e.pesado || a.hp <= 0 ? 2 : e.ef > 1 ? (e.dano >= hp * .06 ? 2 : 1) : e.dano >= hp * .12 || pw >= 80 ? 1 : 0; if (e.ef > 0 && e.ef < 1 && !e.crit && n > 1) n = 1; const r = Math.max(24, a.raio || 30), ang = e.f ? Math.atan2(a.y - e.f.y, a.x - e.f.x) : 0, no_ar = (a.z || 0) > 60; if (no_ar) n = Math.min(n, 0);
-    bate(e.x, e.y - (a.z || 0), a.y + 2, r, g ? g.t : 'NORMAL', n, ang, !FISICO.has(g && g.t)); if (g && !no_ar && (pw >= 60 || n > 1)) marca(e.x, a.y + 2, r * (n > 1 ? 3.7 : n ? 2.9 : 2.1), g, ang);
+    bate(e.x, e.y - (a.z || 0), a.y + 2, r, g ? g.t : 'NORMAL', n, ang, !FISICO.has(g && g.t), !!(g && CENAS[g.nome]));   // v179: golpe com cena própria não ganha os anéis iguais de antes
+     if (g && !no_ar && (pw >= 60 || n > 1)) marca(e.x, a.y + 2, r * (n > 1 ? 3.7 : n ? 2.9 : 2.1), g, ang);
     if (n > 1 && e.dano >= hp * .16 && (e.crit || pw >= 90) && a.hp > 0 && !OPC.calmo && !OPC.curto && L.t - qiU > 7) { qiU = L.t; qi = {f: a, t: 0}; } break; }
   case 'barrigada': case 'vooPousa': case 'cavaSai': if (e.agua) break; bate(e.x, e.y, e.y + 4, Math.max(26, (e.f && e.f.raio || 30)), g ? g.t : 'GROUND', 1, 0, false); marca(e.x, e.y + 4, (e.f && e.f.raio || 30) * 3.2, {t: 'GROUND', nome: ''}); break;
   case 'lavaCai': bate(e.x, e.y, e.y, 40, 'FIRE', 1, 0, true); marca(e.x, e.y, e.R || 60, {t: 'FIRE', nome: ''}); break;

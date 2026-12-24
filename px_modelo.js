@@ -174,7 +174,7 @@ export const MODELOS = {
     erra(c) { const P = this.P; peca.jorro(10, { forma: 'caco', x: c.x, y: c.y, v0: 100, v1: 340, a0: -PI, a1: .3, g: 900, d0: .4, d1: .75, s0: 8, s1: 14, P, ci: [2, 3, 4], gy: c.y + 26 }); peca.onda({ x: c.x, y: c.y + 24, r1: 46, w: 7, P, d: .35 }); peca.jorro(4, { forma: 'fumo', x: c.x, y: c.y, r: 12, v0: 20, v1: 70, d0: .3, d1: .5, s0: 9, s1: 14, P, ci: [4] }); },
   },
 };
-export const nucleo = { TAU, PI, sin, cos, abs, max, min, hyp, atan, clamp, lerp, sai, rnd, rr, hs, alto, meio, some, forca, destaque, contexto, D, N };
+export const nucleo = { por, TAU, PI, sin, cos, abs, max, min, hyp, atan, clamp, lerp, sai, rnd, rr, hs, alto, meio, some, forca, destaque, contexto, D, N };
 export const tem = g => !!g && Object.prototype.hasOwnProperty.call(MODELOS, g.nome);
 
 // ---------------------------------------------------------------- desenho das peças (u = idade de 0 a 1)
@@ -200,6 +200,8 @@ function cipoPts(q) {
 // clarão redondo e macio, somado à cena (v178)
 export function halo(k, tipo, x, y, r, a) { const C = LUZ[tipo] || LUZ.NORMAL; if (OPC.calmo) a *= .5; k.save(); k.globalCompositeOperation = 'lighter'; k.globalAlpha *= clamp(a, 0, 1); k.drawImage(brilho(C[0], C[1], C[2]), x - r, y - r, r * 2, r * 2); k.restore(); }
 const DES = {
+  // v179: camada de uma cena própria de golpe (px_cena.js); segue o lutador e some macio quando acaba
+  cena(k, q, u) { const E = q.E, f = q.seg; if (f && !some(f)) { const [x, y] = meio(f); E.x = x; E.y = y; E.gy = f.y - (f.z || 0); } k.save(); if (q.sai != null) k.globalAlpha = clamp((q.d - q.t) / .16, 0, 1); q.des(k, u, q.t, E); k.restore(); },
   energia(k, q, u) { const p = q.fn(q, u); if (!p) return; const s = p[2] * sai(q.t / q.ent) * (u > .8 && !q.dura ? 1 - (u - .8) * 4 : 1); if (s < 2) return; halo(k, q.tipo, p[0], p[1], s * 3.4, .55); cometa(k, q.mat, q.P, p[0], p[1], s, p[3] || 0, q.t, { cauda: q.cauda ?? .6, luz: OPC.calmo ? 0 : .3 }); },
   roda(k, q, u) { const R = lerp(q.r0, q.r1, sai(u * 1.05)), al = u > .55 ? 1 - (u - .55) / .45 : 1, h = q.h * (.5 + .5 * sai(u * 3)) * (1 - max(0, u - .5) * .9); if (R < 6 || h < 3) return; const g = k.globalAlpha; k.globalAlpha = g * al; roda(k, q.mat, q.P, q.x, q.y, R, q.ach, h, q.t, { empe: q.empe, luz: OPC.calmo ? 0 : .22 }); k.globalAlpha = g; },
   batida(k, q, u) { const v = q.rev ? 1 - u : u, R = q.R * (q.rev ? 1 - u * .45 : 1); if (q.tipo) halo(k, q.tipo, q.x, q.y, R * 1.5, (q.rev ? .3 + u * .4 : .95 * (1 - u) * (1 - u)) * q.al); batida(k, q.mat, q.P, q.x, q.y, R, v, q.a || 0, q.al, OPC.calmo ? 0 : q.luz * (1 - v)); },

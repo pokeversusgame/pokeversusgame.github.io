@@ -7,6 +7,7 @@
 import { jorro, cometa, batida } from './energia.js';
 import { brilho, LUZ } from './luz.js';
 import { OPC } from './pxopc.js';
+import { CENAS } from './px_cena.js';
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = x => 1 - (1 - x) * (1 - x);
 const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -82,12 +83,15 @@ export function desenharJato(c, f, G, t) {
   const ang = Math.atan2(y1 - G.y0, x1 - G.x0), len = G2.len2, pul = 1 + .05 * Math.sin(t * 34), h = W * .5 * (.55 + .45 * clamp(age / .08)) * (1 - p * .7) * pul, lz = OPC.calmo ? 0 : .26, mc = CABECA[S.k];
   c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1 - p * .55;
   try {
-    clarao(c, g.t, G.x0, G.y0, W * 1.2 * (1 - p), .45); clarao(c, g.t, x1, y1, W * (bate || luta ? 2.6 : 1.7), .75);
+    const X = CENAS[g.nome];   // v179: cada jato com o seu desenho (px_cena.js)
+    if (X && X.jato) { X.jato(c, { x0: G.x0, y0: G.y0, x1, y1, a: ang, ca: Math.cos(ang), sa: Math.sin(ang), L: len, W, H, h: W * .5 * (1 - p * .7) * (.55 + .45 * clamp(age / .08)), t, age, p, e: ease(clamp(age / .2)), s0: p * len * .85, bate, luta, gy0: f.y, gy1: o ? o.y : y1 + H * .4, lz }); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (!luta) return true; }
+    else { clarao(c, g.t, G.x0, G.y0, W * 1.2 * (1 - p), .45); clarao(c, g.t, x1, y1, W * (bate || luta ? 2.6 : 1.7), .75);
     jorro(c, CORPO[S.k], P.corpo, G.x0, G.y0, ang, len, h, t, { s0: p * len * .85, luz: S.k === 'bolhas' ? 0 : lz, vel: S.k === 'bolhas' ? 420 : S.k === 'cristal' ? 700 : 950, fim: bate || luta ? .5 : 1 });
     if (S.aneis) for (let i = 0; i < 4; i++) { const z = (t * 2.1 + i / 4) % 1, s = z * len; if (s > p * len * .85) cometa(c, 'anel', P.base, G.x0 + Math.cos(ang) * s, G.y0 + Math.sin(ang) * s, h * 1.05 * (.6 + .5 * z), ang, t, { sd: i * 3, al: 1 - z * .5 }); }
     if (mc && !bate && !luta) cometa(c, mc, P.base, x1 - Math.cos(ang) * h * .4, y1 - Math.sin(ang) * h * .4, h * 1.12, ang, t, { cauda: .3, luz: lz });
     // boca: a energia pulsa e solta um anel de tempos em tempos
     if (p < .5) { const e = ease(clamp(age / .2)), r = h * (S.fino ? 1.1 : .9) * (.5 + .5 * e) * (1 - p); cometa(c, mc || 'agua', P.base, G.x0, G.y0, r, ang, t * 1.3, { cauda: .12, luz: lz }); const z = t * 3 % 1; batida(c, 'choque', P.base, G.x0 + Math.cos(ang) * h * .5, G.y0 + Math.sin(ang) * h * .5, W * .62, z, 0, .55 * (1 - z), 0); }
+    }
     const R = W * 1.45 * (1 - p * .6);
     if (luta) {
       if (f.lado === 1) { let x = x1, y = y1, So = S, R2 = W;   // quem desenha o choque é o lado 1, que vem depois do lado 0

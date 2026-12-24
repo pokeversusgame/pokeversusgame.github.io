@@ -2,6 +2,10 @@
 // Lotes por tipo. Um golpe que sai desta lista volta sozinho para o desenho antigo.
 import { golpe } from './motor.js';
 import { GOLPES } from './dados.js';
+import './cenas_fogo.js';
+import './cenas_agua.js';
+import './cenas_gelo.js';
+import './cenas_eletrico.js';
 import { lote } from './px_familia.js';
 const ficha = n => Object.prototype.hasOwnProperty.call(GOLPES, n) ? golpe(n) : null;
 export const PRONTOS = {};
