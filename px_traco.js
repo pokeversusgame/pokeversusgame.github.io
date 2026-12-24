@@ -18,9 +18,10 @@ const com = (k, x, y, a, sx, sy, fn) => { k.save(); k.translate(x, y); if (a) k.
 const al = (k, a, fn) => { if (a <= .01) return; const g = k.globalAlpha; k.globalAlpha = g * br(a); fn(); k.globalAlpha = g; };
 const linha = (k, pts) => { k.beginPath(); for (let i = 0; i < pts.length; i++) i ? k.lineTo(pts[i][0], pts[i][1]) : k.moveTo(pts[i][0], pts[i][1]); };
 const risca = (k, pts, w, cor, junta = 'round') => { k.strokeStyle = cor; k.lineWidth = w; k.lineJoin = k.lineCap = junta; linha(k, pts); k.stroke(); };
-const disco = (k, x, y, r, cor) => { if (r < .3) return; k.fillStyle = cor; k.beginPath(); k.arc(x, y, r, 0, TAU); k.fill(); };
+const disco = (k, x, y, r, cor) => { if (r < .01) return; k.fillStyle = cor; k.beginPath(); k.arc(x, y, r, 0, TAU); k.fill(); };
 // tira que segue um caminho e muda de largura; camadas = [[cor, quanto da largura, transparência]...]
 export function tira(k, pts, w, cam) {
+  if (pts.length === 2) { const [a, b] = pts; pts = [0, .1, .25, .4, .55, .7, .85, 1].map(q => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]); }   // reta: pontos no meio, para a largura poder variar
   const n = pts.length; if (n < 2) return; const N = pts.map((p, i) => { const a = pts[max(0, i - 1)], b = pts[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = hyp(dx, dy) || 1; return [-dy / l, dx / l]; }), W = pts.map((p, i) => w(i / (n - 1))), g = k.globalAlpha;
   for (const [cor, q, a = 1, mais = 0] of cam) { k.globalAlpha = g * a; k.fillStyle = cor; k.beginPath(); for (let i = 0; i < n; i++) { const z = W[i] * q + (W[i] > .2 ? mais : 0); k.lineTo(pts[i][0] + N[i][0] * z, pts[i][1] + N[i][1] * z); } for (let i = n - 1; i >= 0; i--) { const z = W[i] * q + (W[i] > .2 ? mais : 0); k.lineTo(pts[i][0] - N[i][0] * z, pts[i][1] - N[i][1] * z); } k.closePath(); k.fill(); } k.globalAlpha = g;
 }
