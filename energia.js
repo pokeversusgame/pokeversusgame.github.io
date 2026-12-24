@@ -170,10 +170,10 @@ export function quadro(tipo, mat, P, i) {
     const q = min(255, max(0, V * 200 | 0)) * 3, b = B > 0 ? min(1, B) : 0; px[o] = L[q] + (255 - L[q]) * b; px[o + 1] = L[q + 1] + (255 - L[q + 1]) * b; px[o + 2] = L[q + 2] + (255 - L[q + 2]) * b; px[o + 3] = min(1, A) * 255; } }
   return { px, w, h };
 }
-let REG = null; export const anotaFolhas = f => { REG = f; };   // só para gerar a lista cenas_folhas.js
+let REG = null, PED = 0; export const anotaFolhas = f => { REG = f; };   // só para gerar a lista cenas_folhas.js
 const FL = new Map(), FILA = [], TETO = 56;
 const chave = (tipo, mat, P) => tipo + mat + P[0] + P[2] + P[3] + (P[5] || '');
-function folha(tipo, mat, P) { if (REG) REG(tipo, mat, P); const k = chave(tipo, mat, P); let q = FL.get(k); if (q) { q.uso = ++relogio; return q; } if (FL.size >= TETO) { let v = null; for (const [a, b] of FL) if (!v || b.uso < v[1].uso) v = [a, b]; FL.delete(v[0]); v[1].cv.width = 0; if (v[1].bm) v[1].bm.close(); }
+function folha(tipo, mat, P) { if (REG && !PED) REG(tipo, mat, P); const k = chave(tipo, mat, P); let q = FL.get(k); if (q) { q.uso = ++relogio; return q; } if (FL.size >= TETO) { let v = null; for (const [a, b] of FL) if (!v || b.uso < v[1].uso) v = [a, b]; FL.delete(v[0]); v[1].cv.width = 0; if (v[1].bm) v[1].bm.close(); }
   const e = tipo === 'e', [cx, cw, ch, u] = medida(tipo, mat), w = Math.round(cw * u), h = Math.round(ch * u), n = e ? QE : QC, col = e ? 5 : 3, cv = document.createElement('canvas'); cv.width = w * col; cv.height = h * Math.ceil(n / col); q = { k, tipo, mat, P, n, w, h, col, cx, cw, ch, cv, x: cv.getContext('2d'), ok: new Uint8Array(n), falta: n, uso: ++relogio }; FL.set(k, q); return q; }
 let relogio = 0;
 function poe(q, i, f) { if (q.ok[i]) return; q.x.putImageData(new ImageData(f.px, f.w, f.h), i % q.col * q.w, (i / q.col | 0) * q.h); q.ok[i] = 1; q.falta--; if (!q.falta && !lento() && typeof createImageBitmap === 'function') createImageBitmap(q.cv).then(b => { if (FL.get(q.k) === q) { q.bm = b; q.cv.width = 0; } else b.close(); }).catch(() => {}); }   // folha pronta vira imagem fixa: desenha mais leve que uma tela
@@ -188,7 +188,7 @@ function qual(q, i) {
 // oficina em segundo plano (energia_of.js); sem ela, passo() faz um pouco por quadro
 let OF = null, vez = 0; function oficina() { if (OF !== null) return OF && OF[vez++ % OF.length]; OF = false; try { if (typeof Worker !== 'undefined') { const L = [], cai = () => { OF = false; for (const q of FL.values()) { q.of = null; if (q.falta && !FILA.includes(q)) FILA.push(q); } }; for (let i = (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1; i > 0; i--) { const w = new Worker(new URL('./energia_of.js', import.meta.url), { type: 'module' }); w.onerror = cai; w.onmessage = e => { const m = e.data; if (m.erro) return cai(); const q = FL.get(m.k); if (q && q.cv.width) poe(q, m.i, m); }; L.push(w); } OF = L; } } catch (e) { OF = false; } return OF && OF[0]; }
 // na abertura da luta: põe na fila as folhas dos golpes dos dois lados; passo() faz um pouco por quadro
-export function pede(tipo, mat, P) { if (CONTA[tipo][mat]) { const q = folha(tipo, mat, P); if (!q.falta || q.ped) return; q.ped = 1; if (lento()) return; const w = oficina(); if (w) { q.of = w; w.postMessage({ k: q.k, tipo, mat, P: [...P], n: q.n }); } else FILA.push(q); } }
+export function pede(tipo, mat, P) { if (CONTA[tipo][mat]) { PED = 1; const q = folha(tipo, mat, P); PED = 0; if (!q.falta || q.ped) return; q.ped = 1; if (lento()) return; const w = oficina(); if (w) { q.of = w; w.postMessage({ k: q.k, tipo, mat, P: [...P], n: q.n }); } else FILA.push(q); } }
 export function passo(ms = 4) { if (!FILA.length) return 0; const t0 = performance.now(); do { const q = FILA[0]; if (!FL.has(q.k) || !q.falta) { FILA.shift(); continue; } faz(q, q.ok.indexOf(0)); } while (FILA.length && performance.now() - t0 < ms); return FILA.length; }
 export const prontas = () => [FL.size, FILA.length];
 export const MATERIAS = Object.keys(MAT), BATIDAS = Object.keys(EXP), JATOS = Object.keys(JATO);
