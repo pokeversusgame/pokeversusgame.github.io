@@ -1,3 +1,4 @@
+import {LEVE} from './leve.js';
 // liso.js — v175: tira o "quadrado" do jogo. Recebe um desenho pequeno em pixel art e devolve o mesmo desenho grande e de contorno liso.
 // 1) cada degrau de pixel vira linha inclinada: compara as diferenças de cor nas duas diagonais da vizinhança 5x5 (ideia do xBR) e corta o canto na direção da linha mais forte;
 // 2) cada pontinho do resultado é decidido por votação dos vizinhos (peso maior perto): os cantos viram curva, a borda sai macia e os tons parecidos se misturam.
@@ -56,7 +57,7 @@ export function ampliar(d, w, h, k = K, { raio = .62, macio = 95 } = {}) {
 }
 
 // ---------- guarda: cada pedaço de folha é alisado uma vez só e fica pronto para os próximos quadros (os mais antigos saem) ----------
-let lei = null; const GU = new Map(); let bytes = 0; const TETO = (typeof navigator !== 'undefined' && (navigator.deviceMemory || 8) <= 4 || typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) ? 44e6 : 110e6;
+let lei = null; const GU = new Map(); let bytes = 0; const TETO = (typeof navigator !== 'undefined' && (navigator.deviceMemory || 8) <= 4 || typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) ? (LEVE ? 20e6 : 44e6) : 110e6;
 export function guarda(ch, faz) { let cv = GU.get(ch); if (cv) { GU.delete(ch); GU.set(ch, cv); return cv; } cv = faz(); if (!cv) return null; GU.set(ch, cv); bytes += cv.width * cv.height * 4;
   while (bytes > TETO && GU.size > 8) { const [k, v] = GU.entries().next().value; GU.delete(k); bytes -= v.width * v.height * 4; } return cv; }
 const pixels = (im, x, y, w, h) => { if (!lei) lei = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const c = lei.canvas; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } lei.clearRect(0, 0, w, h); lei.drawImage(im, x, y, w, h, 0, 0, w, h); return lei.getImageData(0, 0, w, h).data; };

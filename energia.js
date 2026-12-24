@@ -1,3 +1,4 @@
+import {LEVE} from './leve.js';
 // energia.js — v178: a matéria dos golpes. Cada golpe de tiro tem corpo, cauda e batida calculados ponto a ponto (nada de disco liso com ícone).
 // Uma "matéria" é uma conta que diz, para cada ponto (x, y) e instante T, o quanto ele brilha. x cresce para a frente do tiro; 1 = raio da cabeça.
 // O resultado vira uma folha de quadros pronta (feita uma vez, aos poucos, enquanto a luta abre) e depois é só colar na tela: custa quase nada por quadro.
@@ -186,7 +187,7 @@ function qual(q, i) {
   if (q.of) { const h = performance.now(); if (h - (q.t0 ??= h) < 160) return -1; } faz(q, i); return i;
 }
 // oficina em segundo plano (energia_of.js); sem ela, passo() faz um pouco por quadro
-let OF = null, vez = 0; function oficina() { if (OF !== null) return OF && OF[vez++ % OF.length]; OF = false; try { if (typeof Worker !== 'undefined') { const L = [], cai = () => { OF = false; for (const q of FL.values()) { q.of = null; if (q.falta && !FILA.includes(q)) FILA.push(q); } }; for (let i = (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1; i > 0; i--) { const w = new Worker(new URL('./energia_of.js', import.meta.url), { type: 'module' }); w.onerror = cai; w.onmessage = e => { const m = e.data; if (m.erro) return cai(); const q = FL.get(m.k); if (q && q.cv.width) poe(q, m.i, m); }; L.push(w); } OF = L; } } catch (e) { OF = false; } return OF && OF[0]; }
+let OF = null, vez = 0; function oficina() { if (OF !== null) return OF && OF[vez++ % OF.length]; OF = false; try { if (typeof Worker !== 'undefined') { const L = [], cai = () => { OF = false; for (const q of FL.values()) { q.of = null; if (q.falta && !FILA.includes(q)) FILA.push(q); } }; for (let i = (navigator.hardwareConcurrency || 2) >= 6 && !LEVE ? 2 : 1; i > 0; i--) { const w = new Worker(new URL('./energia_of.js', import.meta.url), { type: 'module' }); w.onerror = cai; w.onmessage = e => { const m = e.data; if (m.erro) return cai(); const q = FL.get(m.k); if (q && q.cv.width) poe(q, m.i, m); }; L.push(w); } OF = L; } } catch (e) { OF = false; } return OF && OF[0]; }
 // na abertura da luta: põe na fila as folhas dos golpes dos dois lados; passo() faz um pouco por quadro
 export function pede(tipo, mat, P) { if (CONTA[tipo][mat]) { PED = 1; const q = folha(tipo, mat, P); PED = 0; if (!q.falta || q.ped) return; q.ped = 1; if (lento()) return; const w = oficina(); if (w) { q.of = w; w.postMessage({ k: q.k, tipo, mat, P: [...P], n: q.n }); } else FILA.push(q); } }
 export function passo(ms = 4) { if (!FILA.length) return 0; const t0 = performance.now(); do { const q = FILA[0]; if (!FL.has(q.k) || !q.falta) { FILA.shift(); continue; } faz(q, q.ok.indexOf(0)); } while (FILA.length && performance.now() - t0 < ms); return FILA.length; }

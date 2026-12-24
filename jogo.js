@@ -19,7 +19,7 @@ import {Anime} from './anime.js';
      if(dx>dy&&el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(cs.overflowX))return;
      if(dy>=dx&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(cs.overflowY))return}
    e.preventDefault()},{passive:false})}
-import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
+import {LEVE,ponto} from './leve.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
 const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
@@ -37,9 +37,10 @@ const pad=n=>String(n).padStart(3,'0');
 // ---------- palco escalado ----------
 // 13/12 celular em pé durante a luta: body.retrato troca o palco para 900x1600 (arena em cima, controles embaixo). Menus seguem deitados.
 // 13/12 v110: menus em pé também (body.empe): palco 900 de largura e altura da tela; menus numa caixa 600 x (altura/1.5) com zoom 1.5.
-let _ep=null,_mp=null,_iw=0,_ih=0,_tq=null;function ajustar(){const B=document.body,tq=B.classList.contains('toque'),pe=B.classList.contains('toque')&&innerHeight>innerWidth,naLuta=!!document.querySelector('#luta.on'),ep=pe&&naLuta,mp=pe&&!naLuta;
-  if(tq===_tq&&ep===_ep&&mp===_mp&&_iw===innerWidth&&_ih===innerHeight&&_dy===_dyF)return;_tq=tq;_ep=ep;_mp=mp;_iw=innerWidth;_ih=innerHeight;_dyF=_dy;B.classList.toggle('retrato',ep);B.classList.toggle('empe',mp);
-  const vt=ep||mp,lg=!vt&&B.classList.contains('toque'),W=vt?900:lg?Math.max(1600,Math.min(2000,Math.round(900*innerWidth/innerHeight))):1600,H=vt?Math.max(ep?1600:1300,Math.min(2100,Math.round(900*innerHeight/innerWidth))):900,k=Math.min(innerWidth/W,innerHeight/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
+let _ep=null,_mp=null,_iw=0,_ih=0,_tq=null;const medida=()=>{let w=innerWidth,h=innerHeight;const v=window.visualViewport,m=Math.max(screen.width,screen.height);if(v&&v.scale<.98&&w>m+2){w=Math.round(w*v.scale);h=Math.round(h*v.scale)}return [w,h]};   // v181: o iPhone às vezes encolhe a página e informa uma tela maior que a de verdade
+function ajustar(){const [IW,IH]=medida();const B=document.body,tq=B.classList.contains('toque'),pe=B.classList.contains('toque')&&IH>IW,naLuta=!!document.querySelector('#luta.on'),ep=pe&&naLuta,mp=pe&&!naLuta;
+  if(tq===_tq&&ep===_ep&&mp===_mp&&_iw===IW&&_ih===IH&&_dy===_dyF)return;_tq=tq;_ep=ep;_mp=mp;_iw=IW;_ih=IH;_dyF=_dy;B.classList.toggle('retrato',ep);B.classList.toggle('empe',mp);
+  const vt=ep||mp,lg=!vt&&B.classList.contains('toque'),W=vt?900:lg?Math.max(1600,Math.min(2000,Math.round(900*IW/IH))):1600,H=vt?Math.max(ep?1600:1300,Math.min(2100,Math.round(900*IH/IW))):900,k=Math.min(IW/W,IH/H);   // em pé, o palco cresce com a tela: a arena ganha a altura que sobra
   const pl=$('palco');pl.style.width=lg?W+'px':'';PALCO_W=W;pl.style.height=vt?H+'px':'';pl.style.setProperty('--mh',Math.floor(H/1.5)+'px');pl.style.visibility='visible';pl.style.transform=`translate(-50%,calc(-50% + ${_dy}px)) scale(${k})`;PALCO_H=H;
   // iPhone com viewport-fit=cover: ilha dinâmica em cima e barra de início embaixo ficam fora dos placares e dos botões
   let si=document.getElementById('safeProbe');if(!si){si=document.createElement('div');si.id='safeProbe';si.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';B.appendChild(si)}
@@ -66,7 +67,7 @@ if(window.visualViewport){visualViewport.addEventListener('resize',ergue);visual
  addEventListener('focusout',depois);addEventListener('orientationchange',depois);addEventListener('pageshow',depois);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)depois()});
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight*.9)depois()})}
-function tela(id){for(const s of document.querySelectorAll('.tela'))s.classList.toggle('on',s.id===id);ajustar()}
+function tela(id){ponto(id);for(const s of document.querySelectorAll('.tela'))s.classList.toggle('on',s.id===id);ajustar()}
 
 // ---------- progresso (só neste aparelho por enquanto) ----------
 const {prog,salvar}=P;   // progresso.js (11/12): coleção, treino por TP, evolução, Centro, missões
@@ -253,7 +254,7 @@ function irArena(pre){sairDesafio();pausar(false);for(const t of trT)clearTimeou
 T.ligar({iniciar,irArena,irLiga});
 const TQ=()=>document.body.classList.contains('toque');
 const apertaToque=(k,v)=>{toques[k]=v};
-ligarToque({aperta:apertaToque,pausar:on=>{if(L&&!L.fim)pausar(on)},emLuta:()=>!!L&&!pausado&&$('luta').classList.contains('on')});
+ligarToque({aperta:apertaToque,pausar:on=>{if(L&&!L.fim)pausar(on)},emLuta:()=>!!L&&!pausado&&$('luta').classList.contains('on')});ajustar();   // v181: já na medida certa, sem esperar
 // ---------- pausa ----------
 let pausado=false,pausaSel=0;const N_PAUSA=document.querySelectorAll('#pausa .op').length;
 function marcarPausa(){document.querySelectorAll('#pausa .op').forEach((b,i)=>b.classList.toggle('sel',i===pausaSel))}
@@ -268,7 +269,7 @@ function entradas(){let mx=0,my=0;const t=teclas;
   if(!mx&&!my){mx=joy.x;my=joy.y}   // direcional de toque (celular)
   const e={mx,my,golpe:toques.golpe,esquiva:toques.esquiva,pulo:toques.pulo,troca:toques.troca,escolha:toques.escolha,cursor:toques.cursor,cancela:toques.cancela,para:toques.para,especial:toques.especial};toques={golpe:null,esquiva:false,pulo:false};return e}
 
-function quadro(agora){if(!rodando)return;requestAnimationFrame(quadro);quadroCorpo(agora)}
+let _nq=0;function quadro(agora){if(!rodando)return;requestAnimationFrame(quadro);if(++_nq%60===1&&L)ponto('luta '+arenaSel+' '+Math.floor(L.t/10)*10+'s'+(VW<1000?' em pe':' deitado'));quadroCorpo(agora)}
 function quadroCorpo(agora){ajustar();
   if(vis&&!(vis.inicio>0))resVigia((agora-tAnt)/1000);let dt=Math.min(.1,(agora-tAnt)/1000)*(window.__lento??1);tAnt=agora;   /* v148: window.__lento (teste) — 0 congela tudo, .25 câmera lenta */
   if(pausado&&!L.rede){desenharTudo(0);return}
@@ -445,7 +446,7 @@ const FN='"Avenir Next Condensed",PVc,"Barlow Condensed","sans-serif-condensed",
 const cv=$('cv'),c=cv.getContext('2d');
 // v175: a tela é desenhada na resolução de verdade do aparelho (antes eram sempre 1600x900 esticados, tudo ficava serrilhado). O jogo continua pensando em 1600x900:
 // só estas duas funções sabem do RES. Se o aparelho não acompanhar, RES desce sozinho.
-let RES=1,resTeto=2;{const st=c.setTransform.bind(c),gt=c.getTransform.bind(c);c.setTransform=(a,b,d,e,x,y)=>{if(a&&typeof a==='object'){({a,b,c:d,d:e,e:x,f:y}=a)}st(a*RES,b*RES,d*RES,e*RES,x*RES,y*RES)};c.getTransform=()=>{const m=gt();return new DOMMatrix([m.a/RES,m.b/RES,m.c/RES,m.d/RES,m.e/RES,m.f/RES])}}
+let RES=1,resTeto=LEVE?1:2;{const st=c.setTransform.bind(c),gt=c.getTransform.bind(c);c.setTransform=(a,b,d,e,x,y)=>{if(a&&typeof a==='object'){({a,b,c:d,d:e,e:x,f:y}=a)}st(a*RES,b*RES,d*RES,e*RES,x*RES,y*RES)};c.getTransform=()=>{const m=gt();return new DOMMatrix([m.a/RES,m.b/RES,m.c/RES,m.d/RES,m.e/RES,m.f/RES])}}
 function resIdeal(w,h){const r=$('palco').getBoundingClientRect().width/($('palco').offsetWidth||1600)*(window.devicePixelRatio||1),mx=document.body.classList.contains('toque')?1.9e6:3.7e6;return Math.max(1,Math.min(resTeto,Math.ceil(Math.min(r,Math.sqrt(mx/(w*h)))*8)/8))}
 let _lento=0,_lentoT=0;function resVigia(dt){if(RES<=1||document.hidden)return;_lentoT+=dt;if(dt>.024)_lento+=dt;if(_lentoT>3){if(_lento>1.6){resTeto=Math.max(1,RES-.25);_vw=0}_lento=_lentoT=0}}let _vw=0,_vz=0;   // metade do tempo abaixo de 42 quadros por segundo: menos pontos
 // ---------- câmera ----------

@@ -491,7 +491,7 @@ body.retrato.tqC #tqTroca{left:640px;top:auto;bottom:calc(394px + var(--sb,0px))
 body.retrato #tqMega{right:auto;left:760px;top:auto;bottom:calc(394px + var(--sb,0px));width:96px;height:96px}
 body.retrato .faixaTroca .op{flex-wrap:wrap;justify-content:center;max-width:820px}
 body.retrato .faixaTroca .ftCx{max-width:880px}
-@media (orientation:portrait){body.toque:not(.retrato):not(.empe) #girar{display:flex}}
+/* v181: o aviso de virar o celular saiu: o jogo funciona em pé e deitado */
 body.retrato.tqC .golpes{width:900px;height:100%}
 /* v99: árvore de evolução */
 .arv{display:flex;align-items:center;justify-content:center;gap:12px}

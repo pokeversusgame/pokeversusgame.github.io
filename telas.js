@@ -1,5 +1,6 @@
 // Alvorada Arena — telas fora da luta (11/12): topo com abas, coleção, ficha (treino por TP no estilo Champions),
 // Centro Pokémon, loja, missões + captura + faixas, sala de treino, evolução e prêmio de faixa.
+import * as LV from './leve.js';import {ponto} from './leve.js';
 import {ESPECIES, GOLPES, COR_TIPO, MEGAS, efetividade} from './dados.js';
 import {HABS} from './habilidades.js';
 import {HAB_MEGA, HABS_NOVAS} from './habil_dados.js';
@@ -134,7 +135,7 @@ const ROLA = ['.fMeio', '.fDir', '.colM', '.capt', '.trDir', '.trEsq', '.oEsq', 
 function guardarRola() { const C = $('metaCorpo'), l = [[null, C.scrollTop, 0], ...ROLA.map(q => { const e = C.querySelector(q); return [q, e ? e.scrollTop : 0, e ? e.scrollLeft : 0]; })];
   return () => { for (const [q, y, x] of l) { const e = q ? C.querySelector(q) : C; if (e && (y || x)) { e.scrollTop = y; e.scrollLeft = x; } } }; }
 addEventListener('touchstart', () => {}, {passive: true});   // o Safari só mostra o estado apertado (:active) com um ouvinte de toque na página
-export function abrir(aba, arg) {
+export function abrir(aba, arg) { ponto('menu ' + aba);
   abaN++;
   if (!liberado) return abertura();
   clearInterval(relogio);
@@ -172,6 +173,7 @@ export function abertura() {
     if (!c.pronto) { est.textContent = 'No connection · connect to the internet to sign in'; return; }
     modalConta('entrar', true);
   };
+  ponto('abertura'); if (LV.LEVE) { const q = LV.queda(); if (q && !est.textContent) est.textContent = `LIGHT MODE ON · CLOSED AT: ${q.ponto} · ${q.tela} · ${q.seg}s · v${q.v}`; }
   el.onclick = seguir;
   addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('abertura').classList.contains('on')) seguir(); });
   if (sessionStorage.getItem('pv.direto')) { sessionStorage.removeItem('pv.direto'); seguir(); }
