@@ -4,6 +4,7 @@
 // Fases: preparo (cargas que convergem) -> avanço (aura/rastro do elemento + linhas de velocidade) -> contato (arma do golpe: arco,
 // garras, mandíbulas, punho...) -> impacto grande (estrela, anel, detritos, poeira, kit do elemento) -> resto (fumaça/brasas/rachaduras).
 import { registrar } from './pxreg.js';
+import { ondaTorta } from './onda.js';
 import { Pix } from './fx.js';
 const MOVEL = new Set(['voo', 'cavar', 'rola', 'sombra', 'barrigada', 'chute', 'prende']);   // movimento especial do corpo: continua desenhado aqui
 import { tem } from './px_modelo.js';   // v168: golpes que já têm animação nova ficam fora daqui
@@ -103,6 +104,7 @@ const DES = {
     forma(k, e(r, 2.5), P[3], uf(u)); forma(k, e(r, 0), P[1], uf(u)); forma(k, e(r * .6, 0), P[0], uf(u)); },
   ring(k, q, u) {
     const e = 1 - Math.pow(1 - u, 2.2), r = q.r0 + (q.r1 - q.r0) * e, ud = uf(u), th = Math.max(1, Math.round(q.th * (1 - u * .5)));
+    if (q.cam === 'chao' && !q.arco && q.r1 > q.r0) { k.save(); k.globalAlpha *= u < .5 ? 1 : 1 - (u - .5) * 1.7; ondaTorta(k, q.x, q.y, r, r * q.ry, q.th * 5.2 * (1 - u * .75), [q.P[3], q.P[1], q.P[0]], q.sd ??= Math.random() * 99); k.restore(); return; }
     aneis(k, q.x, q.y, r, r * q.ry, th + 2, q.P[3], ud, 0, q.arco || TAU); aneis(k, q.x, q.y, r, r * q.ry, th, q.P[1], ud, 0, q.arco || TAU); if (u < .6) aneis(k, q.x, q.y - 0, r, r * q.ry, 1, q.P[0], ud, 0, q.arco || TAU);
   },
   star(k, q, u) {
@@ -402,7 +404,7 @@ function nuvem(k, q, u) {   // Play Rough: nuvem de briga que balança
   for (const [dx, dy, r] of [[0, 0, .55], [-.45, .1, .38], [.45, -.05, .4], [-.15, -.4, .34], [.2, .4, .36], [-.4, .42, .3], [.5, .38, .28]]) { const x = q.x + dx * H + j() * (dx > 0 ? 1 : -1), y = q.y + dy * H + (dy > 0 ? 1 : -1) * j() * .5; disco(k, x, y, r * H + N, P[3], ud); disco(k, x, y, r * H, P[2], ud); disco(k, x - r * H * .12, y - r * H * .14, r * H * .84, P[1], ud); disco(k, x - r * H * .3, y - r * H * .3, r * H * .4, P[0], ud); }
 }
 function pontoMarca(k, x, y, R, P, u, fase) {   // zona que vai ser atingida (telegrafo do golpe)
-  const ry = R * .62, pul = .5 + .5 * Math.sin(L0.t * 9); elipse(k, x, y, R, ry, FUMO[3], .83); aneis(k, x, y, R, ry, 3, P[3], 0); aneis(k, x, y, R, ry, 1, P[1], 0); if (fase) pul = 1; k.save(); k.globalAlpha *= pul; aneis(k, x, y, R, ry, 1, P[0], 0); k.restore();
+  const ry = R * .62, pul = fase ? 1 : .5 + .5 * Math.sin(L0.t * 9); elipse(k, x, y, R, ry, FUMO[3], .83); aneis(k, x, y, R, ry, 3, P[3], 0); aneis(k, x, y, R, ry, 1, P[1], 0); k.save(); k.globalAlpha *= pul; aneis(k, x, y, R, ry, 1, P[0], 0); k.restore();
   const r2 = R * (1 - u * .75); aneis(k, x, y, r2, r2 * .62, 2, P[3], 0); aneis(k, x, y, r2, r2 * .62, 1, P[0], 0);
 }
 function dinamico(k, cam) {

@@ -68,7 +68,7 @@ function updPools(dt) {
 function drwPools(k, cam) {
   if (cam !== 'frente') return;
   for (const p of PUF) { const q = stg(p.t / p.l, .4, 1), P = p.P; if (q >= 4) continue; E(k, p.x + 2, p.y + 4, p.r, p.r * .85, P[1], q); E(k, p.x, p.y, p.r * .92, p.r * .8, P[2], q); E(k, p.x - p.r * .25, p.y - p.r * .3, p.r * .5, p.r * .4, P[3], q); }
-  for (const d of DEB) { const q = stg(d.t / d.l, .6, 1), x = d.x, y = d.y - d.z; g = d.t * (d.vx > 0 ? 8 : -8) + d.l * 40, F = m => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = d.s * (.5 + .2 * hs(i, d.l)) + m; return [x + cos(a) * l, y + sin(a) * l * .9]; }); Fc(k, F(2.2), d.c0, q); Fc(k, F(0), d.c, q); }
+  for (const d of DEB) { const q = stg(d.t / d.l, .6, 1), x = d.x, y = d.y - d.z, g = d.t * (d.vx > 0 ? 8 : -8) + d.l * 40, F = m => [0, 1, 2, 3, 4].map(i => { const a = g + i * TAU / 5, l = d.s * (.5 + .2 * hs(i, d.l)) + m; return [x + cos(a) * l, y + sin(a) * l * .9]; }); Fc(k, F(2.2), d.c0, q); Fc(k, F(0), d.c, q); }
   for (const s of ESP) {
     const q = stg(s.t / s.l, .55, 1), x = s.x, y = s.y; if (q >= 4) continue;
     if (s.k === 'e4') star4(k, x, y, s.s, s.c, q, '#ffffff'); else if (s.k === 'pt') Q(k, x - s.s / 2, y - s.s / 2, s.s, s.s, s.c, q);

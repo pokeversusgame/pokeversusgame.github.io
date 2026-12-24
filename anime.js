@@ -11,6 +11,7 @@ import { desenharJato } from './jatos.js';
 import { cobre } from './pxreg.js';
 import { tem } from './px_modelo.js';
 import { OPC } from './pxopc.js';
+import { ondaTorta } from './onda.js';
 const TAU = Math.PI * 2, rnd = Math.random;
 const COR = { // [miolo, cor, escura]
   FIRE: ['#FFF2B0', '#FF7A1A', '#B8260A'], WATER: ['#E8F8FF', '#3A9CFF', '#1A4AA8'], ELECTRIC: ['#FFFFFF', '#FFE23A', '#C89000'],
@@ -121,8 +122,7 @@ export class Anime {
       c.fillStyle = DK; c.beginPath(); c.arc(p.x, p.y, s * .52 + 2.4, 0, 7); c.fill(); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, s * .52, 0, 7); c.fill(); }
     c.globalAlpha = 1;
   }
-  _anelChao(c, f) { const u = f.t / f.d; if (u < 0 || u > 1 || !this._pont(u, c)) return; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u)); c.lineJoin = 'round';
-    for (const [lw, col] of [[w + 8, '#1A1420'], [w, f.c[1]], [Math.max(4, w * .35), '#FFFFFF']]) { if (lw === Math.max(4, w * .35) && u > .55) continue; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(f.x, f.y, r, r * .42, 0, 0, TAU); c.stroke(); } }
+  _anelChao(c, f) { const u = f.t / f.d; if (u < 0 || u > 1 || !this._pont(u, c)) return; const r = f.r * e3(u), w = Math.max(4, f.w * (1 - u)); ondaTorta(c, f.x, f.y, r, r * .46, w * 1.4, ['#1A1420', f.c[1], '#FFFFFF'], f.sd ??= rnd() * 99); }
 
   elemento(x, y, gy, R, t, C, ang, choque, contato = false) {
     const P = this.ps, TR = this.TR;
@@ -201,12 +201,6 @@ export class Anime {
     }
     c.globalCompositeOperation = 'lighter';
     if (L) {
-      for (const p of L.proj) if (!p.morto) this._luz(c, p.x, p.y + 34, 80, cor((p.g && p.g.t) || 'NORMAL')[1], .4);
-      if (geoFeixe) for (const f of L.f) if (f.feixe && f.feixe.g) { let G; try { G = geoFeixe(f) } catch { G = null } if (!G || G.len < 8) continue;
-        const C = cor(f.feixe.g.t), dy = (f.raio || 26) * .75, n = Math.max(2, Math.round(G.len / 40));
-        for (let i = 0; i <= n; i++) { const u = i / n; this._luz(c, G.x0 + (G.x1 - G.x0) * u, G.y0 + (G.y1 - G.y0) * u + dy, 50 + 14 * Math.sin(this.t * 30 + i), C[1], .12); }
-        this._luz(c, G.x1, G.y1 + dy, 100, C[1], .22);
-      }
     }
     c.restore(); Pix.fechar(c0, c);
   }

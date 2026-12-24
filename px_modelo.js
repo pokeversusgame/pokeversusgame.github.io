@@ -6,6 +6,7 @@ import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
 import { OPC } from './pxopc.js';
 import { figura } from './px_figuras.js';
+import { ondaTorta, mancha } from './onda.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot, atan = Math.atan2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u, sai = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -208,14 +209,14 @@ const DES = {
     if (!i0) for (const r of F.ramos) raioCam(k, q.P, r, w * .5); raioCam(k, q.P, pts, w);
   },
   descarga(k, q, u) { if (some(q.f)) return; const [x, y] = meio(q.f), H = alto(q.f), pa = OPC.calmo ? .3 : .11, sd = Math.floor(q.t / pa) + q.sd, w = 6 * (1 - u * .4); for (let i = 0; i < q.n * (1 - u * .5); i++) { const a = hs(sd, i) * TAU, b = a + (hs(sd, i + 9) < .5 ? -1 : 1) * rrs(sd, i, .6, 1.1), p = []; for (let j = 0; j <= 4; j++) { const v = j / 4, z = lerp(a, b, v), r = H * (j % 2 ? .56 : .3) + hs(sd + j, i) * 8; p.push([x + cos(z) * r * .85, y + sin(z) * r]); } raioCam(k, q.P, p, w); } },
-  onda(k, q, u) { const r = max(0, lerp(q.r0, q.r1, sai(u))), w = q.w * (1 - u * .9); if (w < 2) return; k.lineCap = 'butt'; for (const [ww, c] of [[w + OUT * 2, q.P[0]], [w, q.P[q.ci]]]) { k.strokeStyle = c; k.lineWidth = ww; k.beginPath(); k.ellipse(q.x, q.y, r, r * q.ach, 0, 0, TAU); k.stroke(); } },
+  onda(k, q, u) { const r = max(0, lerp(q.r0, q.r1, sai(u))), w = q.w * (1 - u * .9); if (w < 2) return; k.globalAlpha *= u < .5 ? 1 : 1 - (u - .5) * 1.7; ondaTorta(k, q.x, q.y, r, r * q.ach, w * 1.5, [q.P[0], q.P[q.ci], q.P[4]], q.sd ??= rnd() * 99); },
   corte(k, q, u) {   // meia-lua fina que varre e afina
     const L = local(q.x, q.y, q.a), a = sai(u / .35), b = clamp((u - .4) / .6, 0, 1), x0 = lerp(-q.len, q.len, b), x1 = lerp(-q.len, q.len, a), w = q.w * (1 - b * .6), cv = q.len * .28; if (x1 - x0 < 8) return;
     const f = (o, g) => { k.beginPath(); k.moveTo(...L(x0 - o, cv)); k.quadraticCurveTo(...L((x0 + x1) / 2, -cv - w * g - o), ...L(x1 + o, cv)); k.quadraticCurveTo(...L((x0 + x1) / 2, -cv + w * g + o), ...L(x0 - o, cv)); k.fill(); }; k.fillStyle = q.P[0]; f(OUT, 1.6); k.fillStyle = q.P[3]; f(0, 1.6); k.fillStyle = q.P[4]; f(-4, .7); },
   raia(k, q, u) { const a = lerp(q.r0, q.r1, sai(u * 1.6)), b = lerp(q.r0, a, clamp((u - .25) / .75, 0, 1)), L = local(q.x, q.y, q.a), w = q.w * (1 - u * .5); if (a - b < 8) return; k.fillStyle = q.P[0]; poli(k, [L(b - 4, 0), L((a + b) / 2, -w - 4), L(a + 8, 0), L((a + b) / 2, w + 4)]); k.fillStyle = q.P[3]; poli(k, [L(b, 0), L((a + b) / 2, -w), L(a, 0), L((a + b) / 2, w)]); },
   clarao(k, q, u) { const r = q.R * (1 - u * .4); k.fillStyle = q.P[3]; disco(k, q.x, q.y, r); k.fillStyle = q.P[4]; disco(k, q.x, q.y, r * .74); },
   estrela(k, q, u) { const R = q.R * (u < .3 ? sai(u / .3) : 1 - (u - .3) * .9), r = R * (q.n > 4 ? .42 : .2) * (1 - u * .4); if (R < 6) return; k.fillStyle = q.P[0]; estrela(k, q.x, q.y, q.n, R + OUT * 2, r + OUT, q.rot); k.fillStyle = q.P[3]; estrela(k, q.x, q.y, q.n, R, r, q.rot); k.fillStyle = q.P[4]; estrela(k, q.x, q.y, q.n, R * .7, r * .6, q.rot); },
-  marca(k, q, u) { k.fillStyle = q.P[q.ci]; const s = sai(u * 6); pontilhado(k, q.x, q.y, q.rx * s, q.rx * .38 * s, .35 + .65 * max(0, (u - .3) / .7), 7); },
+  marca(k, q, u) { const s = sai(u * 6); mancha(k, q.x, q.y, q.rx * 1.3 * s, q.rx * .55 * s, q.P[q.ci], .62 * (1 - max(0, (u - .3) / .7))); },
   chicote(k, q) {
     const pts = cipoPts(q), n = pts.length - 1, P = q.P, w = i => max(5, q.w * (1 - i / n * .6)); if (hyp(pts[n][0] - pts[0][0], pts[n][1] - pts[0][1]) < 6) return;
     const linha = (o, c, dy) => { for (let i = 0; i < n; i++) traco(k, [[pts[i][0], pts[i][1] + dy], [pts[i + 1][0], pts[i + 1][1] + dy]], w(i) * o[0] + o[1], c, 'round'); };

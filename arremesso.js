@@ -5,6 +5,7 @@ import * as MI from './trmini.js';
 import * as TRN from './treinadores.js';
 import {OPC} from './pxopc.js';
 import {elipse} from './corpo.js';
+import {acende} from './luz.js';
 const P = 3, {G, MED} = MI, COR = ['#19D3FF', '#FF3D6E'], cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // onde cada um fica, no chão livre atrás da saída do próprio Pokémon (conferido arena por arena: fora de água, lava, desnível, mato alto e objetos)
 const LUGAR = {stadium: [[597, 774], [2004, 774]], quarry: [[816, 1050], [2334, 1020]], caldera: [[765, 900], [2286, 900]], tidepool: [[846, 850], [2355, 850]],
@@ -126,7 +127,7 @@ export function entrada(c, f, en, som, V) { const t = en.t - (en.s || 0), l = f.
   if (t < VO) { const u = t / VO, [x, yc, z] = pos(u); elipse(c, x, yc, 15, 6, '#05040A', .32); rastro(c, k => { const w = u - k * .035; if (w < 0) return null; const p = pos(w); return [p[0], p[1] - p[2]]; }, lc); bola(c, x, yc - z, dir * u * (rap ? 16 : 26)); return {oculto: 1}; }
   if (!en.caiu) { en.caiu = 1; poeira(x1, y1, 7, 90); }
   if (t < AB) { const u = (t - VO) / QU; elipse(c, x1, y1, 15, 6, '#05040A', .36); bola(c, x1, y1 - 12 - Math.sin(Math.PI * u) * (rap ? 9 : 21), dir * u * 3); return {oculto: 1}; }
-  if (!en.abriu) { en.abriu = 1; som('anim/se/PRSFX- Light Screen.wav', .3, 1.15); faisca(x1, y1 - 24, 12, '#ffffff', 330, .4, {k: 1}); faisca(x1, y1 - 24, 8, lc, 230, .5); poeira(gx, gy + 2, 10, 170); }
+  if (!en.abriu) { en.abriu = 1; acende(gx, gy, 380, 'NORMAL', 1, .8); som('anim/se/PRSFX- Light Screen.wav', .3, 1.15); faisca(x1, y1 - 24, 12, '#ffffff', 330, .4, {k: 1}); faisca(x1, y1 - 24, 8, lc, 230, .5); poeira(gx, gy + 2, 10, 170); }
   const a = t - AB, u = cl((t - FO) / .17), v = cl((t - FO - .17) / .3), R = r * 1.5 + 34;
   if (!OPC.calmo) luz(c, x1, y1 - r * .6, R * (.7 + Math.min(1, a / .08) * .5), '#dff6ff', a < .05 ? a / .05 : .95 * (1 - cl((a - .05) / .3)));   // clarão local
   for (const [d, k, al] of [[0, 1, .95], [.07, .8, .7]]) { const w = cl((a - d) / .42); if (w > 0 && w < 1) elipse(c, gx, gy, r * .5 + (r * 1.6 + 26) * k * (1 - (1 - w) ** 2), (r * .5 + (r * 1.6 + 26) * k * (1 - (1 - w) ** 2)) * .36, d ? lc : '#ffffff', al * (1 - w), true); }

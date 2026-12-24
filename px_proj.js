@@ -4,6 +4,7 @@
 // 5 tons por paleta [contorno, escuro, médio, claro, miolo]. Sem gradiente, sem blur, sem brilho aditivo, sem transparência (fade = pontilhado/encolher).
 import { registrar } from './pxreg.js';
 import { Pix } from './fx.js';
+import { ondaTorta } from './onda.js';
 import { tem } from './px_modelo.js';   // v168: golpes que já têm animação nova ficam fora daqui
 
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot;
@@ -258,7 +259,7 @@ function drawFx(k, f, camada) {
       break;
     }
     case 'luz': { const r = f.R * (1 - u * .5), c = u < .5 ? 4 : 3; k.fillStyle = P[0]; disco(k, f.x, f.y, r + OUT); k.fillStyle = P[3]; disco(k, f.x, f.y, r); k.fillStyle = P[c]; disco(k, f.x, f.y, r * .72); break; }
-    case 'anel': { const rx = f.R * e3(u), w = f.w * (1 - u * .85); if (w < 2) break; k.lineJoin = 'round'; k.strokeStyle = P[0]; k.lineWidth = w + OUT * 2; k.beginPath(); k.ellipse(f.x, f.y, rx, rx * f.ach, 0, 0, TAU); k.stroke(); k.strokeStyle = P[f.ci]; k.lineWidth = w; k.stroke(); break; }
+    case 'anel': { const rx = f.R * e3(u), w = f.w * (1 - u * .85); if (w < 2) break; k.save(); k.globalAlpha *= u < .5 ? 1 : 1 - (u - .5) * 1.7; ondaTorta(k, f.x, f.y, rx, rx * f.ach, w * 1.4, [P[0], P[f.ci], P[4]], f.sd ??= rnd() * 99); k.restore(); break; }
     case 'anelA': { const e = e3(u), w = f.w * (1 - u * .8); if (w < 2) break; const rx = lerp(f.rx0, f.rx1, e), ry = lerp(f.ry0, f.ry1, e); k.strokeStyle = P[0]; k.lineWidth = w + OUT * 2; k.beginPath(); k.ellipse(f.x, f.y, rx, ry, f.rot, 0, TAU); k.stroke(); k.strokeStyle = P[f.ci]; k.lineWidth = w; k.stroke(); break; }
     case 'mancha': { const rem = u < .3 ? 0 : (u - .3) / .7; k.fillStyle = P[f.ci]; ditEl(k, f.x, f.y, f.rx * (.6 + .4 * e3(u * 4)), f.ry * (.6 + .4 * e3(u * 4)), rem, 7); break; }
     case 'bolt': { const fl = ((f.t * 40) | 0) % 2, w = f.W * (u < .5 ? 1 : 1 - (u - .5) * 1.4) * (fl ? 1 : .8); if (w < 2) break; if (!f.pts) break; for (const r of f.ramos) tracoCam(k, P, r, w * .45); tracoCam(k, P, f.pts, w); break; }
