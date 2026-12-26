@@ -12,13 +12,15 @@ import {Efeitos} from './efeitos.js';
 import {Anime} from './anime.js';
 // v159 (pedido dele: no PWA do celular a tela "solta" e escorrega para o lado ao arrastar sem querer): arraste mais horizontal que vertical
 // só passa onde há rolagem lateral de verdade (fileira de ofertas, etc.); pinça nunca. A luta usa ponteiro (touch-action:none) e não é afetada.
-{let x0=0,y0=0;addEventListener('touchstart',e=>{const t=e.touches[0];if(t){x0=t.clientX;y0=t.clientY}},{passive:true});
- addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length>1){e.preventDefault();return}const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);
-   const alvo=e.target;if(alvo&&alvo.closest&&alvo.closest('input,textarea,select,#luta,[id^="tq"],#pausa,#resultado'))return;
-   for(let el=alvo;el&&el.nodeType===1&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
-     if(dx>dy&&el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(cs.overflowX))return;
-     if(dy>=dx&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(cs.overflowY))return}
-   e.preventDefault()},{passive:false})}
+// v186: a decisão é tomada uma vez por toque (antes media a tela a cada movimento do dedo, e a rolagem esperava por isso)
+{let x0=0,y0=0,dec=0,dedo=null;const livre=(dx,dy)=>{if(dedo&&dedo.closest&&dedo.closest('input,textarea,select,#luta,[id^="tq"],#pausa'))return true;
+   for(let el=dedo;el&&el.nodeType===1&&el!==document.body;el=el.parentElement){const x=dx>dy&&el.scrollWidth>el.clientWidth+1,y=dy>=dx&&el.scrollHeight>el.clientHeight+1;if(!x&&!y)continue;const cs=getComputedStyle(el);
+     if(/auto|scroll/.test(x?cs.overflowX:cs.overflowY))return true}
+   return false};
+ addEventListener('touchstart',e=>{const t=e.touches[0];if(t&&e.touches.length===1){x0=t.clientX;y0=t.clientY;dec=0;dedo=e.target}},{passive:true});
+ addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length>1){if(!(dedo&&dedo.closest&&dedo.closest('#luta')))e.preventDefault();return}
+   if(!dec){const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);if(dx+dy<1)return;dec=livre(dx,dy)?1:2}
+   if(dec===2)e.preventDefault()},{passive:false})}
 import {LEVE,ponto} from './leve.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import * as GG from './gigante.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
@@ -64,6 +66,7 @@ if(window.visualViewport){visualViewport.addEventListener('resize',ergue);visual
  for(const el of [$('palco'),...document.querySelectorAll('.tela')])el.addEventListener('scroll',zerar,{passive:true});
  addEventListener('scroll',zerar,{passive:true});
  const depois=()=>{zerar();ajustar();setTimeout(()=>{zerar();ajustar()},350)};
+ addEventListener('touchend',()=>{if(!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))zerar()},{passive:true});   // v186
  addEventListener('focusout',depois);addEventListener('orientationchange',depois);addEventListener('pageshow',depois);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)depois()});
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=innerHeight*.9)depois()})}
@@ -237,7 +240,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   if(opts.treino){L.tempoMax=1e9;L.evProx=1e9}
   if(opts.chefe){const mh=opts.raid?P.RAID_HP:P.CHEFE_HP;for(const f of L.times[1]){f.hp=Math.round(f.hp*mh);f.st.hp=Math.round(f.st.hp*mh);f.hpMult=mh}}
   CO.limpar();limpaChao(fundoImg);LZ.limpar(arenaSel,MW(),MH());IMP.limpar(TR);
-  vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,aq:3,banner:null,fimT:0,combo:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
+  vis={fx:[],nums:[],marcasChao:[],tremor:0,quadro:null,inicio:3.2,aq:3,banner:null,fimT:0,combo:[null,null],placa:[null,null],golpeBig:null,ko:null,golpeT:[-9,-9],mega:null};camReset();
   $('lutaBg').style.backgroundImage=`url(${MAPA.fundo})`;{const b=$('lutaBg').style;b.inset='auto';b.left='0';b.top='0';b.width=MW()+'px';b.height=MH()+'px';b.backgroundSize='100% 100%'}FK=fundoImg.complete&&fundoImg.naturalWidth?fundoImg.naturalWidth/MW():2048/1600;$('arNome').textContent=MAPA.nome;$('arRegra').textContent='';
   for(const k in remendos)delete remendos[k];$('quadroStatus').style.display='none';$('aviso').style.opacity=0;acum=0;
   $('relRot').textContent=L.modo==='online'?nomeModo(on.R.con)+' · '+(NOME_FMT[L.formato]||'1V1'):L.modo==='treino'?'TRAINING':L.modo==='chefe'?(L.raid?'LEGENDARY RAID':'CAPTURE CHALLENGE'):TW?`TOWER · FLOOR ${TW.a}`:LG?`${LG.classe} ${LG.nome} · `+(NOME_FMT[L.formato]||'1V1 DUEL'):'ARENA '+(NOME_FMT[L.dupla?2:L.formato]||'1V1 DUEL');$('banco0')._k=$('banco1')._k=null;
@@ -322,7 +325,8 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
     break}
   case 'comboChk':break;
   case 'imune':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:'NO EFFECT',cor:'#8A94A6',peq:1});break;
-  case 'esquiva':break;   /* v148: o PERFECT DODGE sai no 'desviou' (a esquiva só conta se evitou um golpe de verdade) */
+  case 'arranca':e.f._arr=L.t;TR.poeira(e.f.x,e.f.y,e.f.raio*.7,2,.7);break;   // v186: arrancada curta com um pulinho e poeira
+  case 'esquiva':TR.poeira(e.f.x,e.f.y,e.f.raio,5,1.1);break;   /* v148: o PERFECT DODGE sai no 'desviou' (a esquiva só conta se evitou um golpe de verdade) */
   case 'pesado':if(!e.f._pz||L.t-e.f._pz>1){e.f._pz=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.4,t:0,txt:'TOO HEAVY TO JUMP',cor:'#D0D0D0',peq:1})}break;
   case 'mega':{const f=e.f;f._mega={t:0,d:MEGA_D,trocou:false};vis.mega={f,t:0,nome:(e.nome||f.nome),hab:e.hab||null,seed:Math.random()*99};som('anim/se/PRSFX- Thunder.wav',.4);setTimeout(()=>som('anim/se/PRSFX- Cosmic Power.wav',.45),450);break}   // v155: transformação de 2,5 s (escurece, raio, esfera, clarão, faixa)
   case 'assume':montarHud();if(e.lado===0){vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*3,t:0,d:1.8,txt:'NOW YOU ARE '+e.f.nome.toUpperCase(),cor:'#5BE3FF',tam:30});som('anim/se/PRSFX- Light Screen.wav',.3,1.2)}break;
@@ -336,7 +340,7 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
   case 'hab':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.5,t:0,d:.9,txt:nomeHabL(e.k),cor:e.f.lado===0?'#8FE3FF':'#FF9DB5',peq:1});break;   // 13/12 habilidade agiu
   case 'clima':{const f0=L.f[0];vis.nums.push({x:f0?f0.x:0,y:f0?f0.y-f0.raio*3.2:0,t:0,d:1.4,txt:e.c?CLIMA_TXT[e.c]:'THE WEATHER CLEARED',cor:{chuva:'#7FB8FF',sol:'#FFC24A',areia:'#E0B878',granizo:'#D8F0FF'}[e.c]||'#D0D0D0'});break}
   case 'item':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:e.nome,cor:'#C8FF2E',peq:1});break;
-  case 'desviou':if(!e.f._dvAv||L.t-e.f._dvAv>.5){e.f._dvAv=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:e.bloq?'BLOCKED':'DODGED',cor:e.bloq?'#7CFFB2':'#19D3FF',peq:1})}break;
+  case 'desviou':if(!e.f._dvAv||L.t-e.f._dvAv>.5){e.f._dvAv=L.t;vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2,t:0,txt:e.bloq?'BLOCKED!':'DODGED!',cor:e.bloq?'#7CFFB2':'#FFFFFF',tam:44,d:1})}break;
   case 'corte':break;
   case 'pilar':TR.racha(e.x,e.y+4,e.r*2.4);TR.placas(e.x,e.y+4,e.r*1.7,5,.8);TR.lascas(e.x,e.y,7,1);TR.poeira(e.x,e.y,e.r*1.5,6,1.3);vis.tremor=Math.max(vis.tremor,.3);som('anim/se/PRSFX- Rock Blast.wav',.35);break;
   case 'prende':vis.nums.push({x:e.alvo.x,y:e.alvo.y-e.alvo.raio*2.4,t:0,txt:'WRAPPED!',cor:'#FFC83D',peq:1});if(e.alvo.lado===0)vis.nums.push({x:e.alvo.x,y:e.alvo.y-e.alvo.raio*2.4-26,t:-.3,txt:'MASH 1-4 TO BREAK FREE!',cor:'#C8FF2E',peq:1});som('anim/se/PRSFX- Rock Climb.wav',.4);break;
@@ -377,6 +381,7 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
       if(forteG&&L.t-vis.golpeT[e.f.lado]>.5){vis.golpeT[e.f.lado]=L.t;camPunch(e.g.pw>=120?.1:.06,.12)}
       }
     // v177 (pedido dele: "não sei nem qual golpe derrotou o oponente"): etiqueta com o nome do golpe, na cor do tipo, que acompanha quem atacou por 1,7 s; uma só por Pokémon
+    vis.placa[e.f.lado]={txt:GG.nomeMax(e.f,e.g).toUpperCase(),ct:COR_TIPO[e.g.t]||'#fff',t:0,d:Math.max(1.8,(e.g.dur||0)+1),f:e.f,g:e.g};if(!L.dupla)break;   // v186 (vídeo ZSt8fYXCa): um lugar fixo de cada lado, em vez da etiqueta que andava e cobria a luta
     for(const o of vis.nums)if(o.gp&&o.seg===e.f)o.t=99;
     vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,d:1.7,txt:GG.nomeMax(e.f,e.g).toUpperCase(),cor:'#fff',peq:1,caixa:e.f.lado,disc:1,gp:1,seg:e.f,ct:COR_TIPO[e.g.t]||'#fff'});break;   // pedido 11/12: nome do golpe bem discreto (sem faixa grande)
   case 'estoura':break;
@@ -415,7 +420,8 @@ function tratarEventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.
     // v159 (pedido dele: "quem leva vitória?"): o texto diz o resultado do choque
     const NM=s=>String(s||'').toUpperCase();
     const txt=e.luta?'BEAM CLASH!':e.explode?'STALEMATE! BOTH HIT':e.venceu!=null?NM(e.gv)+' WINS THE CLASH!':e.res==='anula'?'CANCELLED OUT!':e.res==='passa'?NM(e.gv)+' BREAKS THROUGH!':e.res==='engole'?NM(e.gv)+' ABSORBS IT!':e.res==='corta'?NM(e.gv)+' CUTS THE BEAM!':'CLASH!';
-    const ld=e.venceu!=null?e.venceu:e.lado;vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:ld===0?'#19D3FF':ld===1?'#FF3D6E':'#FFC83D',tam:38,d:1.1});
+    const ld=e.venceu!=null?e.venceu:e.lado;for(const o of vis.nums)if(o.clash)o.t=99;if(!e.luta&&e.venceu==null&&!e.explode){vis.nums.push({x:e.x,y:y-40,t:0,txt:'CLASH!',cor:'#FFC83D',tam:76,d:1.15,clash:1,treme:1});if(txt!=='CLASH!'&&txt!=='CANCELLED OUT!')vis.nums.push({x:e.x,y:y+12,t:0,txt,cor:ld===0?'#19D3FF':'#FF6E92',tam:30,d:1.15,clash:1})}
+    else vis.nums.push({x:e.x,y:y-40,t:0,txt,cor:ld===0?'#19D3FF':ld===1?'#FF3D6E':'#FFC83D',tam:e.luta?64:44,d:1.2,clash:1});if(e.forte&&!e.luta)camPunch(.1,.16);
     if(e.luta)for(const o of vis.nums)if(o.gp)o.t=99;   // v178: na luta de jatos a etiqueta do golpe cobria o aviso
     if(e.luta&&(L.duelo[0].feixe||{}).luta)vis.nums.push({x:e.x,y:y-90,t:-.4,txt:TQ()?'TAP YOUR MOVES FAST TO PUSH!':'MASH 1-4 TO PUSH!',cor:'#C8FF2E',peq:1});break}
   case 'recolhe':if(SP(e.f))(vis.recolhe||(vis.recolhe=[])).push({sp:SP(e.f),dir:e.f.dir,x:e.f.x,y:e.f.y,lado:e.f.lado,raio:e.f.raio,t:0,d:.3});if(!(e.f.lado===0&&AR.tem(0))&&!AR.visivel(e.f.lado,VIS))vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.6,t:0,txt:e.f.nome.toUpperCase()+', COME BACK!',cor:'#fff',peq:1,caixa:e.f.lado});break;
@@ -594,7 +600,7 @@ function desenharQuadro(dt){modoTela();c.setTransform(1,0,0,1,0,0);c.clearRect(0
   if(window.__hb)hbDebug(c);   // v134: só para teste (window.__hb=1): desenha as áreas de acerto reais
   if(vis.flash>0){vis.flash-=dt;const P=vis.flashP;if(P&&!OPC.calmo){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(P.x,P.y,0,P.x,P.y,230);const a=Math.min(.55,vis.flash*2.6);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(P.x-230,P.y-230,460,460);c.restore()}}   // só luz local, nunca a tela inteira
   if(vis.luz){const q=vis.luz;q.t+=dt;if(q.t>=q.d)vis.luz=null;else{const u=q.t/q.d,R=150+90*u;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,R);g.addColorStop(0,`rgba(${q.cor},${.6*(1-u)})`);g.addColorStop(1,`rgba(${q.cor},0)`);c.fillStyle=g;c.fillRect(q.x-R,q.y-R,2*R,2*R);c.restore()}}
-  ventos(dt);climaTela(dt);setaDupla();AR.falas(c,VIS,'"Avenir Next Condensed",PVc,"Barlow Condensed","Arial Narrow",sans-serif',L);numeros(dt);c.setTransform(1,0,0,1,0,0);megaTela(dt);banner(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
+  ventos(dt);climaTela(dt);setaDupla();AR.falas(c,VIS,'"Avenir Next Condensed",PVc,"Barlow Condensed","Arial Narrow",sans-serif',L);numeros(dt);c.setTransform(1,0,0,1,0,0);megaTela(dt);banner(dt);placas(dt);golpeBig(dt);combos(dt);koTexto(dt);desenhar.cam=null}
 // 13/12 Fly: lá em cima o Pokémon não aparece; só a sombra no chão, que cresce e, ao travar a mira, pisca com um anel da cor do lado
 function vooMarca(f){const v=f.cava,cor=f.lado===0?'25,211,255':'255,61,110',vt=Math.max(0,v.t);const u=v.fase===1?Math.min(1,vt/1.2):1,r=f.raio*(.7+.6*u);
   const pis=v.fase===2?.5+.5*Math.sin(L.t*38):0;
@@ -797,6 +803,8 @@ function corpoMov(f){let terra=0,hop=0,sx=1,sy=1,senta=0;
   {const m=f._am;if(m){const u=(L.t-m.t0)/m.d;if(u>=1||u<0)f._am=null;else senta=Math.ceil(m.px*(1-u)/3)*3}}
   if(f.pose==='Hop'&&f._puT!=null&&f.z>0){const p=L.t-f._puT;if(p>=0&&p<.05){hop=-f.z;senta=6}else if(p<.12){hop=-f.z*(1-(p-.05)/.07)}}   // v170: agacha antes de sair do chão
 
+  if(f.esqT>0&&!(f.z>0)){const u=1-f.esqT/.28;hop=Math.max(hop,Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*46);f._esqV=1}else if(f._esqV){f._esqV=0;f._am={t0:L.t,d:.16,px:7};TR.poeira(f.x,f.y,f.raio*.9,4,1)}   // v186: a esquiva é um salto de verdade, com queda e poeira
+  if(f._arr!=null){const u=(L.t-f._arr)/.24;if(u>=0&&u<1&&!(f.z>0)&&!(f.esqT>0))hop=Math.max(hop,Math.sin(Math.PI*u)*15);else if(u>=1)f._arr=null}
   if(f.cava&&!f.cava.modo&&f.cava.fase===0){const u=Math.min(1,f.cava.t/.6);
     if(u<.3){const q=u/.3,b=Math.sin(q*Math.PI);hop=b*18;sy=1-.14*Math.sin(q*Math.PI*.5)+.18*b*(q>.5?1:0);sx=2-sy}
     else{const q=(u-.3)/.7;terra=suave(q);sx=1-.12*terra;sy=1+.08*terra}}
@@ -1053,6 +1061,15 @@ function entrada(f,dt){const en=f._ent,esp=L.rede&&L.rede.espera;if(!esp)en.t+=d
 function recolhidos(dt){const V=vis.recolhe;if(!V||!V.length)return;for(let i=V.length-1;i>=0;i--){const q=V[i];q.t+=dt;if(q.t>=q.d){V.splice(i,1);continue}AR.recolher(c,q,tinta=>desenhar(c,q.sp,'Idle',q.dir,0,q.x,q.y,S,true,1,tinta),q.sp.meta.Idle.ay*S,L.t+q.t)}}
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${Math.max(0,a).toFixed(3)})`}
 // nome do golpe forte atravessando a tela (~1 s), vindo do lado de quem atacou
+// v186: placa com o nome do golpe, sempre no mesmo lugar: a sua à esquerda, a do rival à direita. Enquanto o rival prepara, a placa dele enche
+function placas(dt){if(!L||L.previa||L.dupla||koAtivo())return;const ep=VW<1000,eq=L.times.some(t=>t.length>1),Y=ep?PALCO_T+(eq?282:146):TQ()?(eq?242:150):(eq?578:654);   // com time, abaixo (no PC, acima) dos ícones da equipe
+ 
+  for(const f of L.f){const p=f.preparo;if(p&&p.g)vis.placa[f.lado]={txt:GG.nomeMax(f,p.g).toUpperCase(),ct:COR_TIPO[p.g.t]||'#fff',t:.12,d:1.8,f,g:p.g,enche:1-p.t/p.tot}}
+  for(let l=0;l<2;l++){const b=vis.placa[l];if(!b)continue;b.t+=dt;if(b.f.fora||b.f.hp<=0||b.t>b.d){vis.placa[l]=null;continue}
+    const ent=Math.min(1,b.t/.12),al=b.t>b.d-.3?(b.d-b.t)/.3:1,H=ep?50:54,dir=l?1:-1;c.save();c.globalAlpha=al;c.textAlign='left';let fs=ep?32:34;c.font=`800 italic ${fs}px ${FN}`;let w=c.measureText(b.txt).width;const mx=ep?350:430;if(w>mx){fs=Math.floor(fs*mx/w);c.font=`800 italic ${fs}px ${FN}`;w=c.measureText(b.txt).width}
+    const W=w+52,x=(l?VW-(ep?18:26+PALCO_R)-W:(ep?18:26+PALCO_L))+(1-ent)*dir*70;c.fillStyle='rgba(13,12,22,.9)';c.beginPath();c.roundRect(x,Y,W,H,13);c.fill();
+    if(b.enche!=null&&b.t<.2){c.save();c.clip();c.globalAlpha=al*.55;c.fillStyle=b.ct;c.fillRect(l?x+W*(1-b.enche):x,Y,W*b.enche,H);c.restore()}
+    c.lineWidth=3;c.strokeStyle=b.ct;c.beginPath();c.roundRect(x,Y,W,H,13);c.stroke();c.fillStyle=b.ct;c.beginPath();c.roundRect(l?x+W-12:x,Y,12,H,l?[0,13,13,0]:[13,0,0,13]);c.fill();c.fillStyle='#fff';c.fillText(b.txt,x+(l?20:30),Y+H/2+fs*.35);c.restore()}}
 function golpeBig(dt){const b=vis.golpeBig;if(!b)return;b.t+=dt;if(b.t>=b.d){vis.golpeBig=null;return}if(koAtivo())return;
   const t=b.t,ent=Math.min(1,t/.13),sai=b.d-t<.22?(b.d-t)/.22:1,al=Math.min(1,t/.05)*sai,dir=b.lado===0?-1:1,off=Math.pow(1-ent,2)*dir*420,cy=206+OY,H=b.ult?132:112;
   let fs=b.ult?112:92;c.save();c.font=`800 italic ${fs}px ${FONTE}`;let w=c.measureText(b.txt).width;if(w>VW-420){fs=Math.floor(fs*(VW-420)/w);c.font=`800 italic ${fs}px ${FONTE}`;w=c.measureText(b.txt).width}

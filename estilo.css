@@ -2,6 +2,9 @@
 --cyan:#19D3FF;--coral:#FF3D6E;--volt:#C8FF2E;--txt:#F4F7FA;--mut:#8A94A6;--gold:#FFC83D;
 --h:'Avenir Next Condensed','Barlow Condensed','Arial Narrow',sans-serif;--b:'Avenir Next','Segoe UI',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
+/* v186 (no app instalado a tela saía um pouco do lugar ao arrastar): só as listas rolam; o resto da página não anda, não estica e não dá zoom */
+html,body,#palco,.tela{touch-action:none!important}.tela *,.modalMeta,.modalMeta *{touch-action:pan-x pan-y}
+.abas,.filtros,.formatos,.ofertas,.oEsq,.toDir,.fMeio,.fDir,.gradeCol,.listaG.pvL{overscroll-behavior:contain}
 html,body{position:fixed;inset:0;width:100%;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;color:var(--txt);font-family:var(--b);user-select:none}
 #palco{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;visibility:hidden}
 .tela{display:none;position:absolute;inset:0;overflow:hidden}.tela.on{display:block}
@@ -1525,8 +1528,8 @@ body.toque :is(#resEsq,#resDir) :is(.mut,.rCab,.sub,small){font-size:23px!import
 /* bancos de seis em pé: um de cada lado, com o relógio e a pausa na linha de baixo */
 body.toque.retrato .banco#banco0 .bk,body.toque.retrato .banco .bk{width:64px;height:64px}body.toque.retrato .banco#banco0,body.toque.retrato .banco{gap:4px}body.toque.retrato .banco#banco0 .bk img{width:76px;left:-6px;top:-6px}
 body.toque.retrato .banco:not(.dir){left:14px}body.toque.retrato .banco.dir{right:14px;left:auto}
-body.toque.retrato .relogio{top:calc(218px + var(--st,0px))}body.toque.retrato .quadroStatus{top:calc(300px + var(--st,0px))}
-body.toque:not(.retrato) .banco#banco0 .bk{width:78px;height:78px}body.toque:not(.retrato) .quadroStatus{top:250px}
+body.toque.retrato .relogio{top:calc(218px + var(--st,0px))}body.toque.retrato .quadroStatus{top:calc(344px + var(--st,0px))}
+body.toque:not(.retrato) .banco#banco0 .bk{width:78px;height:78px}body.toque:not(.retrato) .quadroStatus{top:304px}
 .modalMeta .arvSeta{border-left-color:rgba(19,32,61,.4)}
 body.empe .arv{flex-direction:column;align-items:center}body.empe .arv .arvSeta{rotate:90deg}body.empe .arv .nEvo{width:300px}body.empe .arvCol.duas{grid-template-columns:repeat(2,260px)}body.empe .arvCol.duas .nEvo{width:260px}
 .modalMeta .cx,.pausa .cx{background:#fff}

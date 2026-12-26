@@ -49,7 +49,7 @@ function mkCanvas(w, h) {
 export async function carregarAnims(base = 'anim/') {
   BASE = base.endsWith('/') ? base : base + '/';
   if (!DADOS) {
-    const r = await fetch(BASE + 'golpes.json');
+    const r = await fetch(BASE + 'golpes_sons.json');
     if (!r.ok) throw new Error('golpes.json: ' + r.status);
     DADOS = await r.json();
     CHAVES = new Map(Object.keys(DADOS).map(n => [chave(n), n]));
@@ -127,6 +127,8 @@ function mkCel(c, j) {
 //===============================================================================
 // Uma animação compilada: quadros, fases (carga, viagem, impacto), sons e fundos.
 //===============================================================================
+// v186: golpes_sons.json (55 KB) no lugar do golpes.json (8,5 MB): nenhum golpe usa mais o desenho antigo, só os sons e os tempos deles
+class SoSons { constructor(nome, [ini, sons]) { this.nome = nome; this.ini = ini; this.sons = new Map(); for (const [f, ...x] of sons) { if (!this.sons.has(f)) this.sons.set(f, []); this.sons.get(f).push(x); } } }
 class Def {
   constructor(nome, reg) {
     this.nome = nome; this.grafico = reg.grafico; this.hue = ti(reg.matiz || 0);
@@ -252,7 +254,7 @@ function defDe(nome, semAlias) {
   if (!DADOS) throw new Error('chame carregarAnims() antes');
   const n = DADOS[nome] ? nome : CHAVES.get(chave(nome));
   let d = null;
-  if (n) { d = DEFS.get(n); if (!d) { d = new Def(n, DADOS[n]); DEFS.set(n, d); } if (d.vazia) d = null; }
+  if (n) { d = DEFS.get(n); if (!d) { d = Array.isArray(DADOS[n]) ? new SoSons(n, DADOS[n]) : new Def(n, DADOS[n]); DEFS.set(n, d); } if (d.vazia) d = null; }
   if (!d && !semAlias && ALIAS[nome]) return defDe(ALIAS[nome], true);   // v134: sem animação (ou vazia): usa a de um golpe parecido
   return d;
 }
@@ -639,7 +641,7 @@ export class AnimGolpes {
 
   // dá para pré-carregar as folhas (retorna Promise)
   async precarregar(nomes) {
-    await Promise.all(nomes.map(n => { const d = defDe(n); return d ? d.carregar() : null; }));
+    await Promise.all(nomes.map(n => { const d = defDe(n); return d && d.quadros ? d.carregar() : null; }));
   }
 
   // só os sons do golpe, nos tempos do mod (para golpes cujo desenho vem de efeitos.js)
@@ -657,11 +659,11 @@ export class AnimGolpes {
 
   info(nome) {
     const d = defDe(nome);
-    return d ? { carga: d.carga, viagem: d.viagem, impacto: d.impacto, tela: d.tela, usuarioSo: d.usuarioSo, quadros: d.quadros.length } : null;
+    return d && d.quadros ? { carga: d.carga, viagem: d.viagem, impacto: d.impacto, tela: d.tela, usuarioSo: d.usuarioSo, quadros: d.quadros.length } : null;
   }
 
   tocar(nome, op = {}) {
-    const d = defDe(nome); if (!d) return null;
+    const d = defDe(nome); if (!d || !d.quadros) return null;
     if (op.soImpacto) return this.impacto(nome, op);
     const base = { u: op.u, t: op.t, pontoImpacto: op.pontoImpacto, centro: op.centro, deslocar: op.deslocar, copia: op.copia, id: op.id, nome, espelho: op.espelho, alfa: op.alfa, dir: op.dir, origem: op.origem };
     const dir = op.dir || this._dir(op);
@@ -694,7 +696,7 @@ export class AnimGolpes {
 
   // só o impacto, no alvo (ou no pontoImpacto). Marca como "acertou" o projétil em voo desse golpe.
   impacto(nome, op = {}) {
-    const d = defDe(nome); if (!d) return null;
+    const d = defDe(nome); if (!d || !d.quadros) return null;
     for (const i of this.lista) if (i.o.proj && !i.acertou && i.o.nome === nome && (op.id == null || i.o.id === op.id)) i.acertou = true;
     let s;
     if (op.corpo) s = d.impacto ? d.seq(d.impactoIni === d.fim ? d.ini : Math.max(d.impactoIni - 2, d.ini), d.fim) : d.seqInteira();
