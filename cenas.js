@@ -2,7 +2,7 @@
 // O resultado já foi registrado quando elas começam: fechar o app no meio não perde nada. Um toque ou tecla pula.
 import {desenhar, anim, altCorpo} from './sprites.js';
 import {ESPECIES, COR_TIPO} from './dados.js';
-import {MOVEL, solta} from './leve.js';
+import {MOVEL, solta, passo as marca} from './leve.js';
 const EC = MOVEL ? .7 : 1;   // v187: no celular o replay é gravado menor e a memória volta assim que ele acaba
 const N = 3, TAU = Math.PI * 2, q3 = v => Math.round(v / N) * N, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const HZ = 1 / 22, MAX = 46;
@@ -24,7 +24,8 @@ function abrir(w, h, passo, fim) {
   if (viva) viva.fechar();
   const el = document.createElement('div'); el.id = 'cena'; el.innerHTML = '<canvas></canvas>'; document.getElementById('palco').appendChild(el);
   const cv = el.firstChild; cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  let t0 = performance.now(), t = 0, fechado = false; const eu = {el, c, w, h, trava: false, fechar(pulou) { if (fechado) return; fechado = true; removeEventListener('keydown', tec, true); el.remove(); if (viva === eu) viva = null; fim(pulou); }};
+  const RS = MOVEL && document.getElementById('resultado'); if (RS) RS.style.visibility = 'hidden';   // v188: no celular o cartão de baixo não é pintado enquanto a cena corre
+  let t0 = performance.now(), t = 0, fechado = false; const eu = {el, c, w, h, trava: false, fechar(pulou) { if (fechado) return; fechado = true; removeEventListener('keydown', tec, true); el.remove(); if (RS) RS.style.visibility = ''; if (viva === eu) viva = null; fim(pulou); }};
   const pula = e => { e.preventDefault(); e.stopPropagation(); if (!eu.trava) eu.pular ? eu.pular() : eu.fechar(true); }, tec = e => { if (['Tab', 'Meta', 'Alt', 'Control', 'Shift'].includes(e.key)) return; pula(e); };
   setTimeout(() => { if (!fechado) { el.addEventListener('click', e => { if (!eu.trava || e.target === cv) pula(e); }); addEventListener('keydown', tec, true); } }, 350);
   const roda = ag => { if (fechado) return; const dt = Math.min(.05, (ag - t0) / 1000) * (window.__lento ?? 1); t0 = ag; t += dt; let ok = true; try { ok = passo(eu, t, dt); } catch (e) { console.warn('cena', e); ok = false; } if (ok === false) eu.fechar(); else requestAnimationFrame(roda); };
@@ -35,12 +36,18 @@ export function fecharCena() { if (viva) viva.fechar(true); }
 export function tocarReplay(fundo, mw, mh, fim) {
   const qs = anel.filter(q => q.t > tKo - 1.25 && q.t < tKo + .62); if (qs.length < 8) return fim();
   const a = qs[0], w = a.w, h = a.h, dur = qs[qs.length - 1].t - a.t, V = .72;
-  const e = abrir(w * 2, h * 2, (eu, t) => {
+  // v188: no celular o cenário é recortado uma vez só, já pequeno. Reduzir a imagem inteira da arena a cada quadro era a parte mais pesada do jogo no Safari
+  const K = MOVEL ? 1 : 2; let bg = null, X0 = 0, Y0 = 0, BW = 0, BH = 0, lentos = 0, ult = performance.now(), sg = -1; marca('replay');
+  if (MOVEL && fundo && fundo.complete && fundo.naturalWidth) { let X1 = -1e9, Y1 = -1e9; X0 = Y0 = 1e9; for (const q of qs) { X0 = Math.min(X0, -q.tx / q.z); Y0 = Math.min(Y0, -q.ty / q.z); X1 = Math.max(X1, (w - q.tx) / q.z); Y1 = Math.max(Y1, (h - q.ty) / q.z); }
+    X0 = cl(X0, 0, mw); Y0 = cl(Y0, 0, mh); BW = cl(X1, 0, mw) - X0; BH = cl(Y1, 0, mh) - Y0;
+    if (BW > 1 && BH > 1) { const s = Math.min(a.z, Math.sqrt(1.6e6 / (BW * BH))), fx = fundo.naturalWidth / mw, fy = fundo.naturalHeight / mh; bg = document.createElement('canvas'); bg.width = Math.ceil(BW * s); bg.height = Math.ceil(BH * s); const g = bg.getContext('2d'); if (g) g.drawImage(fundo, X0 * fx, Y0 * fy, BW * fx, BH * fy, 0, 0, bg.width, bg.height); else bg = null; } }
+  const e = abrir(w * K, h * K, (eu, t) => {
+    if (MOVEL) { const g = performance.now(); lentos += g - ult > 150 ? 1 : 0; ult = g; if (lentos > 8) return false; if ((t | 0) !== sg) { sg = t | 0; marca('replay ' + sg + 's'); } }
     const u = a.t + t * V; if (u > a.t + dur + .12) return false; let q = a; for (const k of qs) if (k.t <= u) q = k;
-    const {c} = eu, z = 1 + .16 * cl(t * V / dur), ox = -w * (z - 1), oy = -h * (z - 1) * 1.1; c.setTransform(2 * z, 0, 0, 2 * z, ox, oy); c.fillStyle = '#10131F'; c.fillRect(0, 0, w, h);
-    if (fundo && fundo.complete && fundo.naturalWidth) c.drawImage(fundo, q.tx, q.ty, mw * q.z, mh * q.z); c.drawImage(q.cv, 0, 0, w, h); c.setTransform(1, 0, 0, 1, 0, 0);
-    const b = 54 * cl(t / .18); c.fillStyle = '#0B0E14'; c.fillRect(0, 0, w * 2, b); c.fillRect(0, h * 2 - b, w * 2, b);
-  }, p => { solta(e.c.canvas); limparReplay(); fim(p); }); e.el.insertAdjacentHTML('beforeend', '<div class="cnTag"><i></i>REPLAY</div>');
+    const {c} = eu, z = 1 + .16 * cl(t * V / dur), ox = -w * (z - 1), oy = -h * (z - 1) * 1.1; c.setTransform(K * z, 0, 0, K * z, ox * K / 2, oy * K / 2); c.fillStyle = '#10131F'; c.fillRect(0, 0, w, h);
+    if (bg) c.drawImage(bg, q.tx + X0 * q.z, q.ty + Y0 * q.z, BW * q.z, BH * q.z); else if (fundo && fundo.complete && fundo.naturalWidth) c.drawImage(fundo, q.tx, q.ty, mw * q.z, mh * q.z); c.drawImage(q.cv, 0, 0, w, h); c.setTransform(1, 0, 0, 1, 0, 0);
+    const b = 27 * K * cl(t / .18); c.fillStyle = '#0B0E14'; c.fillRect(0, 0, w * K, b); c.fillRect(0, h * K - b, w * K, b);
+  }, p => { clearTimeout(lim); marca('depois do replay'); solta(bg); solta(e.c.canvas); limparReplay(); fim(p); }); const lim = setTimeout(() => e.fechar(), (dur / V + 3) * 1000 / (window.__lento || 1));   // v188: o replay nunca segura o jogo e.el.insertAdjacentHTML('beforeend', '<div class="cnTag"><i></i>REPLAY</div>');
 }
 
 // ---------- captura ----------
@@ -59,7 +66,7 @@ const estrela = (c, x, y, p, cor, al) => { c.save(); c.globalAlpha = al; c.lineJ
 export function capturar(o, fim) {
   const W = o.W, H = o.H, cx = W / 2, chao = H * (o.retrato ? .46 : .6), S = Math.max(6, Math.min(11, Math.round(210 / altCorpo(o.sp, 'Idle')))), alt = Math.max(110, altCorpo(o.sp, 'Idle') * S), feito = new Set(), uma = (k, f) => { if (!feito.has(k)) { feito.add(k); f(); } }, soa = (n, v, r) => o.som('anim/se/PRSFX- ' + n + '.wav', v, r), pt = [];
   const Z = 2.4, bx = cl(cx - o.x * Z, W - o.mw * Z, 0), by = cl(chao - o.y * Z, H - o.mh * Z, 0), T = {joga: .25, bate: .85, abre: 1.05, some: 1.75, cai: 2.0, chao: 2.3, fim: 4.75}, BAL = [2.75, 3.4, 4.05];
-  const e = abrir(W, H, (eu, t, dt) => { const {c} = eu; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#10131F'; c.fillRect(0, 0, W, H);
+  marca('captura'); const e = abrir(W, H, (eu, t, dt) => { const {c} = eu; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#10131F'; c.fillRect(0, 0, W, H);
     if (o.fundo && o.fundo.complete && o.fundo.naturalWidth) c.drawImage(o.fundo, bx, by, o.mw * Z, o.mh * Z); c.fillStyle = 'rgba(8,12,30,.34)'; c.fillRect(0, 0, W, H);
     const p = 7, bAr = {x: cx - 10, y: chao - alt * 1.05 - 90}, corpo = (al, tinta) => desenhar(c, o.sp, anim(o.sp, 'Idle'), o.dir, t < T.bate ? t : T.bate, cx, chao, S, true, al, tinta);
     const sombra = (x, r) => { c.save(); c.globalAlpha = .32; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, chao + 6, r, r * .3, 0, 0, TAU); c.fill(); c.restore(); };

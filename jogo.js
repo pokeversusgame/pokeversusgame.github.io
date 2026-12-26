@@ -21,7 +21,7 @@ import {Anime} from './anime.js';
  addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length>1){if(!(dedo&&dedo.closest&&dedo.closest('#luta')))e.preventDefault();return}
    if(!dec){const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);if(dx+dy<6)return;dec=livre(dx,dy)?1:2}
    if(dec===2)e.preventDefault()},{passive:false})}
-import {LEVE,ponto,MOVEL,nota} from './leve.js';import {esvazia} from './liso.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import * as GG from './gigante.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
+import {LEVE,ponto,MOVEL,nota,passo as marcaFim} from './leve.js';import {esvazia} from './liso.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import * as GG from './gigante.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
 const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
@@ -302,7 +302,7 @@ function quadroCorpo(agora){ajustar();
   if(L.rede)L.rede.papel==='host'?redeHost(dt):redeGuest(dt);else{
   acum+=dt*slowK();while(acum>=PASSO){const e=L.hitstop>0&&!L.fim?{}:entradas();guardaAnt();L.passo(PASSO,e);if(!L.fim)for(const f of L.f)f.tCampo=(f.tCampo||0)+PASSO;if(L.modo==='treino')for(const f of L.times[1])f.hp=f.st.hp;tratarEventos();camera(PASSO);acum-=PASSO}}
   if(L.modo==='treino'){const d=L.times[0].reduce((a,f)=>a+f.danoFeito,0),tt=Math.max(1,L.t);$('arRegra').textContent=`DAMAGE ${d} · ${Math.round(d/tt)} PER SEC · ESC TO LEAVE`}
-  if(L.fim){vis.fimT+=dt;if(vis.fimT>.8)for(const f of L.f)if(f.feixe&&f.hp>0){f.feixe=null;f.pose='Idle';f.poseT=0}   /* v174: a luta acabou: o jato que ainda saía da boca se apaga antes da comemoração */if(vis.fimT>3.9&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta();if(!L)return}}
+  if(L.fim){if(!vis.fimT)marcaFim('fim da luta '+(L.fim.venc===0?'ganhou':'perdeu'));else if(vis.fimT<2&&vis.fimT+dt>=2)marcaFim('comemoracao');vis.fimT+=dt;if(vis.fimT>.8)for(const f of L.f)if(f.feixe&&f.hp>0){f.feixe=null;f.pose='Idle';f.poseT=0}   /* v174: a luta acabou: o jato que ainda saía da boca se apaga antes da comemoração */if(vis.fimT>3.9&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta();if(!L)return}}
   desenharTudo(dt);atualizarHud();if(L&&L.previa)quadroPrevia(dt)}
 function contagem(){telaVS();$('aviso').style.opacity=0}   // v162: sem a faixa FIGHT! (pedido antigo dele: nada de letreiro); as entradas abrem a luta
 
@@ -1236,10 +1236,10 @@ function gravaReplay(dt){if(!L||L.previa||L.modo==='treino'||dt<=0||vis.inicio>0
   const fr=f=>f.hp/f.st.hp,fimPerto=l=>L.times[l].filter(f=>f.hp>0).length<=1&&fr(L.f[l])<.5;if(!L.fim&&!fimPerto(0)&&!fimPerto(1))return;
   const pa=fr(a)<=fr(b)?.65:.35;CEN.gravar(dt,$('cv'),{z:CAM.zE,tx:CAM.tx,ty:CAM.ty},{x:a.x*pa+b.x*(1-pa),y:a.y*pa+b.y*(1-pa)},!!L.fim&&L.fim.porque!=='tempo'&&L.fim.porque!=='abandono')}
 // o resultado é registrado primeiro; o replay e a captura passam por cima dele
-function fecharLuta(){const F=L,sp=spr[1],mw=MW(),mh=MH(),alvo=F.chefe&&F.fim.venc===0?F.f[1]:null,rep=F.modo!=='treino'&&CEN.temReplay(),ep=document.body.classList.contains('toque')&&innerHeight>innerWidth;
+function fecharLuta(){marcaFim('resultado');const F=L,sp=spr[1],mw=MW(),mh=MH(),alvo=F.chefe&&F.fim.venc===0?F.f[1]:null,rep=F.modo!=='treino'&&CEN.temReplay(),ep=document.body.classList.contains('toque')&&innerHeight>innerWidth;
   try{resultado()}catch(e){console.error('resultado',e);nota('resultado: '+(e&&e.message||e));return socorro()}   // v187: nunca fica preso na luta que já acabou
   const cap=()=>{if(alvo&&sp&&F._pego)CEN.capturar({sp,dex:alvo.dex,dir:alvo.dir,fundo:fundoImg,mw,mh,x:alvo.x,y:alvo.y,som,golpes:alvo.golpes,retrato:ep,W:ep?900:PALCO_W,H:ep?PALCO_H:900},()=>{})};
-  if(rep)CEN.tocarReplay(fundoImg,mw,mh,cap);else cap()}
+  if(rep)CEN.tocarReplay(fundoImg,mw,mh,()=>{cap();if(!alvo)marcaFim('cartao do resultado')});else{cap();if(!alvo)marcaFim('cartao do resultado')}}
 function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede)return resultadoOnline();   // treino nunca registra nada
   const [eu,rv]=L.f,venceu=L.fim.venc===0,empate=L.fim.venc===-1,pf=PTS_FMT[L.dupla?2:L.formato]||PTS_FMT[1];
   const TW=L.torre?TO.resultado(venceu,Object.fromEntries(L.times[0].map(f=>[f.dex,f.hp/f.st.hp]))):null;

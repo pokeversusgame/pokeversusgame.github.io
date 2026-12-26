@@ -197,7 +197,7 @@ export function abertura() {
     if (!c.pronto) { est.textContent = 'No connection · connect to the internet to sign in'; return; }
     modalConta('entrar', true);
   };
-  ponto('abertura'); { const q = LV.ultErro(); if (q && !est.textContent) est.textContent = `LAST PROBLEM: ${q.p} · ${q.m} · v${q.v}`.slice(0, 190); } if (LV.LEVE) { const q = LV.queda(); if (q && !est.textContent) est.textContent = `LIGHT MODE ON · CLOSED AT: ${q.ponto} · ${q.tela} · ${q.seg}s · v${q.v}`; }
+  ponto('abertura'); { const q = LV.ultErro(); if (q && !est.textContent) est.textContent = `LAST PROBLEM: ${q.p} · ${q.m} · v${q.v}`.slice(0, 190); } { const q = LV.parouEm(); if (q && !est.textContent) est.textContent = `LAST STOP: ${q.n} · v${q.v}`; } if (LV.LEVE) { const q = LV.queda(); if (q && !est.textContent) est.textContent = `LIGHT MODE ON · CLOSED AT: ${q.ponto} · ${q.tela} · ${q.seg}s · v${q.v}`; }
   el.onclick = seguir;
   addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('abertura').classList.contains('on')) seguir(); });
   if (sessionStorage.getItem('pv.direto')) { sessionStorage.removeItem('pv.direto'); seguir(); }
@@ -944,7 +944,7 @@ function evolucao(d, t) {
   }, 4200);
   $('eParar').onclick = () => { clearTimeout(fim); prog.poke[d].semEvo = true; P.salvar(); s.classList.remove('anda'); aviso(`${e.nome.toUpperCase()} DID NOT EVOLVE`); setTimeout(seguirFila, 900); };
 }
-function telaEvo() { for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'evo'); }
+function telaEvo() { LV.passo('evolucao ou premio'); for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'evo'); }
 // teste local da troca: duas abas em 127.0.0.1 com ?livre&conta=a&troca=host&sala=X e ?livre&conta=b&troca=guest&sala=X
 { const q = new URLSearchParams(location.search), pp = q.get('troca');
   if (location.hostname === '127.0.0.1' && q.has('livre') && (pp === 'host' || pp === 'guest'))
