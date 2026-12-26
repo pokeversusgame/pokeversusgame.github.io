@@ -18,6 +18,7 @@ import './cenas_voador.js';
 import './cenas_lutador.js';
 import './cenas_normal.js';
 import './cenas_normal2.js';
+import './cenas_grandes.js';
 import { lote } from './px_familia.js';
 const ficha = n => Object.prototype.hasOwnProperty.call(GOLPES, n) ? golpe(n) : null;
 export const PRONTOS = {};
