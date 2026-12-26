@@ -1509,7 +1509,7 @@ body.toque .gbt .gn em{font-size:18px;letter-spacing:0;max-width:164px;font-fami
 body.toque:not(.empe) .oSl>img:first-child{height:42px}
 body.toque .gbt .gn em{font-size:17px}body.toque.tqC .gbt small{font-size:18px;padding:4px 5px;min-width:0;right:6px}
 /* janelas */
-.modalMeta .cx>.fechar{position:sticky;bottom:0;z-index:4;box-shadow:0 0 0 6px #fff,0 26px 0 6px #fff}
+.modalMeta .cx.cxR{display:flex;flex-direction:column;overflow:hidden}.modalMeta .rola{flex:0 1 auto;min-height:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -8px;padding:4px 8px 6px}.modalMeta .cxR>.fechar{flex:none;margin-top:10px}
 .modalMeta .fvG{width:560px;max-width:100%}
 body.empe .listaN{grid-template-columns:repeat(2,1fr)}body.toque .nt{min-height:60px;padding:6px 8px}
 body.toque :is(.gTera .tT,.itL,.itF){min-height:62px}body.toque .gTera .tT i{font-size:16px}

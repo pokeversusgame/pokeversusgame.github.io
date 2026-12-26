@@ -691,7 +691,8 @@ async function ficha(d) {
   if ($('bEvo')) $('bEvo').onclick = () => arvoreEvo(d);
 }
 function modal(html, ligacoes, fixo) {
-  const m = $('modalMeta'); m.innerHTML = `<div class="glass cx">${html}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on'); m.classList.toggle('fixo', !!fixo);
+  const m = $('modalMeta'); const solto = html.includes('pvL');   // v184: o miolo rola e o Close fica embaixo (sticky com zoom sai do lugar no Safari e cobria o Confirm)
+  m.innerHTML = `<div class="glass cx ${solto ? '' : 'cxR'}">${solto ? html : `<div class="rola">${html}</div>`}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on'); m.classList.toggle('fixo', !!fixo);
   m.querySelector('.fechar').onclick = () => m.classList.remove('on'); m.onclick = ev => { if (ev.target === m && !fixo) m.classList.remove('on'); };
   ligacoes(m); return () => m.classList.remove('on', 'fixo');
 }
