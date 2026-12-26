@@ -60,8 +60,9 @@ export { ent, bez, arco, cobra, tira, solido, aceso, sombrio, rgba } from './px_
 
 // ---------------------------------------------------------------- liga uma cena ao golpe
 export function encena(M, X, U) {
-  const { por, alto, meio, forca, destaque } = U, P = X.P || M.P;
-  const E1 = (c, v = {}) => { const m = v.m || 1, f = c.f, [fx, fy] = f ? meio(f) : [c.x, c.y]; return { x: c.x, y: c.y, gy: c.gy ?? c.y + 26, H: c.H, R: c.H * .62 * min(1.35, m), a: c.ang || 0, d: cos(c.ang || 0) < 0 ? -1 : 1, fx, fy, fg: f ? f.y : c.gy, fH: f ? alto(f) : 80, fR: f ? alto(f) * .62 : 50, f, al: c.al, m, v, n: v.n || 0, tipo: M.tipo }; };
+  const { por, alto, meio, forca, destaque } = U, P = X.P || M.P, GR = X.grande ? .62 : .74;   // v183: tudo um pouco maior; as cenas de cenas_grandes.js já nascem no tamanho certo
+ 
+  const E1 = (c, v = {}) => { const m = v.m || 1, f = c.f, [fx, fy] = f ? meio(f) : [c.x, c.y]; return { x: c.x, y: c.y, gy: c.gy ?? c.y + 26, H: c.H, R: c.H * GR * min(1.35, m), a: c.ang || 0, d: cos(c.ang || 0) < 0 ? -1 : 1, fx, fy, fg: f ? f.y : c.gy, fH: f ? alto(f) : 80, fR: f ? alto(f) * .62 : 50, f, al: c.al, m, v, n: v.n || 0, tipo: M.tipo }; };
   const E2 = (c, o = {}) => { const f = c.f, [x, y] = meio(f), H = alto(f), a = f.mira || 0; return { ...E1({ ...c, x, y, gy: f.y - (f.z || 0), H, ang: a }), tx: c.x, ty: c.y, tg: c.gy, tH: c.H, ta: c.ang, m: forca(c.g || { pw: 60 }), ...o }; };
   M.P = P; M.cena = X;
   const prep0 = M.prep, dash = X.corpo; M.prep = c => { if (!X.pre && !dash && X.usaPrep) prep0.call(M, c); if (X.pre) poe(por, X.pre, E2(c), c.f); if (dash) { const f = c.f; poe(por, dash, E2(c), f, { d: X.corpoD || .9, corpo: 1, vai: q => { if (!f.dash && !f.furia && q.t > (X.corpoD ? q.d - .14 : .1) && !q.sai) { q.sai = q.t; q.d = q.t + .16; } return true; } }); } };
@@ -69,7 +70,7 @@ export function encena(M, X, U) {
   if (X.bate) { M.impacto = (c, v) => { if (v.crit || v.sup) destaque(c, P, v); poe(por, X.bate, E1(c, v), c.al); }; M.resto = () => {}; }
   if (X.leve) M.leve = X.leve === 1 ? (c, v) => poe(por, X.bate, E1(c, v), c.al) : (c, v) => poe(por, X.leve, E1(c, v), c.al);
   else if (X.bate) M.leve = (c, v) => { const E = E1(c, v); E.x += (hs(v.n, 3) - .5) * E.R * .8; E.y += (hs(v.n, 5) - .5) * E.R * .7; por({ k: 'cena', cam: M.tipo && X.jato ? 'topo' : 'frente', d: KD(.22), des: (k, u, t, E) => estalo(k, E, u, P, .5, 6), E: { ...E, sd: v.n, fr: 1 } }); };
-  if (X.voo) { M.lanca = p => { const m = forca(p.g), f = p.dono; return { p, g: p.g, M, m, t: 0, ac: 0, x0: p.x, y0: p.y, sd: (N0 = (N0 + 7) % 97) + 1, s: 21 * m, fr: f ? f.raio * .6 : 26 }; };
+  if (X.voo) { M.lanca = p => { const m = forca(p.g), f = p.dono; return { p, g: p.g, M, m, t: 0, ac: 0, x0: p.x, y0: p.y, sd: (N0 = (N0 + 7) % 97) + 1, s: 29 * m, fr: f ? f.raio * .6 : 26 }; };
     M.voa = () => {}; M.pinta = (k, q) => { const p = q.p, a = atan(p.vy, p.vx), v = { x: p.x, y: p.y, a, ca: cos(a), sa: sin(a), d: cos(a) < 0 ? -1 : 1, t: q.t, s: q.s * (.45 + .55 * sai(q.t / .1)), S: q.s, m: q.m, dist: hyp(p.x - q.x0, p.y - q.y0), pr: 0, x0: q.x0, y0: q.y0, gy: p.y + q.fr, sd: q.sd, f: p.dono }; { const al = U.alvoDe(p.dono), r = al ? max(0, hyp(al.x - p.x, al.y - al.raio * .5 - p.y) - al.raio) : 0; v.pr = v.dist / (v.dist + r + 1); v.falta = r; v.tx = al ? al.x : p.x; v.tg = al ? al.y : v.gy; } k.save(); X.voo(k, v, q.t); k.restore(); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; }; }
   if (X.cone) M.cone = (c, e) => poe(por, X.cone, E2(c, { a: e.ang, L: e.R }), c.f);
   if (X.onda) M.onda = (c, e) => poe(por, X.onda, E2(c, { L: e.R }), c.f);
