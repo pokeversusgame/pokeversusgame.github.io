@@ -1571,3 +1571,6 @@ body.empe .toRival{gap:10px}body.empe .toTr{height:170px;max-width:130px}body.em
 body.empe .lgTopo{grid-template-columns:1fr}body.empe .estojo{grid-template-columns:repeat(7,1fr)}body.empe .kTo{min-height:110px}
 .kJogar:has(>:nth-child(3)){grid-template-rows:1.3fr 1fr;grid-template-columns:1fr 1fr}.kJogar>.kOn{grid-column:1/-1}
 body.empe .kJogar:has(>:nth-child(3)){height:220px;grid-template-rows:1fr 1fr;grid-template-columns:1fr 1fr}
+/* v183: quatro formatos (1V1, 2V2, 3V3, 6V6) */
+body:not(.toque) .formatos:has(.arG){grid-template-columns:repeat(4,64px) 1fr}body:not(.toque) .formatos:has(.arG) div.arG{margin-left:20px}
+.ligaRes{max-width:100%;box-sizing:border-box}.ligaRes>div{min-width:0}body.toque .ligaRes small{white-space:normal}body.empe #resEsq .rT:is(.v,.d,.e){line-height:.95}

@@ -42,7 +42,7 @@ function evento(e, L) { L0 = L;
 }
 function update(dt, L) {
   if (L !== L0) { limpar(); L0 = L; } tempo += dt; festa = Math.max(0, festa - dt);
-  const l = L.f[0] && L.f[0].feixe && L.f[0].feixe.luta; escuro = Math.max(0, Math.min(1, escuro + (l ? dt * 5 : -dt * 3)));
+  const l = L.duelo[0] && L.duelo[0].feixe && L.duelo[0].feixe.luta; escuro = Math.max(0, Math.min(1, escuro + (l ? dt * 5 : -dt * 3)));
   for (const f of L.f) { if (!f) continue; const u = ult.get(f), na = f.vivo && !f.fora && !(f.z > 4) && (f.fluido === 'agua' || f.mergulho > 0 || f.solo === 'agua');
     if (!u || !na) { ult.set(f, {x: f.x, y: f.y, p: 0}); continue; }
     const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); u.x = f.x; u.y = f.y; if (d > 120) continue; u.p += d;
@@ -84,8 +84,8 @@ function desenhar(c, cam) { const L = L0; if (!L) return; c.save(); c.imageSmoot
     if (L.mapa && L.mapa.nome === 'Gym') { torcida(c); placar(c, L); c.globalAlpha = 1; }
     if (ond.length) for (const p of ond) { const u = p.t / p.d; if (p.esp) { c.globalAlpha = 1 - u * u; c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(p.x, p.y, 6 - u * 3, 3.4 - u * 1.8, 0, 0, TAU); c.fill(); } else { const r = p.r * (.7 + u * (p.raso ? .7 : 1.5)); anel(c, p.x, p.y, r, r * .4, '#F2FCFF', (1 - u) * .9); } }
     if (escuro > 0) { c.globalAlpha = .56 * escuro; c.fillStyle = '#060A1C'; c.fillRect(-3000, -3000, 9000, 8000); }
-    const l = L.f[0] && L.f[0].feixe && L.f[0].feixe.luta, o = L.f[1] && L.f[1].feixe;
-    if (l && o && l.x != null) { const R = 230 + Math.sin(tempo * 26) * 16 + l.t * 40; brilho(c, l.x, l.y + 12, R, pal(L.f[0].feixe.g.t)[1], .75); brilho(c, l.x, l.y + 12, R * .8, pal(o.g.t)[1], .6); }
+    const l = L.duelo[0] && L.duelo[0].feixe && L.duelo[0].feixe.luta, o = L.duelo[1] && L.duelo[1].feixe;
+    if (l && o && l.x != null) { const R = 230 + Math.sin(tempo * 26) * 16 + l.t * 40; brilho(c, l.x, l.y + 12, R, pal(L.duelo[0].feixe.g.t)[1], .75); brilho(c, l.x, l.y + 12, R * .8, pal(o.g.t)[1], .6); }
     for (const q of luzes) brilho(c, q.x, q.y + 10, q.R, q.cor, .8 * (1 - q.t / q.d));
     for (const q of fai) { const n = q.t < .3 ? 16 : Math.ceil(12 * (1 - q.t / q.d)), pq = Math.floor(tempo * 14); for (let i = 0; i < n; i++) { const h = Math.abs(Math.sin((pq + i * 17) * 12.9898 + q.x) * 43758.5) % 1, h2 = Math.abs(Math.sin((pq + i * 31) * 78.233) * 12543.3) % 1, x = q.x + (h - .5) * 2 * q.R, y = q.y + (h2 - .5) * q.R; if (!q.livre && !(L.mapa.agua && emAgua(L.mapa, x, y))) continue; c.globalAlpha = 1; raiozinho(c, x, y, 58, h); } }
   }

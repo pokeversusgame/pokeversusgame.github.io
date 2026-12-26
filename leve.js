@@ -1,6 +1,6 @@
 // leve.js — v181: modo leve e anotação de fechamento. Se a página cair (o navegador do celular fecha e abre de novo sozinho), a próxima abertura
 // percebe, liga o modo leve neste aparelho e guarda em que ponto parou. Tudo fica só no aparelho; nada é enviado.
-const K = 'pvVida', KL = 'pvLeve', KC = 'pvQueda', VERSAO = 182;
+const K = 'pvVida', KL = 'pvLeve', KC = 'pvQueda', VERSAO = 183;
 const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const toque = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches, antes = le(K);
 // vivo = a página anterior não se despediu: ela caiu (só conta em aparelho de toque e se foi há pouco)

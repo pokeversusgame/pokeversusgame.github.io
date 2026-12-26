@@ -73,7 +73,7 @@ export function desenharJato(c, f, G, t) {
   const luta = !!b.luta, rest = dur - age, p = luta ? 0 : clamp(1 - rest / .3);
   if (p >= .995) return true;
   // onde o jato bate: no corpo do rival (a ponta para na frente dele) ou no fim do alcance
-  const L = globalThis.__arena && globalThis.__arena.luta, o = L && L.f && L.f[1 - f.lado], ref = Math.abs(G.ang - b.ang) > 1e-6 && b.ref;
+  const L = globalThis.__arena && globalThis.__arena.luta, o = L && L.f && L.outro(f), ref = Math.abs(G.ang - b.ang) > 1e-6 && b.ref;
   let q = 1, bate = false;
   if (!luta && o && o.vivo !== false && !o.fora) {
     const ox = ref ? b.ref.x : f.x, oy = ref ? b.ref.y : f.y, len = ref ? b.ref.len : b.len, r0 = ref ? 0 : f.raio * .6, ux = Math.cos(G.ang), uy = Math.sin(G.ang), px = o.x - ox, py = o.y - oy, u = px * ux + py * uy, lat = Math.abs(px * uy - py * ux);

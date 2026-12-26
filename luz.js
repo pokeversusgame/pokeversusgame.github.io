@@ -57,7 +57,7 @@ export function evento(e) { const g = e.g || e.p && e.p.g, T = g && g.t; switch 
   case 'mega': case 'tera': if (e.f) { acende(e.f.x, e.f.y, 460, 'FAIRY', .9, 1.4); escurece(.36, 1.6); } break; } }
 
 // até onde o jato aparece: ele para no corpo do rival, mesmo que o alcance do golpe vá mais longe
-export function ponta(f, G, L) { const o = L && L.f[1 - f.lado], b = f.feixe; if (!o || !o.vivo || o.fora || b.luta) return G; const ux = Math.cos(G.ang), uy = Math.sin(G.ang), px = o.x - f.x, py = o.y - f.y, u = px * ux + py * uy; if (u <= 0 || u > G.len + o.raio * .6 || Math.abs(px * uy - py * ux) > (b.g.larg || 20) + o.raio * .9) return G; const q = cl((u - o.raio * .15) / G.len); return {...G, x1: G.x0 + (G.x1 - G.x0) * q, y1: G.y0 + (G.y1 - G.y0) * q, len: G.len * q}; }
+export function ponta(f, G, L) { const o = L && L.outro(f), b = f.feixe; if (!o || !o.vivo || o.fora || b.luta) return G; const ux = Math.cos(G.ang), uy = Math.sin(G.ang), px = o.x - f.x, py = o.y - f.y, u = px * ux + py * uy; if (u <= 0 || u > G.len + o.raio * .6 || Math.abs(px * uy - py * ux) > (b.g.larg || 20) + o.raio * .9) return G; const q = cl((u - o.raio * .15) / G.len); return {...G, x1: G.x0 + (G.x1 - G.x0) * q, y1: G.y0 + (G.y1 - G.y0) * q, len: G.len * q}; }
 // uma vez por quadro: idade das luzes e a lista do que brilha agora (golpes, projéteis no ar, jatos e marcas ainda quentes)
 export function anda(dt, L, geo) { rel += dt; for (let i = LZ.length - 1; i >= 0; i--) if ((LZ[i].t += dt) >= LZ[i].d) LZ.splice(i, 1);
   VV = LZ.map(q => ({x: q.x, y: q.y, r: q.r, C: q.C, a: nivel(q), alto: q.alto})); const k = OPC.calmo ? .5 : 1; let segura = false;
