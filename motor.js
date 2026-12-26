@@ -46,8 +46,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), hyp=Math.hypot;
 const angDif=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 
 // ---------- golpes: forma, alcance, recarga ----------
-const FEIXE={'Flamethrower':[1.0,7,7.5],'Hydro Pump':[1.1,10,8.5],'Ice Beam':[.8,5,8],'Psybeam':[.7,4.5,8],'Dragon Pulse':[.8,6,8],'Flash Cannon':[.8,6,8]};
-const RAIO=['Thunderbolt'], CONE=['Dragon Breath','Rock Slide'], ONDA=['Earthquake'];
+const FEIXE={'Flamethrower':[1.0,7,7.5],'Hydro Pump':[1.1,10,8.5],'Ice Beam':[.8,5,8],'Psybeam':[.7,4.5,8],'Dragon Pulse':[.8,6,8],'Flash Cannon':[.8,6,8],'Dragon Breath':[.85,5.5,8]};   // v185: Dragon Breath é um sopro contínuo, não mais um leque curto
+const DUR_JATO=1.45,LONGE=1.2;   // v185 (pedido de 26/12, vídeo): jatos duram mais (o dano total é o mesmo, dividido em mais pulsos) e os golpes de longe alcançam mais
+const RAIO=['Thunderbolt'], CONE=['Rock Slide'], ONDA=['Earthquake'];
 const CONTATO=['Fire Fang','Slash','Aqua Tail','Bite','Quick Attack','Iron Tail','Waterfall','Horn Attack','Megahorn','Crunch','Ice Fang',
   'Dragon Claw','Fire Punch','Aerial Ace','Bullet Punch','X-Scissor','Night Slash','Leaf Blade','Close Combat','Meteor Mash','Extreme Speed'];
 // v119: a regra da zona para quem voa ou flutua: sem lentidão, sem escorregar, sem puxão/choque/veneno do chão, pode pular; mantém bônus (vel > 1, recarga, esconder)
@@ -106,9 +107,9 @@ export function golpe(nome){
   const pr=d.prio?1:0;
   // v149 (pedido dele): raio 256→420 e feixe ×1.3→×2.0, alcance curto demais para a câmera afastada
   // v159 (pedido dele: "golpes de longa distância ainda com alcance curto"): projétil 256→400 (Shadow Ball, Energy Ball, Sludge Bomb…), cone 240→300
-  g.alc={melee:78+pr*70,dash:120+pr*40,proj:TORNADO.includes(nome)?400:400,raio:420,cone:300,area:380,onda:SOM_ONDA.includes(nome)?(g.pw>=120?240:200):g.pw>=100?150:g.pw>=70?120:92,si:30,
-    feixe:fx?fx[2]*32*2.0:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
-  if(g.forma==='feixe'){g.dur=fx[0];g.larg=fx[1]*2*K}
+  g.alc={melee:78+pr*70,dash:120+pr*40,proj:400*LONGE,raio:420*LONGE,cone:300*LONGE,area:380*LONGE,onda:SOM_ONDA.includes(nome)?(g.pw>=120?240:200):g.pw>=100?150:g.pw>=70?120:92,si:30,
+    feixe:fx?fx[2]*32*2.0*LONGE:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
+  if(g.forma==='feixe'){g.dur=Math.round(fx[0]*DUR_JATO*20)/20;g.larg=fx[1]*2*K}
   if(g.forma==='area')g.raioA=(nome==='Blizzard'?150:115)*K;if(SOM_ONDA.includes(nome))g.som=1;if(PERSEGUE.includes(nome))g.persegue=1;if(TORNADO.includes(nome))g.tornado=1;
   // aviso da IA (telegrafia)
   g.aviso=g.forma==='si'?.25:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0));   // v148: sem o fator 1.35
@@ -438,7 +439,7 @@ export class Luta{
     // empurrão, travamento, invulnerabilidade
     let forca=Math.min(.55+g.pw/70,2.4)*(ef>1?1.3:1)*(crit?1.25:1);const a=Math.atan2(alvo.y-f.y,alvo.x-f.x);
     const kk=230*forca*.68*K*clamp(.6+2.2*r,.7,1.5)*(g.forma==='feixe'?.25:1);let kv=kk;
-    const R=reacao(g);if(!(R&&R.empurra>=1.4))kv*=(g.forma==='melee'?1.5:g.forma==='dash'?1.25:1)*(forte?1.2:1);   // 13/12 golpe de contato joga longe (os que já arremessam ficam como estavam)
+    const R=reacao(g);if(!(R&&R.empurra>=1.4))kv*=(g.forma==='melee'?1.5:g.forma==='dash'?1.25:1)*(forte?1.45:1);   // 13/12 golpe de contato joga longe (os que já arremessam ficam como estavam)
     if(R&&R.empurra!=null){kv*=R.empurra;if(R.empurra>=1.4)this.emit({tipo:'empurra',f:alvo,forca:R.empurra})}
     if(R&&R.choque)alvo.choque=Math.max(alvo.choque||0,R.choque);
     if(R&&(R.voa||R.sobe)&&alvo.vivo&&alvo.mob!=='pesado'||R&&R.voa&&alvo.vivo){const hz=(R.voa||R.sobe)*K;alvo.vz=Math.max(alvo.vz,Math.sqrt(2*GRAV*hz));alvo.z=Math.max(alvo.z,1);alvo.voo=0;alvo.arremesso=true;alvo.arrVoa=!!R.voa;
@@ -449,7 +450,7 @@ export class Luta{
     if(alvo.ia&&forte&&alvo.preparo&&this.rnd()<.5){alvo.preparo=null;this.emit({tipo:'interrompe',f:alvo})}
     if(alvo.gmax){alvo.kx*=.1;alvo.ky*=.1;alvo.vz=0;alvo.z=Math.min(alvo.z,0);alvo.arremesso=false;alvo.arrVoa=false;alvo.caido=0;alvo.trava=Math.min(alvo.trava,.12)}   // gigante não voa longe nem cai
     if(alvo.cond==='slp'){alvo.cond=null;alvo.acordadoImune=5}
-    this.hitstop=Math.max(this.hitstop,g&&g.forma==='feixe'?.04:crit||ef>1?.18:forte?.14:.08);   // v148: golpe pesa (comum .06, forte .1, crítico/super .14)
+    this.hitstop=Math.max(this.hitstop,g&&g.forma==='feixe'?.04:crit||ef>1?.22:forte?.17:.08);   // v148: golpe pesa (comum .06, forte .1, crítico/super .14)
     alvo.poseT=0;alvo.poseFixa=0;   /* v134: quem apanha larga a pose do próprio golpe */
     // combo: acertos seguidos do mesmo lutador no mesmo alvo, cada um até 2 s após o anterior; levar golpe zera o combo de quem levou
     alvo.cmb=null;let cb=f.cmb;if(cb&&cb.alvo===alvo&&this.t-cb.t<=JANELA_COMBO)cb.n++;else cb=f.cmb={alvo,n:1,t:0};cb.t=this.t;
@@ -873,13 +874,14 @@ export class Luta{
     if(f.iaPlano==null||f.iaT<=0||f.cd[f.iaPlano]>2.5){f.iaPlano=this.escolher(f,o);f.iaT=2+this.rnd()*2.5}
     const g=f.golpes[f.iaPlano];
     // distância preferida
-    let pref={melee:f.raio+o.raio+18,dash:g.alc*.8,onda:g.alc*.7,cone:g.alc*.7,feixe:g.alc*.75,si:140*K,raio:152*K,proj:152*K}[g.forma]||152*K;
-    if(f.cd[f.iaPlano]>.8)pref=Math.max(pref,180*K);
+    let pref={melee:f.raio+o.raio+18,dash:g.alc*.8,onda:g.alc*.7,cone:g.alc*.7,feixe:g.alc*.62,si:220*K,raio:235*K,proj:235*K,area:235*K}[g.forma]||152*K;   // v185: quem ataca de longe luta de longe
+    if(f.cd[f.iaPlano]>.8)pref=Math.max(pref,230*K);
     if(f.toca>0||f.mergulho>0){pref=0;if(d<40*K&&(f.toca>0?f.toca<TOCA_DUR-.3:f.mergulho<MERG_DUR-.3)){if(f.toca>0)f.toca=1e-4;else f.mergulho=1e-4}}   // v95: por baixo até o rival e sai atacando
     const ux=(o.x-f.x)/(d||1),uy=(o.y-f.y)/(d||1);let mx=0,my=0;
     if(d>pref+24){mx=ux;my=uy}else if(d<pref-24){mx=-ux;my=-uy}
     // órbita + zigue-zague
-    const orb=f.preparo?.25:.85;mx+=-uy*f.iaLado*orb;my+=ux*f.iaLado*orb;
+    if(this.empe&&Math.abs(ux)>.5)f.iaLado=ux*(uy>=0?1:-1)>0?-1:1;   // v185: no celular em pé o rival procura ficar acima ou abaixo de você: a luta usa a altura da tela e a câmera chega mais perto
+    const orb=(f.preparo?.25:.85)*(this.empe&&Math.abs(ux)>.5?2.2:1);mx+=-uy*f.iaLado*orb;my+=ux*f.iaLado*orb;
     const z=Math.sin(this.t*(2.8+1.2))*.45;mx+=-uy*z;my+=ux*z;
     // foge de marcas de pedra
     for(const m of this.marcas){const dm=hyp(f.x-m.x,f.y-m.y);if(dm<m.R+f.raio*.3+10*K+20&&1.5-m.t<=1.1&&((m.x*7+m.y)%10)/10<.8){mx=(f.x-m.x)/(dm||1)*2;my=(f.y-m.y)/(dm||1)*2}}

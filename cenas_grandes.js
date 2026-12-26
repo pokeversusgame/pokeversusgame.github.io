@@ -277,3 +277,14 @@ grandes({
   'Swift': { bate: [caidas(2, 9, (k, x, y, s, a, i) => G.estrela(k, Q.E, x, y - s * .4, s * 1.1, a, 5, .46)), F(.9, (k, u, t, E) => jorra(E, u, 11, (x, y, a, i, z) => G.estrela(k, Q.E, x, y, E.R * (.3 + .14 * hs(i)) * z, a + t * 7, 5, .46), { r: 2.1, g: 1.2 })), F(.45, (k, u, t, E) => estalo(k, E, u, Q.E, 1.3, 10))] },
   'Pollen Puff': { bate: com('Pollen Puff', 'bate', caidas(2.6, 16, (k, x, y, s, a, i) => G.algodao(k, x, y - s * .4, s * .9, 1, i, ['#8A6A10', '#FFD84A', '#FFF0A0']), 2)) },
 });
+// v185: sopro do dragão: anéis de energia azul que crescem da boca até uma bola acesa em cima do rival
+const SOPRO = ['#0B1E5A', '#2456D8', '#3FA4FF', '#8FE4FF', '#FFFFFF'];
+grandes({ 'Dragon Breath': { jato(k, q) {
+  const n = Math.max(5, Math.round(q.L / (q.h * .62))), z = q.t * 5.5 % 1, r = u => q.h * (.42 + .78 * u) * (1 + .1 * sin(q.t * 26 + u * 9)), P = [];
+  for (let i = 0; i <= n; i++) { const u = (i + z) / n; if (u > 1 || u * q.L < q.s0) continue; const o = sin(u * 11 - q.t * 17) * q.h * .24 * u; P.push([q.x0 + q.ca * q.L * u - q.sa * o, q.y0 + q.sa * q.L * u + q.ca * o, r(u), i]); }
+  for (const [e, j] of [[1.24, 0], [1, 1], [.7, 2]]) for (const [x, y, R, i] of P) { k.fillStyle = j === 1 && i % 3 === 0 ? '#6A4CFF' : SOPRO[j]; k.beginPath(); k.ellipse(x, y, R * e * .78, R * e, q.a, 0, TAU); k.fill(); }
+  k.lineCap = 'round'; for (const [x, y, R] of P) { k.strokeStyle = SOPRO[3]; k.lineWidth = max(2, R * .16); k.beginPath(); k.ellipse(x, y, R * .56, R * .8, q.a, -1.1, 1.1); k.stroke(); }
+  const R = q.h * (q.bate ? 2.05 : 1.35) * (1 + .07 * sin(q.t * 31)), m = 11;
+  for (const [e, c] of [[1.16, SOPRO[0]], [1, SOPRO[2]], [.72, SOPRO[3]], [.42, SOPRO[4]]]) { k.fillStyle = c; k.beginPath(); for (let i = 0; i < m * 2; i++) { const a = i / m * PI + q.t * 3, d = R * e * (i % 2 ? .84 : 1 + .14 * hs(i, q.t * 14 | 0)); i ? k.lineTo(q.x1 + cos(a) * d, q.y1 + sin(a) * d) : k.moveTo(q.x1 + cos(a) * d, q.y1 + sin(a) * d); } k.closePath(); k.fill(); }
+  if (q.bate) { k.strokeStyle = SOPRO[4]; k.lineWidth = 3; for (let i = 0; i < 5; i++) { const w = (q.t * 3 + i / 5) % 1, a = i * 1.9 + (q.t * 3 + i / 5 | 0) * 2.3; k.globalAlpha = 1 - w; k.beginPath(); k.moveTo(q.x1 + cos(a) * R * (.9 + w), q.y1 + sin(a) * R * (.9 + w)); k.lineTo(q.x1 + cos(a + .15) * R * (1.25 + w * 1.1), q.y1 + sin(a + .15) * R * (1.25 + w * 1.1)); k.stroke(); } k.globalAlpha = 1; }
+} } });

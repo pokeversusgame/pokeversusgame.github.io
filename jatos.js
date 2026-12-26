@@ -40,8 +40,8 @@ const EST = {
   'Signal Beam': { k: 'fita', p: 'inseto', w: .62, b: 'energia', zig: 1 },
   'Dragon Pulse': { k: 'fita', p: 'dragao', w: .78, b: 'energia', chama: 1 },
   'Flash Cannon': { k: 'luz', p: 'aco', w: .66, b: 'luz', duro: 1 },
-  'Solar Beam': { k: 'luz', p: 'solar', w: .92, b: 'luz', brilho: 1 },
-  'Hyper Beam': { k: 'luz', p: 'hyper', w: .9, b: 'luz', aneis: 1, duro: 1, fogo: 1 },
+  'Solar Beam': { k: 'luz', p: 'solar', w: .92, b: 'luz', brilho: 1, passa: 1 },
+  'Hyper Beam': { passa: 1, k: 'luz', p: 'hyper', w: .9, b: 'luz', aneis: 1, duro: 1, fogo: 1 },
   'Photon Geyser': { k: 'luz', p: 'foton', w: .8, b: 'luz', brilho: 1 },
   'Charge Beam': { k: 'raio', p: 'raio', w: .46, b: 'raio' },
   'Bubble Beam': { k: 'bolhas', p: 'agua', w: .8, b: 'bolhas' },
@@ -69,7 +69,7 @@ function estoura(c, S, P, x, y, R, t, n = 3) { const m = BATE[S.b], per = m === 
 export function desenharJato(c, f, G, t) {
   const b = f.feixe, g = b && b.g; if (!g || !G || G.len < 6) return false;
   const S = estilo(g), P = cores(S), dur = g.dur || 1, age = b.t || 0;
-  const H = (f.raio || 30) * 2.5, W = clamp(Math.max(H * S.w, (g.larg || 20) * 1.7), 30, 120);
+  const H = (f.raio || 30) * 2.5, W = clamp(Math.max(H * S.w, (g.larg || 20) * 1.7) * (g.pw >= 120 ? 1.4 : 1.18), 34, 170);
   const luta = !!b.luta, rest = dur - age, p = luta ? 0 : clamp(1 - rest / .3);
   if (p >= .995) return true;
   // onde o jato bate: no corpo do rival (a ponta para na frente dele) ou no fim do alcance
@@ -77,7 +77,7 @@ export function desenharJato(c, f, G, t) {
   let q = 1, bate = false;
   if (!luta && o && o.vivo !== false && !o.fora) {
     const ox = ref ? b.ref.x : f.x, oy = ref ? b.ref.y : f.y, len = ref ? b.ref.len : b.len, r0 = ref ? 0 : f.raio * .6, ux = Math.cos(G.ang), uy = Math.sin(G.ang), px = o.x - ox, py = o.y - oy, u = px * ux + py * uy, lat = Math.abs(px * uy - py * ux);
-    if (u > 0 && lat <= (g.larg || 20) + o.raio * .9 && len >= u - o.raio * .6) { const vis = Math.min(len, u - o.raio * .15); q = len - r0 > 1 ? clamp((vis - r0) / (len - r0), .03, 1) : 1; bate = true; }
+    if (u > 0 && lat <= (g.larg || 20) + o.raio * .9 && len >= u - o.raio * .6) { const vis = Math.min(len, u - o.raio * .15); q = len - r0 > 1 && !(S.passa && !ref) ? clamp((vis - r0) / (len - r0), .03, 1) : 1; bate = true; }
   }
   const x1 = G.x0 + (G.x1 - G.x0) * q, y1 = G.y0 + (G.y1 - G.y0) * q, G2 = { x0: G.x0, y0: G.y0, x1, y1, ang: G.ang, len: G.len * q, len2: Math.max(1, Math.hypot(x1 - G.x0, y1 - G.y0)) };
   const ang = Math.atan2(y1 - G.y0, x1 - G.x0), len = G2.len2, pul = 1 + .05 * Math.sin(t * 34), h = W * .5 * (.55 + .45 * clamp(age / .08)) * (1 - p * .7) * pul, lz = OPC.calmo ? 0 : .26, mc = CABECA[S.k];
@@ -97,7 +97,7 @@ export function desenharJato(c, f, G, t) {
       if (f.lado === 1) { let x = x1, y = y1, So = S, R2 = W;   // quem desenha o choque é o lado 1, que vem depois do lado 0
         if (o && o.feixe) { const bo = o.feixe; So = estilo(bo.g); x = (x1 + o.x + Math.cos(bo.ang) * bo.len) / 2; y = (y1 + o.y - o.raio * .5 - (o.z || 0) - (bo.zAlvo || 0) + Math.sin(bo.ang) * bo.len) / 2; R2 = Math.max(W, clamp(o.raio * 2.5 * So.w, 30, 120)); clarao(c, bo.g.t, x, y, R2 * 3.4, .7); }
         const z = t * 2.4 % 1; batida(c, 'choque', P.base, x, y, R2 * 2.6, z, 0, .8 * (1 - z), 0); estoura(c, So, cores(So).base, x, y - R2 * .25, R2 * 1.7, t + .13, 3); estoura(c, S, P.base, x, y + R2 * .1, R2 * 1.5, t, 3); }
-    } else if (bate) estoura(c, S, P.base, x1, y1, R, t, OPC.curto ? 2 : 3);
+    } else if (bate) estoura(c, S, P.base, S.passa && !ref ? o.x : x1, S.passa && !ref ? o.y - (o.z || 0) - o.raio * .5 : y1, R, t, OPC.curto ? 2 : 3);
   } finally { c.restore(); }
   return true;
 }

@@ -55,14 +55,14 @@ const FISICO = new Set(['ROCK', 'GROUND', 'FIGHTING', 'STEEL', 'NORMAL']);
 export function evento(e, L) { const g = e.g; switch (e.tipo) {
   case 'acerto': { const a = e.alvo; if (!a || e.evento || a.fora) break; const hp = a.st && a.st.hp || 100, pw = g && +g.pw || 0, ch = g ? g.nome : '-', q = luvas.get(a), rep = q && q.ch === ch && L.t - q.t < .7 && !e.crit; luvas.set(a, {ch, t: rep ? q.t : L.t}); if (rep) break;
     let n = e.crit || e.pesado || a.hp <= 0 ? 2 : e.ef > 1 ? (e.dano >= hp * .06 ? 2 : 1) : e.dano >= hp * .12 || pw >= 80 ? 1 : 0; if (e.ef > 0 && e.ef < 1 && !e.crit && n > 1) n = 1; const r = Math.max(24, a.raio || 30), ang = e.f ? Math.atan2(a.y - e.f.y, a.x - e.f.x) : 0, no_ar = (a.z || 0) > 60; if (no_ar) n = Math.min(n, 0);
-    bate(e.x, e.y - (a.z || 0), a.y + 2, r, g ? g.t : 'NORMAL', n, ang, !FISICO.has(g && g.t), !!(g && CENAS[g.nome]));   // v179: golpe com cena própria não ganha os anéis iguais de antes
+    bate(e.x, e.y - (a.z || 0), a.y + 2, r, g ? g.t : 'NORMAL', n, ang, !FISICO.has(g && g.t), !!(g && CENAS[g.nome]) && !(n > 0 && (g.forma === 'melee' || g.forma === 'dash')));   // v179: golpe com cena própria não ganha os anéis iguais de antes; v185: pancada forte de corpo volta a ter o tranco no chão
      if (g && !no_ar && (pw >= 60 || n > 1)) marca(e.x, a.y + 2, r * (n > 1 ? 3.7 : n ? 2.9 : 2.1), g, ang);
-    if (n > 1 && e.dano >= hp * .16 && (e.crit || pw >= 90) && a.hp > 0 && !OPC.calmo && !OPC.curto && L.t - qiU > 7) { qiU = L.t; qi = {f: a, t: 0}; } break; }
+    if (n > 1 && e.dano >= hp * .13 && (e.crit || e.ef > 1 || pw >= 90) && a.hp > 0 && !OPC.calmo && !OPC.curto && L.t - qiU > 5) { qiU = L.t; qi = {f: a, t: 0}; } break; }
   case 'barrigada': case 'vooPousa': case 'cavaSai': if (e.agua) break; bate(e.x, e.y, e.y + 4, Math.max(26, (e.f && e.f.raio || 30)), g ? g.t : 'GROUND', 1, 0, false); marca(e.x, e.y + 4, (e.f && e.f.raio || 30) * 3.2, {t: 'GROUND', nome: ''}); break;
   case 'lavaCai': bate(e.x, e.y, e.y, 40, 'FIRE', 1, 0, true); marca(e.x, e.y, e.R || 60, {t: 'FIRE', nome: ''}); break;
   case 'choque': bate(e.x, e.y, e.y + 34, 34, e.ga ? e.ga.t : 'NORMAL', e.explode || e.venceu != null ? 2 : 1, 0, true); break; } }
 
-export function anda(dt, L, geo) { for (const K of [FX, HOT]) for (let i = K.length - 1; i >= 0; i--) if ((K[i].t += dt) >= K[i].d) K.splice(i, 1); if (qi && (qi.t += dt) > .1) qi = null;
+export function anda(dt, L, geo) { for (const K of [FX, HOT]) for (let i = K.length - 1; i >= 0; i--) if ((K[i].t += dt) >= K[i].d) K.splice(i, 1); if (qi && (qi.t += dt) > .16) qi = null;
   if (L && TR && dt) for (const f of L.f) { const b = f.feixe; if (!b || !b.g) { f._tri = 0; continue; } f._tri = (f._tri || 0) + dt; if (f._tri > .16 && f._tri < 90) { let G; try { G = geo(f); } catch (e) { G = null; } f._tri = 99; if (G) G = ponta(f, G, L); if (G && G.len > 110) { const dy = (f.raio || 26) * .75, u = 60 / G.len; trilha(G.x0 + (G.x1 - G.x0) * u, G.y0 + (G.y1 - G.y0) * u + dy, G.x1, G.y1 + dy, Math.max(13, (b.g.larg || 26) * .5), b.g.t); } } } }
 
 // ---------------------------------------------------------------- desenho
@@ -77,4 +77,4 @@ export function frente(c) { if (!FX.length) return; for (const f of FX) { if (f.
     const g = c.createLinearGradient(f.x, f.y - R, f.x, f.y + R * .4); g.addColorStop(0, mix(f.C, .55, .28)); g.addColorStop(.6, mix(f.C, .7, .5)); g.addColorStop(1, mix(f.C, .9, .9)); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, R, Math.PI, 0); c.ellipse(f.x, f.y, R, R * ACH, 0, 0, Math.PI); c.closePath(); c.fill();
     c.globalAlpha = al * .8; c.strokeStyle = mix(f.C, .85); c.lineWidth = 3 * (1 - u) + 1; c.beginPath(); c.arc(f.x, f.y, R, Math.PI, 0); c.stroke(); c.restore(); } }
 // quadro de impacto: um instante de fundo preto com riscos claros e os dois em silhueta (só nos golpes mais fortes, com descanso de 7 s)
-export const quadro = () => qi && qi.t > .03 && qi.t < .085 ? {f: qi.f, t: 0} : null;
+export const quadro = () => qi && qi.t > .03 && qi.t < .13 ? {f: qi.f, t: 0} : null;

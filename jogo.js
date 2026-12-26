@@ -226,7 +226,7 @@ async function iniciar(meu,rivalFixo,opts={}){
   if(opts.online&&ARENAS[opts.online.arena])arenaSel=opts.online.arena;else if((LG||TW)&&ARENAS[(LG||TW).arena])arenaSel=(LG||TW).arena;else if(opts.previa)arenaSel='meadow';else if(!opts.online)arenaSel=arenaPref==='random'?sortearArena():arenaPref;
   MAPA=ARENAS[arenaSel];if(fundoImg.src.indexOf(MAPA.fundo)<0){fundoImg.src=MAPA.fundo}
   const on=opts.online;
-  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(TW?TO.build:P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:LG||TW?rivais.map(d=>P.buildLiga(d,(LG||TW).lv,(LG||TW).ia,(LG||TW).q)):rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio)),dupla:!!opts.dupla});
+  L=new Luta({mapa:MAPA,a:{time,ia:false,builds:on?on.minhas:time.map(TW?TO.build:P.build)},b:{time:rivais,ia:on?false:!opts.treino,builds:on?on.dele:opts.treino?undefined:LG||TW?rivais.map(d=>P.buildLiga(d,(LG||TW).lv,(LG||TW).ia,(LG||TW).q)):rivais.map(d=>P.buildRival(d,opts.chefe))},seed:on?on.seed:(Math.random()*1e9)|0,raios:sprTimes.map(t=>t.map(raio)),dupla:!!opts.dupla});L.empe=!on&&VW<1000;
   if(TW)L.times[0].forEach((f,i)=>{f.hp=Math.max(1,Math.round(f.st.hp*TW.vidas[i]))});L.torre=TW;   // v183: a vida vem do andar anterior
   for(const f of L.f)f.entrou=true;L.f.forEach((f,i)=>f._ent={t:AR.ENT0[f.lado]-(i>1?.22:0),d:AR.ENT_D});   // v119: o seu entra primeiro, depois o rival (a câmera vai em cada um)
   // 13/12 Mega: o sprite da forma já vem carregado no começo da luta (nos dois aparelhos), para a troca ser instantânea
@@ -473,7 +473,7 @@ const camToque=()=>{CAM_FAIXA.y0=150;CAM_FAIXA.y1=820};addEventListener('toqueLi
 const CAM_INI={z:1,zE:1,zA:1,tx:0,ty:0,cx:800,cy:450,alvoX:800,alvoY:450,zFit:1,nivel:0,sobe:0,punch:0,pk:0,pkT:0,vz:0,vx:0,vy:0,lx:0,ly:0,abriu:0,zs:0,zv:false};
 const CAM={...CAM_INI};window.__cam=CAM;
 // v180 (vídeo de referência dele, 24/12): câmera mais aberta e zoom contínuo, sem degraus. Far = do meio-campo inteiro ao meio perto; Close = a distância de antes
-const camMax=()=>OPC.perto?5/3:.97,camMin=()=>(VW<1000?(OPC.perto?.75:.66):OPC.perto?1:.7)*(L&&L.dupla?.84:1);   // v183: nas duplas são quatro para enquadrar
+const camMax=()=>OPC.perto?5/3:VW<1000?1.55:1.28,camMin=()=>(VW<1000?(OPC.perto?.75:.66):OPC.perto?1:.7)*(L&&L.dupla?.84:1);   // v183: nas duplas são quatro para enquadrar
 function camReset(){Object.assign(CAM,CAM_INI,{cx:MW()/2,cy:MH()/2,alvoX:MW()/2,alvoY:MH()/2})}
 function camPunch(k,hold=.1){k*=OPC.treme;CAM.pk=Math.max(CAM.pk,k);CAM.pkT=Math.max(CAM.pkT,hold)}   // k = fração extra de zoom; segura 'hold' s e volta
 function slowK(){const k=vis.ko;if(!k)return 1;const t=k.t;return t<1.1?.3:t<1.7?.3+.7*(t-1.1)/.6:1}   // câmera lenta curta no nocaute (só o ritmo visual do quadro)
@@ -485,7 +485,8 @@ function camera(dt){if(!L)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const inc=(x,
   for(const f of L.f){if(f.fora)continue;if(f.hp<=0&&L.t-(f.koT??L.t)>1.2)continue;const h=SP(f).meta.Idle.ay*S;
     inc(f.x-f.raio*1.1,f.y+8);inc(f.x+f.raio*1.1,f.y-(f.cava&&f.cava.modo==='voo'?Math.min(f.z,60):(f.z||0))-h-18);   // Fly: a câmera não sobe atrás dele (ele sai da tela)
 if(f.salto)inc(f.salto.x1,f.salto.y1);
-    if(f.feixe&&f.feixe.g){try{const G=EF.geoFeixe(f);if(G)inc(G.x1,G.y1)}catch(e){}}}
+    // v185: o jato passa do rival, a câmera não abre por causa da sobra
+    if(f.feixe&&f.feixe.g){try{const G=EF.geoFeixe(f);if(G){const o=L.outro(f),q=o&&!o.fora?Math.min(1,(Math.hypot(o.x-f.x,o.y-f.y)+60)/Math.max(1,G.len)):1;inc(G.x0+(G.x1-G.x0)*q,G.y0+(G.y1-G.y0)*q)}}catch(e){}}}
   for(const q of vis.recolhe||[])if(q.t<q.d*.8){inc(q.x-q.raio,q.y+8);inc(q.x+q.raio,q.y-q.raio*3)}   // v119: a câmera espera quem está voltando para a bola
   const trA=AR.trocando(0,L),trB=AR.trocando(1,L);let gA=null;   // v174: na troca o treinador entra no quadro (o seu sempre; o do rival, se couber)
   if(trA){gA={x0:trA.x-70,x1:trA.x+70,y0:trA.y-150,y1:trA.y+20};const a=L.f[0],R0=(vis.recolhe||[]).find(q=>q.lado===0);for(const q of [R0,a&&!a.fora?a:null])if(q){gA.x0=Math.min(gA.x0,q.x-q.raio*1.4);gA.x1=Math.max(gA.x1,q.x+q.raio*1.4);gA.y0=Math.min(gA.y0,q.y-q.raio*3);gA.y1=Math.max(gA.y1,q.y+12)}inc(gA.x0,gA.y0);inc(gA.x1,gA.y1)}
@@ -494,7 +495,7 @@ if(f.salto)inc(f.salto.x1,f.salto.y1);
   if(x0<=x1){cx=(x0+x1)/2;cy=(y0+y1)/2;zFit=Math.min((CAM_FAIXA.x1-CAM_FAIXA.x0)/Math.max(1,x1-x0),(CAM_FAIXA.y1-CAM_FAIXA.y0)/Math.max(1,y1-y0))}
   CAM.zFit=zFit;
   // zoom contínuo: abre logo quando os dois se afastam e fecha devagar quando se juntam; mudança pequena não mexe na câmera
-  {const q=Math.max(camMin(),Math.min(camMax(),zFit*.84)),z0=CAM.zs||q,d=q/z0-1;if(!CAM.zs)CAM.zs=q;else if(d<-.03||d>.07||CAM.zv){CAM.zv=Math.abs(d)>.012;CAM.zs+=(q-CAM.zs)*Math.min(1,dt*(d<0?5:1.3))}}
+  {const q=Math.max(camMin(),Math.min(camMax(),zFit*(VW<1000?.92:.84))),z0=CAM.zs||q,d=q/z0-1;if(!CAM.zs)CAM.zs=q;else if(d<-.03||d>.07||CAM.zv){CAM.zv=Math.abs(d)>.012;CAM.zs+=(q-CAM.zs)*Math.min(1,dt*(d<0?5:1.3))}}
   let zA=CAM.zs;
   if(zFit<zA-1e-6&&!koAtivo()){   // os dois não cabem: centro puxado para o rival, mas o seu Pokémon nunca sai da faixa (rival fora da tela ganha seta na borda)
     const p=L.f[0];if(p&&!p.fora){const W=(CAM_FAIXA.x1-CAM_FAIXA.x0)/2/zA,H=(CAM_FAIXA.y1-CAM_FAIXA.y0)/2/zA,py=p.y-(p.z||0)-p.raio;
