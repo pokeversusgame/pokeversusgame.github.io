@@ -1,6 +1,6 @@
 // Sprites animados (PMD) do Fire Ash: meta.txt = "Nome fw fh dirs dur1,dur2,... ax ay ..."
 // linhas de direção: 0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima, 5 cima-esq, 6 esq, 7 baixo-esq. Duração em quadros de 60 Hz.
-import {peca,adianta} from './liso.js';
+import {peca,adianta} from './liso.js';import {MOVEL} from './leve.js';
 const cache = new Map();   // folhas dos Pokémon, da mais antiga para a mais recente
 const PRONTAS = new Set(['Idle', 'Walk', 'Hurt', 'Attack']);   // v172: decodificadas antes da luta (no Safari o primeiro golpe engasgava); as outras só quando usadas, por causa da memória
 function lerMeta(txt){const m={};for(const l of txt.split('\n')){const a=l.trim().split(/\s+/);if(a.length>6)
@@ -9,9 +9,9 @@ function lerMeta(txt){const m={};for(const l of txt.split('\n')){const a=l.trim(
 
 export async function carregarSprite(dex){
   const d=String(dex).padStart(4,'0');if(cache.has(d)){const s=cache.get(d);cache.delete(d);cache.set(d,s);return s}
-  for(const k of cache.keys()){if(cache.size<16)break;cache.delete(k)}   // v172: guarda só os últimos; antes cada luta somava mais folhas na memória até a página cair
+  for(const k of cache.keys()){if(cache.size<(MOVEL?8:16))break;cache.delete(k)}   // v172: guarda só os últimos; antes cada luta somava mais folhas na memória até a página cair
   const meta=lerMeta(await (await fetch(`sprites/${d}/meta.txt`)).text());const im={};
-  await Promise.all(Object.keys(meta).map(a=>new Promise(ok=>{const i=new Image();i.onload=()=>{im[a]=i;i.decode&&PRONTAS.has(a)?i.decode().catch(()=>{}).then(ok):ok()};i.onerror=ok;i.src=`sprites/${d}/${a}.png`})));
+  await Promise.all(Object.keys(meta).map(a=>new Promise(ok=>{const i=new Image();i.onload=()=>{im[a]=i;i.decode&&PRONTAS.has(a)?Promise.race([i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(ok):ok()};i.onerror=ok;i.src=`sprites/${d}/${a}.png`})));
   const sp={meta,im,tem:a=>!!(meta[a]&&im[a])};cache.set(d,sp);return sp;
 }
 // animação disponível mais próxima

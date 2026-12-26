@@ -197,7 +197,7 @@ export function abertura() {
     if (!c.pronto) { est.textContent = 'No connection · connect to the internet to sign in'; return; }
     modalConta('entrar', true);
   };
-  ponto('abertura'); if (LV.LEVE) { const q = LV.queda(); if (q && !est.textContent) est.textContent = `LIGHT MODE ON · CLOSED AT: ${q.ponto} · ${q.tela} · ${q.seg}s · v${q.v}`; }
+  ponto('abertura'); { const q = LV.ultErro(); if (q && !est.textContent) est.textContent = `LAST PROBLEM: ${q.p} · ${q.m} · v${q.v}`.slice(0, 190); } if (LV.LEVE) { const q = LV.queda(); if (q && !est.textContent) est.textContent = `LIGHT MODE ON · CLOSED AT: ${q.ponto} · ${q.tela} · ${q.seg}s · v${q.v}`; }
   el.onclick = seguir;
   addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && $('abertura').classList.contains('on')) seguir(); });
   if (sessionStorage.getItem('pv.direto')) { sessionStorage.removeItem('pv.direto'); seguir(); }

@@ -1,4 +1,4 @@
-import {LEVE} from './leve.js';
+import {LEVE, solta} from './leve.js';
 // liso.js — v175: tira o "quadrado" do jogo. Recebe um desenho pequeno em pixel art e devolve o mesmo desenho grande e de contorno liso.
 // 1) cada degrau de pixel vira linha inclinada: compara as diferenças de cor nas duas diagonais da vizinhança 5x5 (ideia do xBR) e corta o canto na direção da linha mais forte;
 // 2) cada pontinho do resultado é decidido por votação dos vizinhos (peso maior perto): os cantos viram curva, a borda sai macia e os tons parecidos se misturam.
@@ -59,7 +59,8 @@ export function ampliar(d, w, h, k = K, { raio = .62, macio = 95 } = {}) {
 // ---------- guarda: cada pedaço de folha é alisado uma vez só e fica pronto para os próximos quadros (os mais antigos saem) ----------
 let lei = null; const GU = new Map(); let bytes = 0; const TETO = (typeof navigator !== 'undefined' && (navigator.deviceMemory || 8) <= 4 || typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) ? (LEVE ? 20e6 : 44e6) : 110e6;
 export function guarda(ch, faz) { let cv = GU.get(ch); if (cv) { GU.delete(ch); GU.set(ch, cv); return cv; } cv = faz(); if (!cv) return null; GU.set(ch, cv); bytes += cv.width * cv.height * 4;
-  while (bytes > TETO && GU.size > 8) { const [k, v] = GU.entries().next().value; GU.delete(k); bytes -= v.width * v.height * 4; } return cv; }
+  while (bytes > TETO && GU.size > 8) { const [k, v] = GU.entries().next().value; GU.delete(k); bytes -= v.width * v.height * 4; setTimeout(solta, 2000, v); } return cv; }   // v187: solta de verdade, 2 s depois (nenhuma tela usa uma pose por mais de 0,15 s)
+export function esvazia() { for (const v of GU.values()) setTimeout(solta, 2000, v); GU.clear(); bytes = 0; }
 const pixels = (im, x, y, w, h) => { if (!lei) lei = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const c = lei.canvas; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } lei.clearRect(0, 0, w, h); lei.drawImage(im, x, y, w, h, 0, 0, w, h); return lei.getImageData(0, 0, w, h).data; };
 // pedaço x,y,w,h de uma imagem em pixel art, alisado e k vezes maior
 export function recorte(im, x, y, w, h, k = K, o) { const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; cv.getContext('2d').putImageData(new ImageData(ampliar(pixels(im, x, y, w, h), w, h, k, o), w * k, h * k), 0, 0); return cv; }

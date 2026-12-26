@@ -2,18 +2,20 @@
 // O resultado já foi registrado quando elas começam: fechar o app no meio não perde nada. Um toque ou tecla pula.
 import {desenhar, anim, altCorpo} from './sprites.js';
 import {ESPECIES, COR_TIPO} from './dados.js';
+import {MOVEL, solta} from './leve.js';
+const EC = MOVEL ? .7 : 1;   // v187: no celular o replay é gravado menor e a memória volta assim que ele acaba
 const N = 3, TAU = Math.PI * 2, q3 = v => Math.round(v / N) * N, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const HZ = 1 / 22, MAX = 46;
 let anel = [], reserva = [], acum = 0, tempo = 0, tKo = null, viva = null;
 
 // ---------- gravação: recorte em volta da luta, sem o fundo (o fundo é redesenhado com a câmera guardada) ----------
-export function limparReplay() { reserva.push(...anel.map(q => q.cv)); anel = []; acum = 0; tempo = 0; tKo = null; if (reserva.length > MAX) reserva.length = MAX; }
+export function limparReplay() { if (MOVEL) { for (const q of anel) solta(q.cv); reserva.forEach(solta); reserva = []; } else reserva.push(...anel.map(q => q.cv)); anel = []; acum = 0; tempo = 0; tKo = null; if (reserva.length > MAX) reserva.length = MAX; }
 export function gravar(dt, cv, cam, foco, ko) {
   tempo += dt; if (ko && tKo == null) tKo = tempo; acum += dt; if (acum < HZ) return; acum = Math.min(acum - HZ, HZ);
   const VW = cv._w || cv.width, VH = cv._h || cv.height, R = cv.width / VW, w = VW >> 1, h = Math.min(VH, 1600) >> 1, x = Math.round(cl(foco.x * cam.z + cam.tx - w / 2, 0, VW - w)), y = Math.round(cl(foco.y * cam.z + cam.ty - h * .55, 0, VH - h));
   let q = anel.length >= MAX ? anel.shift().cv : reserva.pop(); if (!q) q = document.createElement('canvas');
-  if (q.width !== w || q.height !== h) { q.width = w; q.height = h; } const c = q.getContext('2d'); c.clearRect(0, 0, w, h); c.drawImage(cv, x * R, y * R, w * R, h * R, 0, 0, w, h);
-  anel.push({cv: q, t: tempo, z: cam.z, tx: cam.tx - x, ty: cam.ty - y});
+  const cw = Math.round(w * EC), ch = Math.round(h * EC); if (q.width !== cw || q.height !== ch) { q.width = cw; q.height = ch; } const c = q.getContext('2d'); if (!c) return; c.clearRect(0, 0, cw, ch); c.drawImage(cv, x * R, y * R, w * R, h * R, 0, 0, cw, ch);
+  anel.push({cv: q, w, h, t: tempo, z: cam.z, tx: cam.tx - x, ty: cam.ty - y});
 }
 export const temReplay = () => tKo != null && anel.filter(q => q.t < tKo).length > 10;
 
@@ -32,13 +34,13 @@ export function fecharCena() { if (viva) viva.fechar(true); }
 
 export function tocarReplay(fundo, mw, mh, fim) {
   const qs = anel.filter(q => q.t > tKo - 1.25 && q.t < tKo + .62); if (qs.length < 8) return fim();
-  const a = qs[0], w = a.cv.width, h = a.cv.height, dur = qs[qs.length - 1].t - a.t, V = .72;
+  const a = qs[0], w = a.w, h = a.h, dur = qs[qs.length - 1].t - a.t, V = .72;
   const e = abrir(w * 2, h * 2, (eu, t) => {
     const u = a.t + t * V; if (u > a.t + dur + .12) return false; let q = a; for (const k of qs) if (k.t <= u) q = k;
     const {c} = eu, z = 1 + .16 * cl(t * V / dur), ox = -w * (z - 1), oy = -h * (z - 1) * 1.1; c.setTransform(2 * z, 0, 0, 2 * z, ox, oy); c.fillStyle = '#10131F'; c.fillRect(0, 0, w, h);
-    if (fundo && fundo.complete && fundo.naturalWidth) c.drawImage(fundo, q.tx, q.ty, mw * q.z, mh * q.z); c.drawImage(q.cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (fundo && fundo.complete && fundo.naturalWidth) c.drawImage(fundo, q.tx, q.ty, mw * q.z, mh * q.z); c.drawImage(q.cv, 0, 0, w, h); c.setTransform(1, 0, 0, 1, 0, 0);
     const b = 54 * cl(t / .18); c.fillStyle = '#0B0E14'; c.fillRect(0, 0, w * 2, b); c.fillRect(0, h * 2 - b, w * 2, b);
-  }, fim); e.el.insertAdjacentHTML('beforeend', '<div class="cnTag"><i></i>REPLAY</div>');
+  }, p => { solta(e.c.canvas); limparReplay(); fim(p); }); e.el.insertAdjacentHTML('beforeend', '<div class="cnTag"><i></i>REPLAY</div>');
 }
 
 // ---------- captura ----------

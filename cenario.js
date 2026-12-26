@@ -2,6 +2,7 @@
 // (PokeVersus-ferramentas/cenarios), com 1 ponto por unidade do mundo; aqui eles ganham movimento: água, lava e pântano correndo, copas e capim balançando,
 // sombra com a forma do objeto, pedaços de verdade voando quando quebra e a vida miúda de cada arena. Tudo é só desenho: nenhuma regra, posição ou dano passa por aqui.
 import {OPC} from './pxopc.js';
+import {solta} from './leve.js';
 import { aqueceMasc } from './arenas/vivo.js';
 import {FIG, LIQ} from './figuras.js';
 const P = 3, W = 1067, H = 600, TAU = 6.283185, E = 3200 / W, CF = .819;
@@ -30,7 +31,7 @@ function ladrilho(esc, q) {   // emenda nos lados e no tempo (24 quadros): junç
 const QE = 6;   // fases da espuma (vai e volta)
 function preparaLiq(k) {
   let o = LQ[k]; if (o) return o.ok ? o : null; if (!LIQ[k]) return null;
-  for (const n in LQ) delete LQ[n];   // só a arena da vez fica na memória
+  for (const n in LQ) { const v = LQ[n]; delete LQ[n]; if (v.ok) for (const q of [v.cv, v.b, ...v.f]) solta(q); }   // só a arena da vez fica na memória
   o = LQ[k] = {ok: 0}; const im = new Image();
   im.onload = () => { try {
     const g = LIQ[k], lt = tela(W, H), x = lt.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;

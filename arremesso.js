@@ -17,7 +17,7 @@ export function lugar(k, A, l) { const q = LUGAR[k] && LUGAR[k][l]; if (q) retur
 // ---------- imagens ----------
 const IM = {}; const existe = id => !!MED[id];
 const caminho = (id, cor) => 'hd/tr/' + id + (cor && TRN.COM_COR.has(id) && TRN.CORES.includes(cor) ? '_' + cor : '') + '.webp';
-function img(src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; } return i; }
+function img(src) { let i = IM[src]; if (!i) { for (const k of Object.keys(IM).slice(0, -3)) delete IM[k]; i = IM[src] = new Image(); i.src = src; } return i; }
 
 // ---------- os dois treinadores ----------
 const [J0, J1, J2, J3, J4, J5, J6, J7, J8] = G.joga;

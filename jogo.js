@@ -19,9 +19,9 @@ import {Anime} from './anime.js';
    return false};
  addEventListener('touchstart',e=>{const t=e.touches[0];if(t&&e.touches.length===1){x0=t.clientX;y0=t.clientY;dec=0;dedo=e.target}},{passive:true});
  addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length>1){if(!(dedo&&dedo.closest&&dedo.closest('#luta')))e.preventDefault();return}
-   if(!dec){const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);if(dx+dy<1)return;dec=livre(dx,dy)?1:2}
+   if(!dec){const t=e.touches[0],dx=Math.abs(t.clientX-x0),dy=Math.abs(t.clientY-y0);if(dx+dy<6)return;dec=livre(dx,dy)?1:2}
    if(dec===2)e.preventDefault()},{passive:false})}
-import {LEVE,ponto} from './leve.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import * as GG from './gigante.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
+import {LEVE,ponto,MOVEL,nota} from './leve.js';import {esvazia} from './liso.js';import * as PX from './pxreg.js';import * as MOD from './px_modelo.js';import {OPC} from './pxopc.js';import * as AMB from './ambiente.js';import './vida.js';import * as CEN from './cenas.js';import './tera.js';import * as GG from './gigante.js';import './px_golpes.js';import './px_proj.js';import './px_contato.js';import './px_area.js';   // v148: camadas novas de efeito por família
 // 13/12 nomes das habilidades (para o aviso na luta)
 let HABN={};Promise.all([import('./habilidades.js'),import('./habil_dados.js')]).then(([a,b])=>{HABN={...a.HABS,...b.HABS_NOVAS}}).catch(()=>{});
 const nomeHabL=k=>((HABN[k]||[])[0]||k||'').toUpperCase();
@@ -83,8 +83,10 @@ function ctxSom(){if(!AC)return null;if(!actx){try{actx=new AC();actx._g=actx.cr
 {const destravar=()=>{const a=ctxSom();if(a&&a.state!=='running')a.resume().catch(()=>{})};for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,destravar,{capture:true,passive:true})}
 function somVelho(n,vol,rate){try{const a=new Audio(n);a.volume=Math.min(1,vol);if(rate!==1){a.preservesPitch=false;a.playbackRate=rate}a.play().catch(()=>{})}catch(e){}}
 let mudo=false;const semExt=n=>n.endsWith('/Overheat1.ogg')?n.replace('Overheat1.ogg','PRSFX- Overheat1.wav'):/\.(wav|ogg|mp3)$/.test(n)?n:n+(n.includes('Autotomize1')?'.mp3':/PRSFX|GEN8|RockFall1/.test(n)?'.wav':'.ogg');   // v171: 30 nomes vinham sem a terminação do arquivo e ficavam mudos
+// v187: no celular ficam prontos só os sons usados há pouco (até 16 MB); antes todos os já tocados ficavam na memória
+function somLimpa(){const T=e=>e.buf?e.buf.length*e.buf.numberOfChannels*4:0;let t=0;for(const k in sons)t+=T(sons[k]);if(t<16e6)return;const g=performance.now();for(const k of Object.keys(sons).filter(k=>sons[k].buf&&g-(sons[k].uso||0)>3000).sort((a,b)=>sons[a].uso-sons[b].uso)){t-=T(sons[k]);delete sons[k];if(t<11e6)break}}
 function som(n,vol=.6,rate=1,ini=0){if(mudo)return;n=semExt(n);const a=ctxSom();if(!a)return somVelho(n,vol,rate);
-  let e=sons[n];if(!e){e=sons[n]={buf:null,falhou:false};e.p=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>{const p=a.decodeAudioData(b,ok,er);if(p&&p.catch)p.catch(()=>{})})).then(b=>{e.buf=b}).catch(()=>{e.falhou=true})}
+  let e=sons[n];if(!e){e=sons[n]={buf:null,falhou:false};e.p=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>{const p=a.decodeAudioData(b,ok,er);if(p&&p.catch)p.catch(()=>{})})).then(b=>{e.buf=b;if(MOVEL)somLimpa()}).catch(()=>{e.falhou=true})}e.uso=performance.now();
   if(e.falhou)return somVelho(n,vol,rate);
   const tocar=()=>{if(!e.buf||a.state!=='running')return;const s=a.createBufferSource(),g=a.createGain();s.buffer=e.buf;s.playbackRate.value=rate;g.gain.value=Math.min(1,vol);s.connect(g);g.connect(a._g);s.start(0,ini)};
   if(e.buf)tocar();else{const t0=performance.now();e.p.then(()=>{if(e.falhou)somVelho(n,vol,rate);else if(performance.now()-t0<250)tocar()})}}
@@ -120,7 +122,7 @@ const grito=dex=>som(`cries/${pad(dex)}Cry.mp3`,.5);
 // some no fim da luta, abaixa na pausa. Liga/desliga no menu de pausa (localStorage pvMusica). Só uma faixa decodificada por vez (memória do iPhone).
 const MUS_N=47,MUS_VOL=.3;let musOn=localStorage.getItem('pvMusica')!=='0',musL=null,musFonte=null,musGanho=null,musUlt=0;
 function musParar(rapido){if(!musFonte)return;const s=musFonte,g=musGanho,t=actx.currentTime,d=rapido?.15:1.2;musFonte=null;musGanho=null;
-  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+d);s.stop(t+d+.05)}catch(e){}}
+  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+d);s.onended=()=>{try{s.disconnect();g.disconnect();s.buffer=null}catch(e){}};s.stop(t+d+.05)}catch(e){}}
 function musTocar(meu){const a=ctxSom();if(!a)return;let i;do i=1+Math.floor(Math.random()*MUS_N);while(i===musUlt);musUlt=i;
   fetch(`musica/b${String(i).padStart(2,'0')}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,er)=>a.decodeAudioData(b,ok,er))).then(buf=>{
     if(musL!==meu||!musOn||musFonte)return;const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.loop=true;
@@ -248,8 +250,8 @@ async function iniciar(meu,rivalFixo,opts={}){
   L.trn=[{id:pt.roupa,cor:pt.cor,pose:pt.pose,nome:((globalThis.DC&&DC.logado&&DC.nick)||'YOU').toUpperCase(),classe:TRN.tituloTxt(pt.titulo)},
     on?{id:TRN.roupaValida(rv.tr)?rv.tr:'m0',cor:TRN.corValida(rv.cor)?rv.cor:null,pose:TRN.poseValida(rv.pose)?rv.pose:'pulo',nome:(nickSeguro(rv.nick)||'RIVAL').toUpperCase(),classe:TRN.tituloValido(rv.tit)?TRN.tituloTxt(rv.tit):'ONLINE RIVAL'}:TW?TW.tr:LG?{id:LG.roupa,nome:LG.nome,classe:LG.classe}:L.modo?null:TRN.rival(L.times[1].map(f=>f.tipos))];
   if(!opts.previa)AR.novo(L,arenaSel,MAPA);else AR.novo({},arenaSel,MAPA);montarHud();if(!opts.previa){tela('luta');if(!on&&L.trn[0]&&L.trn[1]){vis.inicio+=VS_T;L.f.forEach(f=>f._ent.t-=VS_T)}}   // v174: antes da primeira bola, os dois treinadores frente a frente (VS)
-  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.all([animOk,AR.carrega(),MAPA.carrega&&MAPA.carrega(L)]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();MOD.aquece(L.f.flatMap(f=>f.golpes));AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
-  if(!rodando){rodando=true;tAnt=performance.now();requestAnimationFrame(quadro)}
+  AG.limpar();EF.limpar();AN.limpar();PX.limpar();semAnim.clear();projSimples.clear();await Promise.race([Promise.all([animOk,AR.carrega(),MAPA.carrega&&MAPA.carrega(L)]),new Promise(r=>setTimeout(r,6000))]);if(!L)return;{const LL=L;TR.aquece();CN.aquece(LL.pedras,figura,()=>L===LL)}if(!on&&!opts.previa)introTreinadores();MOD.aquece(L.f.flatMap(f=>f.golpes));AG.precarregar(L.times.flat().flatMap(f=>f.golpes.map(g=>g.nome))).catch(()=>{});
+  if(!rodando){rodando=true;_ultQ=tAnt=performance.now();cancelAnimationFrame(_raf);_raf=requestAnimationFrame(quadro)}
 }
 // v174: abertura. Os dois treinadores frente a frente (VS, só fora do online: lá a tela de adversário encontrado já faz isso) e, em seguida,
 // cada um arremessa a Pokébola do próprio lado do campo. Os treinadores no campo e a bola estão em arremesso.js.
@@ -280,7 +282,15 @@ function entradas(){let mx=0,my=0;const t=teclas;
   if(!mx&&!my){mx=joy.x;my=joy.y}   // direcional de toque (celular)
   const e={mx,my,golpe:toques.golpe,esquiva:toques.esquiva,pulo:toques.pulo,troca:toques.troca,escolha:toques.escolha,cursor:toques.cursor,cancela:toques.cancela,para:toques.para,especial:toques.especial};toques={golpe:null,esquiva:false,pulo:false};return e}
 
-let _nq=0;function quadro(agora){if(!rodando)return;requestAnimationFrame(quadro);if(++_nq%60===1&&L)ponto('luta '+arenaSel+' '+Math.floor(L.t/10)*10+'s'+(VW<1000?' em pe':' deitado'));quadroCorpo(agora)}
+let _nq=0;function quadro(agora){if(!rodando)return;_raf=requestAnimationFrame(quadro);_ultQ=performance.now();if(++_nq%60===1&&L)ponto('luta '+arenaSel+' '+Math.floor(L.t/10)*10+'s'+(VW<1000?' em pe':' deitado'));
+  try{quadroCorpo(agora);_falhas=0}catch(e){falhou(e)}}
+// v187: um erro no desenho não para mais a luta: solta a memória dos desenhos guardados e tenta de novo; se não voltar em uns 2 s, fecha a luta e volta ao menu
+let _raf=0,_ultQ=0,_falhas=0;function falhou(e){if(!L)return;if(++_falhas===1){console.error('quadro',e);nota('luta: '+(e&&e.message||e)+' '+String(e&&e.stack||'').split('\n').slice(0,2).join(' ').replace(/https?:\/\/[^/]+\//g,''));try{esvazia()}catch(_){}}
+  if(_falhas>120){_falhas=0;socorro()}}
+function socorro(){const R=L&&L.rede;try{if(R){R.morto=true;clearInterval(R.vivoT);clearInterval(R.envT);try{R.canal.fechar()}catch(e){}if(R.net)R.net.cancelar()}CEN.fecharCena();pausar(false)}catch(e){}L=null;rodando=false;try{T.abrir(R?'online':'casa')}catch(e){location.reload()}}
+// v187: o navegador às vezes para de pedir quadros (volta de outro aplicativo): religa
+let _semQ=0;setInterval(()=>{const g=performance.now();if(!rodando||document.hidden||window.__lento===0||g-_ultQ<1500){_semQ=0;return}if(++_semQ<2)return;nota('tela parada '+Math.round((g-_ultQ)/1000)+'s');cancelAnimationFrame(_raf);quadro(g)},700);
+$('cv').addEventListener('contextlost',()=>{nota('desenho perdido');esvazia()});
 function quadroCorpo(agora){ajustar();
   if(vis&&!(vis.inicio>0))resVigia((agora-tAnt)/1000);let dt=Math.min(.1,(agora-tAnt)/1000)*(window.__lento??1);tAnt=agora;   /* v148: window.__lento (teste) — 0 congela tudo, .25 câmera lenta */
   if(pausado&&!L.rede){desenharTudo(0);return}
@@ -292,7 +302,7 @@ function quadroCorpo(agora){ajustar();
   if(L.rede)L.rede.papel==='host'?redeHost(dt):redeGuest(dt);else{
   acum+=dt*slowK();while(acum>=PASSO){const e=L.hitstop>0&&!L.fim?{}:entradas();guardaAnt();L.passo(PASSO,e);if(!L.fim)for(const f of L.f)f.tCampo=(f.tCampo||0)+PASSO;if(L.modo==='treino')for(const f of L.times[1])f.hp=f.st.hp;tratarEventos();camera(PASSO);acum-=PASSO}}
   if(L.modo==='treino'){const d=L.times[0].reduce((a,f)=>a+f.danoFeito,0),tt=Math.max(1,L.t);$('arRegra').textContent=`DAMAGE ${d} · ${Math.round(d/tt)} PER SEC · ESC TO LEAVE`}
-  if(L.fim){vis.fimT+=dt;if(vis.fimT>.8)for(const f of L.f)if(f.feixe&&f.hp>0){f.feixe=null;f.pose='Idle';f.poseT=0}   /* v174: a luta acabou: o jato que ainda saía da boca se apaga antes da comemoração */if(vis.fimT>3.9&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta()}}
+  if(L.fim){vis.fimT+=dt;if(vis.fimT>.8)for(const f of L.f)if(f.feixe&&f.hp>0){f.feixe=null;f.pose='Idle';f.poseT=0}   /* v174: a luta acabou: o jato que ainda saía da boca se apaga antes da comemoração */if(vis.fimT>3.9&&!vis.mostrouFim){vis.mostrouFim=true;fecharLuta();if(!L)return}}
   desenharTudo(dt);atualizarHud();if(L&&L.previa)quadroPrevia(dt)}
 function contagem(){telaVS();$('aviso').style.opacity=0}   // v162: sem a faixa FIGHT! (pedido antigo dele: nada de letreiro); as entradas abrem a luta
 
@@ -1227,7 +1237,7 @@ function gravaReplay(dt){if(!L||L.previa||L.modo==='treino'||dt<=0||vis.inicio>0
   const pa=fr(a)<=fr(b)?.65:.35;CEN.gravar(dt,$('cv'),{z:CAM.zE,tx:CAM.tx,ty:CAM.ty},{x:a.x*pa+b.x*(1-pa),y:a.y*pa+b.y*(1-pa)},!!L.fim&&L.fim.porque!=='tempo'&&L.fim.porque!=='abandono')}
 // o resultado é registrado primeiro; o replay e a captura passam por cima dele
 function fecharLuta(){const F=L,sp=spr[1],mw=MW(),mh=MH(),alvo=F.chefe&&F.fim.venc===0?F.f[1]:null,rep=F.modo!=='treino'&&CEN.temReplay(),ep=document.body.classList.contains('toque')&&innerHeight>innerWidth;
-  resultado();
+  try{resultado()}catch(e){console.error('resultado',e);nota('resultado: '+(e&&e.message||e));return socorro()}   // v187: nunca fica preso na luta que já acabou
   const cap=()=>{if(alvo&&sp&&F._pego)CEN.capturar({sp,dex:alvo.dex,dir:alvo.dir,fundo:fundoImg,mw,mh,x:alvo.x,y:alvo.y,som,golpes:alvo.golpes,retrato:ep,W:ep?900:PALCO_W,H:ep?PALCO_H:900},()=>{})};
   if(rep)CEN.tocarReplay(fundoImg,mw,mh,cap);else cap()}
 function resultado(){if(L.modo==='treino'){setTimeout(voltar,0);return}if(L.rede)return resultadoOnline();   // treino nunca registra nada

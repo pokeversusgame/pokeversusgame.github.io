@@ -19,7 +19,7 @@ if (prog.nl == null) { const h = (prog.hist || []).filter(x => x.d > 17972475000
   prog.nl = Math.max(prog.vitorias + prog.derrotas, prog.hist ? prog.hist.length : 0); for (const d in prog.poke || {}) (prog.reg ??= {})[d] = 1; }
 const ouvintes = [];
 export const aoSalvar = f => ouvintes.push(f);
-export const salvar = () => { prog.salvoEm = Date.now(); localStorage.setItem(SAVE, JSON.stringify(prog)); for (const f of ouvintes) f(prog); };
+export const salvar = () => { prog.salvoEm = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(prog)); } catch (e) { console.warn('salvar', e); } for (const f of ouvintes) try { f(prog); } catch (e) { console.warn('salvar', e); } };   // v187: sem espaço no aparelho o jogo não para no fim da luta
 
 // ---------- regras (números provisórios) ----------
 export const SP_MAX = 32, SP_TOTAL = 66;                       // pontos de atributo: até 32 num atributo, 66 no total (1 ponto = 8 EVs)

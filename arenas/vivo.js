@@ -100,7 +100,7 @@ export function camada(fundo,chave,W,H,regra,corpo,k){const id=chave+':'+k;if(CA
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=(j*w+i)*4,ok=(regra?regra(p[o],p[o+1],p[o+2]):p[o+3]>20)&&(!corpo||corpo(i*sx,j*sy)===k);
     p[o]=p[o+1]=p[o+2]=255;p[o+3]=ok?regra?255:p[o+3]:0}
   x.putImageData(d,0,0);cv._tipo=TIPO[chave]||'gelo';
-  CAMADAS.set(id,cv);return cv}
+  if(CAMADAS.size>7){const [a,b]=CAMADAS.entries().next().value;CAMADAS.delete(a);b.width=b.height=0}CAMADAS.set(id,cv);return cv}
 // a textura da camada (gelo, crosta...) só no pedaço que aparece: ladrilho em alta recortado pela máscara, com as rachaduras por cima
 let _gc=null;export function pintaCam(c,cam,W,H,rachas){if(!cam)return;const m=c.getTransform(),z=m.a||1,cw=c.canvas._w||c.canvas.width,ch=c.canvas._h||c.canvas.height,x0=Math.max(0,Math.floor(-m.e/z)-2),y0=Math.max(0,Math.floor(-m.f/z)-2),x1=Math.min(W,Math.ceil((cw-m.e)/z)+2),y1=Math.min(H,Math.ceil((ch-m.f)/z)+2),w=x1-x0,h=y1-y0;if(w<=0||h<=0)return;
   if(!_gc)_gc=document.createElement('canvas');if(_gc.width<w||_gc.height<h){_gc.width=Math.max(_gc.width,w);_gc.height=Math.max(_gc.height,h)}const x=_gc.getContext('2d'),L=ladr(cam._tipo),e=3/LN;
