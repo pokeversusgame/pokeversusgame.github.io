@@ -26,6 +26,15 @@ export const LIGA = [
   {id: 'agatha', nome: 'AGATHA', classe: 'ELITE FOUR', roupa: 'l_agatha', tipo: 'GHOST', time: [24, 93, 94], arena: 'crystal', lv: 58, ia: 0.7, q: 0.62, moedas: 800, ins: 'Elite Four · Agatha'},
   {id: 'lance', nome: 'LANCE', classe: 'ELITE FOUR', roupa: 'l_lance', tipo: 'DRAGON', time: [148, 130, 149], arena: 'sky', lv: 59, ia: 0.8, q: 0.5, moedas: 800, ins: 'Elite Four · Lance'},
   {id: 'blue', nome: 'BLUE', classe: 'CHAMPION', roupa: 'c_blue', tipo: 'NORMAL', time: [18, 65, 9], arena: 'meadow', lv: 60, ia: 0.85, q: 0.1, moedas: 2000, ins: 'League Champion'},
+  // v183 CIRCUITO MUNDIAL: abre depois do campeão; treinadores famosos de outras regiões
+  {id: 'cheren', nome: 'CHEREN', classe: 'WORLD CIRCUIT', roupa: 'c_cheren', tipo: 'NORMAL', time: [508, 531, 573], arena: 'stadium', lv: 61, ia: 0.8, q: 0.55, moedas: 900, ins: 'Basic Badge'},
+  {id: 'bede', nome: 'BEDE', classe: 'WORLD CIRCUIT', roupa: 'c_bede', tipo: 'FAIRY', time: [303, 282, 858], arena: 'crystal', lv: 60, ia: 0.6, q: 0, moedas: 1000, ins: 'Fairy Badge'},
+  {id: 'marnie', nome: 'MARNIE', classe: 'WORLD CIRCUIT', roupa: 'c_marnie', tipo: 'DARK', time: [510, 877, 861], arena: 'powerplant', lv: 62, ia: 0.85, q: 0.6, moedas: 1100, ins: 'Dark Badge'},
+  {id: 'silver', nome: 'SILVER', classe: 'WORLD CIRCUIT', roupa: 'c_silver', tipo: 'POISON', time: [169, 461, 160], arena: 'swamp', lv: 62, ia: 0.85, q: 0.4, moedas: 1200, ins: 'Rival Badge'},
+  {id: 'may', nome: 'MAY', classe: 'WORLD CIRCUIT', roupa: 'c_may', tipo: 'FIRE', time: [254, 260, 257], arena: 'tidepool', lv: 61, ia: 0.9, q: 0, moedas: 1300, ins: 'Blossom Badge'},
+  {id: 'hop', nome: 'HOP', classe: 'WORLD CIRCUIT', roupa: 'c_hop', tipo: 'STEEL', time: [823, 143, 812], arena: 'meadow', lv: 61, ia: 0.9, q: 0, moedas: 1400, ins: 'Shield Badge'},
+  {id: 'leaf', nome: 'LEAF', classe: 'WORLD CIRCUIT', roupa: 'c_leaf', tipo: 'GRASS', time: [131, 115, 3], arena: 'forest', lv: 61, ia: 0.95, q: 0, moedas: 1500, ins: 'Leaf Badge'},
+  {id: 'red', nome: 'RED', classe: 'WORLD CIRCUIT', roupa: 'c_red', tipo: 'FIRE', time: [25, 9, 6], arena: 'glacier', lv: 63, ia: 0.95, q: 0, moedas: 3000, ins: 'Legend Badge'},
 ];
 ROUPAS.push(...LIGA.filter(x => x.roupa.startsWith('l_')).map(x => ({id: x.roupa, nome: x.nome[0] + x.nome.slice(1).toLowerCase().replace(/\. ./, m => m.toUpperCase()) + ' · ' + (x.classe === 'GYM LEADER' ? 'Gym Leader' : 'Elite Four'), preco: 0, liga: x.id})));
 export const roupaValida = id => typeof id === 'string' && ROUPAS.some(r => r.id === id);
@@ -41,7 +50,7 @@ export const srcCostas = (id, cor) => 'treinadores/costas/' + id + (comCor(id, c
 // títulos: os primeiros são livres; os de liga abrem com o número de líderes vencidos
 export const TITULOS = [{id: 'trainer', txt: 'TRAINER'}, {id: 'rookie', txt: 'ROOKIE'}, {id: 'ace', txt: 'ACE TRAINER'}, {id: 'ranger', txt: 'POKÉMON RANGER'},
   {id: 'breeder', txt: 'BREEDER'}, {id: 'explorer', txt: 'EXPLORER'}, {id: 'rival', txt: 'RIVAL'}, {id: 'collector', txt: 'BADGE COLLECTOR', liga: 4},
-  {id: 'conqueror', txt: 'GYM CONQUEROR', liga: 8}, {id: 'elite', txt: 'ELITE CHALLENGER', liga: 12}, {id: 'champion', txt: 'LEAGUE CHAMPION', liga: 13}];
+  {id: 'conqueror', txt: 'GYM CONQUEROR', liga: 8}, {id: 'elite', txt: 'ELITE CHALLENGER', liga: 12}, {id: 'champion', txt: 'LEAGUE CHAMPION', liga: 13}, {id: 'world', txt: 'WORLD LEGEND', liga: 21}];
 export const tituloValido = id => TITULOS.some(t => t.id === id);
 export const tituloTxt = id => (TITULOS.find(t => t.id === id) || TITULOS[0]).txt;
 // pose de vitória: como o treinador comemora no campo quando o time dele vence

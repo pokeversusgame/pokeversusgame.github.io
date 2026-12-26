@@ -8,9 +8,9 @@
 // nada da luta passa por ele. O Realtime Database do projeto não é tocado.
 import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
-import {golpe, TERA_TIPOS} from './motor.js';
+import {golpe, TERA_TIPOS, GMAX_R} from './motor.js';
 
-export const VERSAO_REDE = 180;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 183;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
 export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
@@ -19,7 +19,7 @@ const ICE = [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19
 
 // ---------- codificação do estado ----------
 // campos do lutador que nunca mudam na luta (os dois aparelhos já montam iguais)
-const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'movEsp', 'idx', 'item', 'teraTipo', 'teraOk', 'espOk']);   // nome/tipos/st/vel mudam na Mega: vão no estado
+const FIXOS = new Set(['dex', 'lado', 'raio', 'ia', 'golpes', 'mob', 'movEsp', 'idx', 'item', 'teraTipo', 'teraOk', 'espOk', 'gmaxOk', 'raio0']);   // nome/tipos/st/vel mudam na Mega: vão no estado
 const arred = v => Number.isFinite(v) ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100) : (v > 0 ? 1e9 : v < 0 ? -1e9 : 0);
 
 export function emissor(L) {
@@ -74,7 +74,7 @@ function identidade(f, L) {
 }
 // medidas do lutador que chegam do outro aparelho entram no desenho: sempre número e dentro do que o jogo usa
 const faixaN = (v, a, b, pad) => { v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : pad; };
-function limites(f) { f.raio = faixaN(f.raio, 10, 60, 30); f.x = faixaN(f.x, -4000, 8000, 800); f.y = faixaN(f.y, -4000, 8000, 450); f.z = faixaN(f.z, -400, 2000, 0);
+function limites(f) { f.gmax = f.gmaxOk ? faixaN(f.gmax, 0, 20, 0) : 0; if (!f.transf) f.raio = f.gmax ? f.raio0 * GMAX_R : f.raio0 || f.raio; f.raio = faixaN(f.raio, 10, 80, 30); f.x = faixaN(f.x, -4000, 8000, 800); f.y = faixaN(f.y, -4000, 8000, 450); f.z = faixaN(f.z, -400, 2000, 0);
   // v166: vida, atributos e números do resultado também; texto ou objeto no lugar travava a tela de quem recebia
   f.hp = faixaN(f.hp, 0, 1e5, 0); f.kos = faixaN(f.kos, 0, 99, 0); f.danoFeito = Math.round(faixaN(f.danoFeito, 0, 1e7, 0)); f.golpesDados = faixaN(f.golpesDados, 0, 1e5, 0); f.tCampo = faixaN(f.tCampo, 0, 1e5, 0);
   if (!f.st || typeof f.st !== 'object') f.st = {}; for (const k of ['hp', 'atk', 'def', 'spa', 'spd', 'spe']) f.st[k] = faixaN(f.st[k], 1, 1e5, 1); }
@@ -135,7 +135,8 @@ export function timeValido(time, builds, n) {
     if (!Array.isArray(b.ev) || b.ev.length !== 6 || b.ev.some(v => !Number.isInteger(v) || v < 0 || v > 252) || b.ev.reduce((a, v) => a + v, 0) > (SP_TOTAL + 12) * 8) return false;   // build(): ev = pontos × 8, teto 252
     if (b.item != null && !SEGURA[b.item]) return false;
     if (b.tera != null && !TERA_TIPOS.includes(b.tera)) return false;
-    if (b.lv != null) return false;   // v121: nível acima do 50 é só do rival da Arena; online todo mundo é 50
+    if (b.lv != null || b.bonus != null) return false;   // v121: nível acima do 50 é só do rival da Arena; online todo mundo é 50
+    if (b.gmax != null && typeof b.gmax !== 'boolean') return false;
     if (b.golpes != null && (!Array.isArray(b.golpes) || b.golpes.length !== 4 || b.golpes.some(g => !GOLPES[g]))) return false;
     return true; });
 }

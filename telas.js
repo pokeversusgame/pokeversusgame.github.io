@@ -8,6 +8,8 @@ import {statsL50, NATUREZAS, golpe as golpeM} from './motor.js';
 import * as P from './progresso.js';
 import * as RD from './rede.js';
 import * as TRN from './treinadores.js';
+import * as TO from './torre.js';
+import {insignia, estojo} from './insignias.js';
 const {prog} = P;
 
 const $ = id => document.getElementById(id);
@@ -86,18 +88,40 @@ function liga(arg) {
   if (iDe(ligaSel) < 0 || !P.ligaAberta(iDe(ligaSel))) ligaSel = LG[P.ligaAtual()].id;
   const x = LG[iDe(ligaSel)], [w, h] = TRN.TAM[x.roupa] || [80, 140], venc = P.ligaVenceu(x.id), nV = prog.liga.venc.length;
   const carta = (y, j) => { const ab = P.ligaAberta(j), v = P.ligaVenceu(y.id);
-    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(hd/mini/${y.arena}.webp?2);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false"><b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
+    return `<div class="kF lgC ${y.id === x.id ? 'on' : ''} ${ab ? '' : 'trava'} ${v ? 'venc' : ''}" data-l="${y.id}" style="--f:url(hd/mini/${y.arena}.webp?2);--c:${COR_TIPO[y.tipo]}"><img src="${TRN.src(y.roupa)}" alt="" loading="lazy" draggable="false">${insignia(y.id, v)}<b>${y.nome}</b><small>${v ? 'BEATEN' : ab ? y.tipo : 'LOCKED'}</small></div>`; };
   const sec = (t, ...cl) => `<div class="sub">${t}</div><div class="lgG n${cl.length > 1 ? 5 : 4}">${LG.map((y, j) => cl.includes(y.classe) ? carta(y, j) : '').join('')}</div>`;
-  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe} · ${nV} / ${LG.length} BEATEN</div><div class="trPalco lgP" style="--f:url(hd/mini/${x.arena}.webp?2)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false"></div>
+  $('metaCorpo').innerHTML = `<div class="trEsq glass"><div class="sub">${x.classe}</div><div class="trPalco lgP" style="--f:url(hd/mini/${x.arena}.webp?2)"><img src="${TRN.src(x.roupa)}" width="${w * 2}" height="${h * 2}" alt="" draggable="false">${insignia(x.id, venc)}</div>
     <div class="h trNm">${x.nome}</div><div class="mut"><span class="chip" style="background:${COR_TIPO[x.tipo]}">${x.tipo}</span> ${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv}</div>
     <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div>
     <div class="trMo">${venc ? `${x.ins.toUpperCase()} · REMATCH <b class="cMo">${TRN.LIGA_REVANCHE}</b>` : `<b class="cMo">${x.moedas.toLocaleString('en')}</b> COINS + OUTFIT`}</div>
     <div class="acoes"><div class="btn volt" id="lgVai">${venc ? 'Rematch' : 'Challenge'}</div><div class="btn vid mini" id="lgVolta">Back to home</div></div></div>
-    <div class="trDir">${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR · CHAMPION', 'ELITE FOUR', 'CHAMPION')}</div>`;
+    <div class="trDir"><div class="lgTopo"><div class="esQd"><div class="sub">BADGE CASE · ${nV} / ${LG.length}</div>${estojo(prog.liga.venc)}</div>${cartaTorre()}</div>${sec('GYM LEADERS', 'GYM LEADER')}${sec('ELITE FOUR · CHAMPION', 'ELITE FOUR', 'CHAMPION')}${sec('WORLD CIRCUIT', 'WORLD CIRCUIT')}</div>`;
+  for (const b of $('metaCorpo').querySelectorAll('.esI')) b.onclick = () => { const y = LG[iDe(b.dataset.l)]; if (!P.ligaAberta(iDe(y.id))) return aviso(`${y.ins.toUpperCase()} · BEAT ${LG[iDe(y.id) - 1].nome} FIRST`); refazer('liga', y.id); };
+  $('lgTorre').onclick = () => abrir('torre');
   $('lgVai').onclick = () => J.irLiga(x.id);
   $('lgVolta').onclick = () => abrir('casa');
   for (const b of $('metaCorpo').querySelectorAll('.lgC')) b.onclick = () => { const j = iDe(b.dataset.l); if (!P.ligaAberta(j)) return aviso(`BEAT ${LG[j - 1].nome} FIRST`); refazer('liga', b.dataset.l); };
 }
+
+// ---------- v183 TORRE ----------
+function cartaTorre() { const r = TO.run(); return `<div class="kF kTo" id="lgTorre" style="--f:url(hd/mini/sky.webp?2)"><b>Battle Tower</b><small>${r ? `CLIMBING · FLOOR ${r.andar}` : prog.torre.rec ? `BEST FLOOR ${prog.torre.rec}` : 'HOW HIGH CAN YOU GO?'}</small></div>`; }
+function torre() {
+  const r = TO.run(), a = r ? r.andar : 1, x = r && r.prox, vida = y => Math.round(y.hp * 100), cor = h => h > .5 ? '#3FB950' : h > .2 ? '#FFB02E' : '#FF4D5E', arena = x ? x.arena : 'sky';
+  const time = r ? `<div class="toTime">${r.time.map(y => `<div class="${y.hp > 0 ? '' : 'ko'}" style="--g:${grad(ESPECIES[y.d].tipos[0])}"><img src="hd/home/${y.d}.webp" alt="" draggable="false"><span>${ESPECIES[y.d].nome}</span><i class="toV"><u style="width:${vida(y)}%;background:${cor(y.hp)}"></u></i><small>${y.hp > 0 ? vida(y) + '% HP' : 'FAINTED'}</small></div>`).join('')}</div>` : '';
+  const bon = r ? [['atk', 'ATTACK'], ['def', 'DEFENSE'], ['vel', 'SPEED']].filter(([k]) => r.bon[k]).map(([k, n]) => `<span class="chip" style="background:${TO.AJUDAS[k].cor}">${n} +${r.bon[k] * 10}%</span>`).join('') : '';
+  const dir = !r ? `<div class="toBloco"><div class="h toTit">Battle Tower</div><p class="toP">Pick 3 Pokémon and climb. Every floor is harder than the last, and your team's HP carries over.</p>
+      <div class="toRegras"><div><b>After each win</b><span>Choose 1 of 3 aids: heal, revive or a boost.</span></div><div><b>Every 5 floors</b><span>A famous trainer waits, with 200 extra coins.</span></div><div><b>If all 3 faint</b><span>The climb ends. Your coins and best floor stay.</span></div></div>
+      <div class="btn volt" id="toVai">Choose team</div></div>`
+    : r.cartas ? `<div class="toBloco"><div class="sub">FLOOR ${a - 1} CLEARED</div><div class="h toTit">Choose one aid</div><div class="toCartas">${r.cartas.map(k => { const c = TO.AJUDAS[k]; return `<div class="toCarta" data-k="${k}" style="--c:${c.cor}"><i>${ICO[k]}</i><b>${c.nome}</b><span>${c.txt}</span></div>`; }).join('')}</div>${time}</div>`
+    : `<div class="toBloco"><div class="toRival"><img class="toTr" src="${TRN.src(x.tr.id)}" alt="" draggable="false"><div><div class="sub">FLOOR ${a}${TO.ehChefe(a) ? ' · STAR TRAINER' : ''}</div><div class="h toTit">${x.tr.classe} ${x.tr.nome}</div><div class="mut">${(P.NOME_ARENA[x.arena] || '').toUpperCase()} · LV ${x.lv} · <b class="cMo">${TO.premio(a)}</b> COINS</div>
+      <div class="lgTime">${x.time.map(d => `<div style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp" alt="" draggable="false"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div></div>
+      <div class="sub">YOUR TEAM</div>${time}${bon ? `<div class="toBon">${bon}</div>` : ''}<div class="acoes"><div class="btn volt" id="toVai">Fight</div><div class="btn vid mini" id="toFim">End climb</div></div></div>`;
+  $('metaCorpo').innerHTML = `<div class="toEsq" style="--f:url(hd/mini/${arena}.webp?2)">${TO.desenho(a, prog.torre.rec)}<div class="toRec"><small>BEST FLOOR</small><b>${prog.torre.rec || '0'}</b></div></div><div class="toDir glass">${dir}</div>`;
+  if ($('toVai')) $('toVai').onclick = () => r ? J.lutarTorre() : J.irTorre();
+  if ($('toFim')) $('toFim').onclick = () => confirmar(`End this climb at floor ${a}? You keep the coins.`, () => { TO.desistir(); refazer('torre'); });
+  for (const b of $('metaCorpo').querySelectorAll('.toCarta')) b.onclick = () => { TO.pegar(b.dataset.k); refazer('torre'); };
+}
+const ICO = {cura: '<svg viewBox="0 0 48 48"><path d="M18 6h12v12h12v12H30v12H18V30H6V18h12Z"/></svg>', volta: '<svg viewBox="0 0 48 48"><path d="M24 3l6 14 15 2-11 10 3 15-13-8-13 8 3-15L3 19l15-2Z"/></svg>', atk: '<svg viewBox="0 0 48 48"><path d="M40 4L20 24l4 4L44 8V4ZM14 24l10 10-4 4-4-4-8 9-4-4 9-8-3-3Z"/></svg>', def: '<svg viewBox="0 0 48 48"><path d="M24 4l17 6v14c0 10-7 16-17 20C14 40 7 34 7 24V10Z"/></svg>', vel: '<svg viewBox="0 0 48 48"><path d="M28 3L8 27h13l-3 18 22-26H26Z"/></svg>', moedas: '<svg viewBox="0 0 48 48"><path d="M24 5l17 12-6 22H13L7 17Z"/></svg>'};
 
 // ---------- v132 TREINADOR (pedido dele 14/12): roupa do seu treinador; o nome é o da conta (único e fixo) ----------
 function treinador() {
@@ -145,8 +169,8 @@ export function abrir(aba, arg) { ponto('menu ' + aba);
   pararPresenca();
   if (aba === 'arena') return J.irArena();
   ouvirConvites();
-  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga}[aba]; if (!T) return;
-  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba); ligarTopo(top); ligarConta(top);
+  const T = {casa, online, col: colecao, ficha, treino, centro, loja, missoes, inicio, treinador, liga, torre}[aba]; if (!T) return;
+  const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba === 'torre' ? 'liga' : aba); ligarTopo(top); ligarConta(top);
   const ch = aba + (aba === 'ficha' ? arg : ''), mesma = ch === chaveTela && $('meta').classList.contains('on'), volta = mesma ? guardarRola() : null; chaveTela = ch;
   if (!mesma) { $('metaCorpo').innerHTML = ''; $('metaCorpo').scrollTop = 0; trocaTela ^= 1; }
   $('metaCorpo').className = 'corpo ' + aba + (mesma ? '' : ' entra' + trocaTela);
@@ -250,11 +274,11 @@ function casa() {
     <div class="cTbar"><div class="bar"><i style="width:${pct}%;background:${fx.cor}"></i></div><small>${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} PTS TO ${prox.n} · NEW POKÉMON` : 'TOP RANK REACHED'}</small></div>
     ${c && c.pronto && !c.logado ? '<div class="btn volt mini" id="hEntrar">Sign in or create account</div>' : ''}<div class="btn vid mini" id="hTrE">Edit trainer</div></div>
   <div class="hMeio">
-    ${foto(lgX.arena, 'kLiga', 'liga', `<img class="kTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false"><div class="kTx"><small>TRAINER LEAGUE · ${lgN} / ${TRN.LIGA.length}</small><b>${lgFim ? 'You are the Champion' : lgX.classe + ' ' + lgX.nome}</b></div>
+    ${foto(lgX.arena, 'kLiga', 'liga', `<img class="kTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false"><div class="kTx"><small>TRAINER LEAGUE · ${lgN} / ${TRN.LIGA.length}</small><b>${lgFim ? 'You are a World Legend' : lgX.classe + ' ' + lgX.nome}</b></div>
       <div class="kPk">${lgX.time.map(d => `<img src="hd/home/${d}.webp" alt="" draggable="false">`).join('')}</div><div class="btn volt">${lgFim ? 'Rematch' : 'Challenge'}</div>`)}
     <div class="kLinha">
       <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="hd/it/${P.SEGURA[P.itemDe(d)].img}.webp">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
-      <div class="kJogar">${foto('gym', 'kOn', '', '<b>Online battle</b>', 'hOn')}${foto(arP === 'random' ? 'quarry' : arP, 'kAr', '', '<b>Arena</b>', 'hLuta')}</div></div>
+      <div class="kJogar">${foto('gym', 'kOn', '', '<b>Online battle</b>', 'hOn')}${foto(arP === 'random' ? 'quarry' : arP, 'kAr', '', '<b>Arena</b>', 'hLuta')}${foto('sky', 'kAr', 'torre', `<b>Tower</b><small>${TO.run() ? 'FLOOR ' + TO.run().andar : prog.torre.rec ? 'BEST ' + prog.torre.rec : 'NEW'}</small>`)}</div></div>
     <div class="kLinha tres">
       ${foto('meadow', 'kMs', 'missoes', `<b>Missions</b><div class="kBarras">${ms.map(m => { const al = (P.MISSOES.find(x => x.id === m.id) || {}).alvo || m.alvo || 1; return `<i class="${m.pego ? 'ok' : m.n >= al ? 'pr' : ''}"><u style="width:${Math.min(100, m.n / al * 100)}%"></u></i>`; }).join('')}</div><small>${msP ? `${msP} REWARD${msP > 1 ? 'S' : ''} TO CLAIM` : `${msF} / ${ms.length} CLAIMED`}</small>`)}
       ${foto('forest', 'kCap', 'missoes', `${cap.dex ? `<img class="kSil ${cap.pego ? 'visto' : ''}" src="hd/home/${cap.dex}.webp" alt="" draggable="false">` : ''}<b>Capture</b><small>${cap.dex ? cap.pego ? 'CAUGHT TODAY' : 'TODAY' : 'NONE TODAY'}</small>`)}
@@ -642,6 +666,7 @@ async function ficha(d) {
     ${cx.imune.length ? `<div class="sub">IMMUNE TO</div><div class="tp">${chips(cx.imune)}</div>` : ''}
     <div class="sub">HELD ITEM</div>${itemFicha(d)}${p.segEvo && P.OBJ_EVO[p.segEvo] ? `<div class="mut" style="font-size:13px;margin-top:6px">Also holding ${P.OBJ_EVO[p.segEvo].nome}, for evolution</div>` : ''}
     <div class="sub">ABILITY${P.habsDe(d).length > 1 ? ` <span class="trc" id="bHab">CHANGE · ${P.CUSTO.hab} TP</span>` : ''}</div><div class="hab">${(A.HABS[P.habDe(d)] || [nomeHab(P.habDe(d))])[0]}</div><div class="mut" style="font-size:14px">${(A.HABS[P.habDe(d)] || [])[1] || ''}</div>
+    <div class="sub">SPECIAL POWER</div><div class="trChips espE" style="margin:0 0 8px"><div class="trChip ${P.gmaxDe(d) ? '' : 'on'}" data-e="0">Terastal</div><div class="trChip ${P.gmaxDe(d) ? 'on' : ''}" data-e="1">Gigantamax</div></div>${P.gmaxDe(d) ? '<div class="mut" style="font-size:14px">Fill the bar in battle to grow giant for 15 seconds: +50% HP, +25% damage, cannot be knocked back</div>' : ''}
     <div class="sub">TERA TYPE <span class="trc" id="bTera">CHANGE · ${P.CUSTO.tera} TP</span></div><div class="tp">${chips([P.teraDe(d)])}</div><div class="mut" style="font-size:14px">${P.itemDe(d) && P.SEGURA[P.itemDe(d)] && P.SEGURA[P.itemDe(d)].mega === d ? 'Holding its Mega Stone: it Mega Evolves instead' : 'Fill the bar in battle to Terastallize'}</div></div>
     <div class="pn tpbox"><div class="sub">TRAINING POINTS</div><div class="tpg"><i></i>${prog.tp} TP</div>
      <div class="mut">Win battles (+${P.TP_LUTA.v}), finish missions and climb ranks to earn more. Spend them on stat points, IVs, nature and moves.</div></div>
@@ -658,6 +683,7 @@ async function ficha(d) {
   for (const b of C.querySelectorAll('.gl .trc')) b.onclick = () => escolherGolpe(d, +b.dataset.i, known);
   $('bNat').onclick = () => escolherNat(d);
   if ($('bHab')) $('bHab').onclick = () => escolherHab(d, A);
+  for (const b of $('metaCorpo').querySelectorAll('.espE .trChip')) b.onclick = () => { P.usarGmax(d, b.dataset.e === '1'); refazer('ficha', d); };
   $('bTera').onclick = () => escolherTera(d);
   $('bItem').onclick = () => escolherItem(d);
   if ($('bUsar')) $('bUsar').onclick = () => J.irArena(d);

@@ -97,7 +97,9 @@ export const tem = d => !!prog.poke[d];
 export const donos = () => Object.keys(prog.poke).map(Number);
 
 // ---------- treino (pontos) ----------
-export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d), tera: teraDe(d)}; }
+export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d), tera: teraDe(d), ...(p.gmax ? {gmax: true} : {})}; }
+export const gmaxDe = d => !!(prog.poke[d] && prog.poke[d].gmax);
+export function usarGmax(d, sim) { const p = prog.poke[d]; if (!p) return; if (sim) p.gmax = 1; else delete p.gmax; salvar(); }   // v183: o especial deste Pokémon, Terastal ou Gigantamax (livre, sem custo)
 // v165 tipo Tera: começa no primeiro tipo da espécie
 export const teraDe = d => { const p = prog.poke[d]; return p && COR_TIPO[p.tera] ? p.tera : ESPECIES[d].tipos[0]; };
 export function trocarTera(d, t) { const p = prog.poke[d]; if (!p || teraDe(d) === t || !COR_TIPO[t]) return null; if (!gastarTP(CUSTO.tera)) return 'NOT ENOUGH TP'; p.tera = t; salvar(); return null; }
@@ -140,7 +142,7 @@ export function buildRival(d, chefe) {
     item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
   { const ps = d ? Object.keys(SEGURA).filter(k => SEGURA[k].mega === d) : [], pedra = ps.length ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */ if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
   if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
-  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i], ia: IA_FAIXA[i]};
+  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i], ia: IA_FAIXA[i], ...(Math.random() < .3 ? {gmax: true} : {})};
 }
 // v121: rivais da Arena do mesmo porte do seu Pokémon mais forte (antes vinha qualquer espécie, até Caterpie e Magikarp)
 export function poolRival(meu, fora) {
