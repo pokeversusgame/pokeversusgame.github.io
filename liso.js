@@ -68,7 +68,8 @@ const nome = (im, x, y, w, h, k) => id(im) + ':' + x + ',' + y + ',' + w + 'x' +
 // ---------- oficina: as poses são alisadas em segundo plano (liso_of.js). Aparelho sem esse recurso alisa na hora, como antes ----------
 let OF = null; const MANDADA = new Set(), PEDIDO = new Map(), FOLHAS = new Map();
 const naHora = () => !OF || typeof window !== 'undefined' && window.__lento === 0;   // teste quadro a quadro: sem espera
-try { if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
+// v182: só a página cria a oficina. A oficina também carrega este arquivo: sem o teste de document, cada uma criava outra, sem fim, e o iPhone fechava o jogo
+try { if (typeof document !== 'undefined' && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
   OF = new Worker(new URL('./liso_of.js', import.meta.url), { type: 'module' });
   const fecha = () => { OF = null; PEDIDO.clear(); FOLHAS.clear(); MANDADA.clear(); }; OF.onerror = fecha;
   OF.onmessage = e => { const m = e.data; if (m.erro) return fecha(); if (m.caiu) { MANDADA.delete(m.caiu); return; }

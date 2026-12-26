@@ -1,10 +1,12 @@
 // leve.js — v181: modo leve e anotação de fechamento. Se a página cair (o navegador do celular fecha e abre de novo sozinho), a próxima abertura
 // percebe, liga o modo leve neste aparelho e guarda em que ponto parou. Tudo fica só no aparelho; nada é enviado.
-const K = 'pvVida', KL = 'pvLeve', KC = 'pvQueda', VERSAO = 181;
+const K = 'pvVida', KL = 'pvLeve', KC = 'pvQueda', VERSAO = 182;
 const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const toque = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches, antes = le(K);
 // vivo = a página anterior não se despediu: ela caiu (só conta em aparelho de toque e se foi há pouco)
-export const caiu = !!(toque && antes && antes.vivo && Date.now() - antes.t < 90000);
+// v182: quedas de versões anteriores não contam (a causa era a oficina que se multiplicava, já corrigida): o aparelho volta ao modo normal
+if (toque && (le(KC) || {v: VERSAO}).v < 182) desliga();
+export const caiu = !!(toque && antes && antes.vivo && antes.v >= 182 && Date.now() - antes.t < 90000);
 if (toque && /[?&]normal/.test(location.search)) desliga();   // ?normal no endereço desliga o modo leve
 if (caiu) { const c = le(KC) || {n: 0}; poe(KC, {n: c.n + 1, ponto: antes.p, tela: antes.tela, seg: antes.s, v: antes.v}); poe(KL, 1); }
 export const LEVE = !!(toque && le(KL));
