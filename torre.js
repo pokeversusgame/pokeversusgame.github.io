@@ -18,7 +18,7 @@ const ARN = ['meadow', 'forest', 'tidepool', 'quarry', 'desert', 'swamp', 'power
 export function andarNovo(a, fora = []) {
   const n = a <= 2 ? 1 : a <= 4 ? 2 : 3, alvo = Math.min(590, 370 + a * 15), q = Math.min(1.25, .1 + a * .07), ia = Math.min(.95, .08 + a * .05);
   const fim = Object.keys(ESPECIES).map(Number).filter(d => !fora.includes(d) && ESPECIES[d].golpes && Math.abs(P.BST(d) - alvo) < 45 && (a >= 15 || !P.LENDARIOS.has(d)));
-  const time = []; while (time.length < (ehChefe(a) ? 3 : n)) { const d = sorteia(fim); if (!time.includes(d)) time.push(d); }
+  const time = []; while (time.length < (ehChefe(a) ? 3 : n)) { if (!fim.length) { const x = Object.keys(ESPECIES).map(Number).find(d => ESPECIES[d].golpes && !fora.includes(d) && !time.includes(d)); if (!x) break; time.push(x); continue; } time.push(fim.splice(Math.floor(Math.random() * fim.length), 1)[0]); }
   let tr; if (ehChefe(a)) { const l = ROUPAS.filter(r => r.id.startsWith('c_') && TAM[r.id]), r = sorteia(l); tr = {id: r.id, nome: r.nome.split(' ')[0].toUpperCase(), classe: 'TOWER STAR'}; } else tr = rival(time.map(d => ESPECIES[d].tipos));
   return {a, time, lv: nivelDe(a) + (ehChefe(a) ? 2 : 0), ia: +ia.toFixed(2), q: +q.toFixed(2), arena: ARN[(a * 7 + Math.floor(Math.random() * 3)) % ARN.length], tr};
 }
@@ -28,7 +28,8 @@ export const vivos = r => r.time.filter(x => x.hp > 0);
 export function build(d) { const r = prog.torre.run, b = P.build(d); return {...b, bonus: {atk: 1 + r.bon.atk * .1, def: 1 + r.bon.def * .1, vel: 1 + r.bon.vel * .1}}; }
 function sorteiaCartas(r) { const l = ['atk', 'def', 'vel', 'moedas'].filter(k => k === 'moedas' || r.bon[k] < 5), f = [];
   if (r.time.some(x => x.hp > 0 && x.hp < .95)) f.push('cura'); if (r.time.some(x => x.hp <= 0)) f.push('volta');
-  while (f.length < 3) { const k = sorteia(l); if (!f.includes(k)) f.push(k); } return f; }
+  // v189: com os reforços no máximo sobram menos de 3 opções; antes o sorteio não acabava nunca e o jogo congelava ao vencer
+  while (f.length < 3 && l.length) f.push(l.splice(Math.floor(Math.random() * l.length), 1)[0]); return f; }
 // fim de um andar: vidas = {dex: fração}
 export function resultado(venceu, vidas) {
   const r = prog.torre.run; if (!r) return null; const a = r.andar;
