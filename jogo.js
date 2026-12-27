@@ -982,7 +982,7 @@ function bombaLava(m){const u=Math.min(1,(m.t-1.05)/.45),y=m.y-375*(1-u)*(1-u),R
 function avisos(){for(const f of L.f){const p=f.preparo;if(!p)continue;const g=p.g,u=1-p.t/p.tot,cor=g.cat==='S'?'255,200,60':'255,61,110';
   c.save();c.globalAlpha=.25+.35*u;c.fillStyle=`rgba(${cor},.35)`;c.strokeStyle=`rgba(${cor},.9)`;c.lineWidth=2;const a=f.mira;
   if(g.forma==='onda'||g.forma==='si'){c.beginPath();c.ellipse(f.x,f.y,g.alc*u,g.alc*.5*u,0,0,7);c.fill();c.beginPath();c.ellipse(f.x,f.y,g.alc,g.alc*.5,0,0,7);c.stroke()}
-  else if(g.forma==='cone'){c.beginPath();c.moveTo(f.x,f.y);c.arc(f.x,f.y,g.alc,a-.6,a+.6);c.closePath();c.fill();c.stroke()}
+  else if(g.forma==='cone'){c.beginPath();c.moveTo(f.x,f.y);c.arc(f.x,f.y,g.alc,a-.75,a+.75);c.closePath();c.fill();c.stroke()}
   else if(g.forma==='area'){const o=L.outro(f),d=Math.min(Math.hypot(o.x-f.x,o.y-f.y),g.alc),x=f.x+Math.cos(a)*d,y=f.y+Math.sin(a)*d,R=g.raioA||120;c.beginPath();c.ellipse(x,y,R*u,R*.8*u,0,0,7);c.fill();c.beginPath();c.ellipse(x,y,R,R*.8,0,0,7);c.stroke()}
   else{const L2=g.forma==='melee'?g.alc*.9:g.forma==='dash'?g.alc:g.forma==='feixe'?g.alc:g.alc*.7,w=g.forma==='feixe'?g.larg*2:g.forma==='melee'?50:36;
     c.translate(f.x,f.y);c.rotate(a);c.beginPath();c.roundRect(0,-w/2,L2,w,w/2);c.stroke();c.beginPath();c.roundRect(0,-w/2,L2*u,w,w/2);c.fill()}

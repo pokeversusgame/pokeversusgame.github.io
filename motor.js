@@ -107,10 +107,11 @@ export function golpe(nome){
   const pr=d.prio?1:0;
   // v149 (pedido dele): raio 256→420 e feixe ×1.3→×2.0, alcance curto demais para a câmera afastada
   // v159 (pedido dele: "golpes de longa distância ainda com alcance curto"): projétil 256→400 (Shadow Ball, Energy Ball, Sludge Bomb…), cone 240→300
-  g.alc={melee:78+pr*70,dash:120+pr*40,proj:400*LONGE,raio:420*LONGE,cone:300*LONGE,area:380*LONGE,onda:SOM_ONDA.includes(nome)?(g.pw>=120?240:200):g.pw>=100?150:g.pw>=70?120:92,si:30,
-    feixe:fx?fx[2]*32*2.0*LONGE:0,pilares:300,prende:96,barrigada:230,cavar:380,voo:420,sombra:360,rola:300,furia:170,chute:250}[g.forma]*K;
-  if(g.forma==='feixe'){g.dur=Math.round(fx[0]*DUR_JATO*20)/20;g.larg=fx[1]*2*K}
-  if(g.forma==='area')g.raioA=(nome==='Blizzard'?150:115)*K;if(SOM_ONDA.includes(nome))g.som=1;if(PERSEGUE.includes(nome))g.persegue=1;if(TORNADO.includes(nome))g.tornado=1;
+  // v191 (pedido dele em 27/12: "a maioria dos golpes ainda tem distância / alcance / área curta"): contato quase o dobro, ondas e áreas ~45% maiores, os de longe ~20% a mais
+  g.alc={melee:150+pr*60,dash:230+pr*50,proj:480*LONGE,raio:500*LONGE,cone:380*LONGE,area:460*LONGE,onda:SOM_ONDA.includes(nome)?(g.pw>=120?340:290):g.pw>=100?250:g.pw>=70?205:165,si:30,
+    feixe:fx?fx[2]*32*2.4*LONGE:0,pilares:430,prende:170,barrigada:330,cavar:460,voo:500,sombra:450,rola:420,furia:250,chute:340}[g.forma]*K;
+  if(g.forma==='feixe'){g.dur=Math.round(fx[0]*DUR_JATO*20)/20;g.larg=fx[1]*2.6*K}
+  if(g.forma==='area')g.raioA=(nome==='Blizzard'?210:165)*K;if(SOM_ONDA.includes(nome))g.som=1;if(PERSEGUE.includes(nome))g.persegue=1;if(TORNADO.includes(nome))g.tornado=1;
   // aviso da IA (telegrafia)
   g.aviso=g.forma==='si'?.25:((g.forma==='melee'||g.forma==='dash'||g.forma==='prende'?.36:.5)+g.pw/320+(g.forma==='feixe'?.35:0));   // v148: sem o fator 1.35
   if(d.prio)g.aviso=.12+.2;
@@ -248,10 +249,10 @@ export class Luta{
         if(!ok&&(alvo.esqAte||0)>this.t-.25)this.emit({tipo:'desviou',f:alvo});const fimx=ok?alvo.x:f.x+ca*g.alc,fimy=ok?alvo.y:f.y+sa*g.alc;this.emit({tipo:'raio',f,g,x0:f.x,y0:f.y-f.raio*.6,x1:fimx,y1:fimy-(ok?alvo.z:0)-alvo.raio*.5});this.chao(g,fimx,fimy,f,36);
         if(ok)this.acertar(f,alvo,g,1);else{const p=this.bloqueio(f.x,f.y,fimx,fimy);if(p)this.danoPedra(p,g.pw*.6)}}});break;
       case 'feixe': f.trava=g.dur+.1;f.feixe={g,t:0,tick:0,len:0,ang};f.pose='Shoot';f.poseFixa=g.dur+.1;break;
-      case 'melee': f.trava=.3;f.corpoT={g,t:this.t};{const d=hyp(alvo.x-f.x,alvo.y-f.y),v=Math.min(600*K,Math.max(0,d-f.raio-alvo.raio)*10);f.kx=ca*v;f.ky=sa*v}   // 13/12 avanço maior: corpo a corpo alcança quem está perto
+      case 'melee': f.trava=.3;f.corpoT={g,t:this.t};{const d=hyp(alvo.x-f.x,alvo.y-f.y),v=Math.min(820*K,Math.max(0,d-f.raio-alvo.raio)*10);f.kx=ca*v;f.ky=sa*v}   // 13/12 avanço maior: corpo a corpo alcança quem está perto
         this.pend.push({t:.11,fn:()=>{const a=Math.atan2(alvo.y-f.y,alvo.x-f.x);if(Math.abs(angDif(a,f.mira))<1.6)f.mira=a;const q=alvo.corpoT;if(q&&this.t-q.t<.3&&!q.usou&&f.corpoT&&!f.corpoT.usou&&hyp(alvo.x-f.x,alvo.y-f.y)<=g.alc+alvo.raio+20){this.trombada(f,alvo,g,q.g);return}
           this.rebateProj(f,g,f.x+Math.cos(f.mira)*f.raio,f.y+Math.sin(f.mira)*f.raio,g.alc+30*K);this.areaFrente(f,g,g.alc,1.4)}});break;   // mira acompanha o alvo no instante do golpe
-      case 'dash': f.trava=.3;f.dash={g,t:.22,vx:ca*g.alc/.22,vy:sa*g.alc/.22,acertou:false};break;
+      case 'dash': f.trava=.36;f.dash={g,t:.3,vx:ca*g.alc/.3,vy:sa*g.alc/.3,acertou:false};break;
       case 'onda': f.trava=.3;this.rebateProj(f,g,f.x,f.y,g.alc);this.emit({tipo:'onda',f,g,x:f.x,y:f.y,R:g.alc});this.chao(g,f.x,f.y,f,g.alc||120);this.pend.push({t:.15,fn:()=>{for(const q of this.alvos(f,alvo)){const d=hyp(q.x-f.x,q.y-f.y);
         if(d<=g.alc+q.raio&&(q.z<=8||g.som))this.acertar(f,q,g,1)}for(const p of this.pedras)if(hyp(p.x-f.x,p.y-f.y)<=g.alc)this.danoPedra(p,g.pw*.35)}});break;
       case 'area':{f.trava=.3;const d0=Math.min(hyp(alvo.x-f.x,alvo.y-f.y),g.alc),a0=Math.atan2(alvo.y-f.y,alvo.x-f.x),R=g.raioA;   // v153: cai na região do alvo; Blizzard no granizo segue o alvo (nunca erra, como na série)
@@ -259,9 +260,9 @@ export class Luta{
         this.emit({tipo:'area',f,g,x,y,R,segue});
         this.pend.push({t:.55,fn:()=>{const cx=segue?alvo.x:x,cy=segue?alvo.y:y;this.chao(g,cx,cy,f,R*.8);for(const q of this.alvos(f,alvo))if(hyp(q.x-cx,q.y-cy)<=R+q.raio*.5&&!q.sub)this.acertar(f,q,g,1);
           for(const p of this.pedras)if(hyp(p.x-cx,p.y-cy)<=R)this.danoPedra(p,g.pw*.35)}})}break;
-      case 'pilares':{f.trava=.45;const N=5,ini=f.raio+34*K,passo=(g.alc-ini)/(N-1),cast=this.idSeq++;
+      case 'pilares':{f.trava=.45;const N=7,ini=f.raio+34*K,passo=(g.alc-ini)/(N-1),cast=this.idSeq++;
         for(let k=0;k<N;k++){const dd=ini+passo*k;this.pend.push({t:.1+.085*k,fn:()=>this.pilar(f,g,f.x+ca*dd,f.y+sa*dd,cast)})}}break;
-      case 'prende': f.trava=.35;{const d=hyp(alvo.x-f.x,alvo.y-f.y),v=Math.min(420*K,Math.max(0,d-f.raio-alvo.raio)*7);f.kx=ca*v;f.ky=sa*v}
+      case 'prende': f.trava=.35;{const d=hyp(alvo.x-f.x,alvo.y-f.y),v=Math.min(760*K,Math.max(0,d-f.raio-alvo.raio)*9);f.kx=ca*v;f.ky=sa*v}
         this.pend.push({t:.12,fn:()=>{const d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);this.emit({tipo:'corte',f,g,ang:f.mira});
           if(f.vivo&&alvo.vivo&&!alvo.preso&&d<=g.alc+alvo.raio&&Math.abs(angDif(a,f.mira))<=1.2&&alvo.z<=12&&Math.abs(alvo.alt-f.alt)<=.5){const h0=alvo.hp;this.acertar(f,alvo,g,1);if(alvo.hp<h0&&alvo.vivo)this.prender(f,alvo,g)}}});break;
       case 'barrigada':{const d=Math.min(hyp(alvo.x+alvo.vx*.55-f.x,alvo.y+alvo.vy*.55-f.y),g.alc),a=Math.atan2(alvo.y+alvo.vy*.55-f.y,alvo.x+alvo.vx*.55-f.x);
@@ -275,7 +276,7 @@ export class Luta{
       case 'voo': f.trava=4;f.cava={g,modo:'voo',fase:0,t:0};f.vx=f.vy=0;f.voo=0;f.salto=null;this.emit({tipo:'vooSobe',f,x:f.x,y:f.y});break;
       case 'cone': f.trava=.2;this.rebateProj(f,g,f.x+ca*g.alc*.5,f.y+sa*g.alc*.5,g.alc*.55);this.emit({tipo:'cone',f,g,ang,R:g.alc});this.chao(g,f.x+Math.cos(ang)*(g.alc||120)*.6,f.y+Math.sin(ang)*(g.alc||120)*.6,f,(g.alc||120)*.45);for(const al of this.alvos(f,alvo)){const alvo=al,d=hyp(alvo.x-f.x,alvo.y-f.y),a=Math.atan2(alvo.y-f.y,alvo.x-f.x);
         this.pend.push({t:d/(g.alc*2.4)+.05,fn:()=>{const d2=hyp(alvo.x-f.x,alvo.y-f.y),a2=Math.atan2(alvo.y-f.y,alvo.x-f.x);
-          if(d2<=g.alc+alvo.raio&&Math.abs(angDif(a2,ang))<=.6&&!alvo.alto&&!this.bloqueio(f.x,f.y,alvo.x,alvo.y))this.acertar(f,alvo,g,1)}})}break;
+          if(d2<=g.alc+alvo.raio&&Math.abs(angDif(a2,ang))<=.75&&!alvo.alto&&!this.bloqueio(f.x,f.y,alvo.x,alvo.y))this.acertar(f,alvo,g,1)}})}break;
     }}
   // pilar de pedra que nasce do chão: acerta e joga para o alto quem está em cima; fica como pedra alta por 6 s e depois desmorona
   pilar(f,g,x,y,cast){if(!f.vivo)return;const R=33*K,Lm=this.mapa.limite,alvo=this.alvos(f,this.outro(f)).find(q=>q.vivo&&hyp(q.x-x,(q.y-y)*1.2)<R+q.raio*.55)||this.outro(f);   // v148: pilar maior
@@ -766,7 +767,7 @@ export class Luta{
     const o=this.outro(p.dono),o0=o;
     if(p.hom&&o.vivo&&p.dist<p.max*(p.homTudo?1:.5)){const sp=hyp(p.vx,p.vy),ta=Math.atan2((o.y-o.z-o.raio*.6)-p.y,o.x-p.x),d=angDif(ta,Math.atan2(p.vy,p.vx)),m=Math.min(Math.abs(d),p.hom*dt)*Math.sign(d),a=Math.atan2(p.vy,p.vx)+m;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp}   // v148: correção leve de rumo na 1a metade do voo (determinística)
     {const alvoZ=o.alto?o.z:0,lf=p.lift||0;if(alvoZ||lf){const dh=hyp(o.x-p.x,(o.y-o.raio*.6)-(p.y+lf)),nv=lf+(alvoZ-lf)*Math.min(1,hyp(p.vx,p.vy)*dt/Math.max(dh,1));p.y-=nv-lf;p.lift=nv}}   // v92: tiro sobe até quem voa (chega lá na mesma hora em que alcança)
-    const pega=o=>o.vivo&&hyp(o.x-p.x,(o.y-o.z-o.raio*.6)-p.y)<(o.raio+p.r)*HB.raioTiro(this,p.dono,o);if(!morre)for(const o of this.alvos(p.dono,o0)){if(morre||!pega(o))continue;if(o.iframes>0){if(this.t<(o.esqAte||0)){this.emit({tipo:'desviou',f:o});if(this.t>=(o.esqPerfT||0)){o.esqPerfT=this.t+2;if(o.esqCargas<2){o.esqCargas++;if(o.esqCargas>=2)o.esqRec=0}}}}else{this._pid=p.id;this.acertar(p.dono,o,p.g,1);this._pid=null;morre=true}}
+    const pega=o=>o.vivo&&hyp(o.x-p.x,(o.y-o.z-o.raio*.6)-p.y)<(o.raio+p.r*1.35)*HB.raioTiro(this,p.dono,o);if(!morre)for(const o of this.alvos(p.dono,o0)){if(morre||!pega(o))continue;if(o.iframes>0){if(this.t<(o.esqAte||0)){this.emit({tipo:'desviou',f:o});if(this.t>=(o.esqPerfT||0)){o.esqPerfT=this.t+2;if(o.esqCargas<2){o.esqCargas++;if(o.esqCargas>=2)o.esqRec=0}}}}else{this._pid=p.id;this.acertar(p.dono,o,p.g,1);this._pid=null;morre=true}}
     // choque entre projéteis: parelhos se anulam; o mais forte segue, enfraquecido
     for(let j=i-1;j>=0&&!morre;j--){const q=this.proj[j];if(q.morto||q.dono.lado===p.dono.lado||hyp(q.x-p.x,q.y-p.y)>=(q.r+p.r)*1.25)continue;
       const a=this.forca(p.g,p.dono,q.g)*(p.fr||1),b=this.forca(q.g,q.dono,p.g)*(q.fr||1),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
