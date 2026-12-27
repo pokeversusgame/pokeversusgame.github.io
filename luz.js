@@ -45,6 +45,7 @@ export function limpar(arena, W = 3200, H = 1800) { MWH = [W, H]; fxs = (FIXAS[a
 export function acende(x, y, r, tipo, f = 1, d = .5, o = {}) { const C = LUZ[tipo] || LUZ.NORMAL; f *= C[3] * (OPC.calmo ? .5 : 1); for (const q of LZ) if (q.C === C && Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 70 && q.t < q.d) { q.x = x; q.y = y; q.r = Math.max(q.r, r); q.a0 = nivel(q); q.f = Math.max(q.f * .9, f); q.t = 0; q.d = Math.max(q.d - q.t, d); return q; }
   if (LZ.length > 13) LZ.shift(); const q = {x, y, r, C, f, t: 0, d, alto: o.alto ?? 40, a0: 0}; LZ.push(q); return q; }
 const nivel = q => { const s = .05, u = cl((q.t - s) / (q.d - s)); return q.t < s ? q.a0 + (q.f - q.a0) * q.t / s : q.f * (1 - u) * (1 - u); };
+let pen = 0; export const penumbra = f => { pen = Math.max(pen, f); };   // v190: meia-luz enquanto há um gigante (pedida a cada quadro)
 export function escurece(f, d) { if (OPC.calmo) f *= .4; escF = escT > 0 ? Math.max(escF, f) : f; escT = Math.max(escT, d); }
 export function evento(e) { const g = e.g || e.p && e.p.g, T = g && g.t; switch (e.tipo) {
   case 'golpe': if (!e.f || !g) break; if (g.cat !== 'S') { const pw = +g.pw || 40; acende(e.f.x, e.f.y, 150 + pw * 1.3, T, .4 + pw / 420, .42, {alto: 50}); if (pw >= 85) escurece(.2 + cl((pw - 85) / 65) * .16, .75); } else acende(e.f.x, e.f.y, 170, T, .45, .5); break;
@@ -65,7 +66,7 @@ export function anda(dt, L, geo) { rel += dt; for (let i = LZ.length - 1; i >= 0
   if (L) { let n = 0; for (const p of L.proj) { if (p.morto || n++ > 7) continue; const g = p.g || {}, C = LUZ[g.t] || LUZ.NORMAL, pw = +g.pw || 40; VV.push({x: p.x, y: p.y + 30, r: 150 + pw, C, a: (.42 + pw / 400) * C[3] * k, alto: 30}); if (pw >= 85) segura = true; }
     for (const f of L.f) if (f.feixe && f.feixe.g) { let G; try { G = geo(f); } catch (e) { G = null; } if (!G || G.len < 8) continue; G = ponta(f, G, L); const g = f.feixe.g, C = LUZ[g.t] || LUZ.NORMAL, dy = (f.raio || 26) * .7, m = Math.max(1, Math.min(6, Math.round(G.len / 150))), pw = +g.pw || 60; for (let i = 0; i <= m; i++) VV.push({x: G.x0 + (G.x1 - G.x0) * i / m, y: G.y0 + (G.y1 - G.y0) * i / m + dy, r: i === m ? 300 : 215, C, a: (i === m ? .75 : .42) * C[3] * k, alto: dy}); if (pw >= 80) segura = true; } }
   for (const q of marcasQuentes()) VV.push({x: q.x, y: q.y, r: q.R * 1.9, C: q.C, a: q.a * .34 * k, alto: 0, baixo: 1});
-  if (segura) escurece(.24, .12); escT -= dt; const al = escT > 0 ? escF : 0; esc += (al - esc) * Math.min(1, dt * (al > esc ? 14 : 3.4)); if (esc < .004 && !al) esc = 0; }
+  if (segura) escurece(.24, .12); escT -= dt; const al = Math.max(escT > 0 ? escF : 0, OPC.calmo ? pen * .4 : pen); pen = 0; esc += (al - esc) * Math.min(1, dt * (al > esc ? 14 : 3.4)); if (esc < .004 && !al) esc = 0; }
 
 // ---- camadas ----
 // a imagem do chão entra na própria tela da luta: só assim a luz clareia a areia de verdade, em vez de cobri-la com uma névoa
