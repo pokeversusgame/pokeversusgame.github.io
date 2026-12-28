@@ -124,8 +124,8 @@ export function golpe(nome){
 export const NATUREZAS={Hardy:[0,0],Lonely:[1,2],Adamant:[1,3],Naughty:[1,4],Brave:[1,5],Bold:[2,1],Impish:[2,3],Lax:[2,4],Relaxed:[2,5],Modest:[3,1],Mild:[3,2],Rash:[3,4],Quiet:[3,5],
   Calm:[4,1],Gentle:[4,2],Careful:[4,3],Sassy:[4,5],Timid:[5,1],Hasty:[5,2],Jolly:[5,3],Naive:[5,4]};
 export function statsL50(b,bd){const iv=i=>bd&&bd.iv?bd.iv[i]:31,ev=i=>bd&&bd.ev?bd.ev[i]:0,n=bd&&NATUREZAS[bd.nat]||[0,0];
-  const lv=bd&&bd.lv>0&&bd.lv<=100?bd.lv:50;   // v121: rival da Arena pode vir acima do 50; online e o seu time ficam no 50. v195 (pergunta dele): o nível não aumenta mais a VIDA, só ataque, defesa e velocidade; vida na mesma proporção para os dois lados
-  const s=b.map((v,i)=>{const x=Math.floor((2*v+iv(i)+Math.floor(ev(i)/4))*lv/100);return i===0?Math.floor((2*v+iv(0)+Math.floor(ev(0)/4))*.5)+60:Math.floor((x+5)*(n[0]===n[1]?1:i===n[0]?1.1:i===n[1]?.9:1))});
+  const lv=bd&&bd.lv>0&&bd.lv<=100?bd.lv:50;   // v121: rival da Arena pode vir acima do 50; online e o seu time ficam no 50. v195 (pergunta dele): o nível não aumenta mais a VIDA, só ataque, defesa e velocidade; a VIDA só depende da espécie, igual para você e qualquer rival
+  const s=b.map((v,i)=>{const x=Math.floor((2*v+iv(i)+Math.floor(ev(i)/4))*lv/100);return i===0?Math.floor((2*v+51)*.5)+60:Math.floor((x+5)*(n[0]===n[1]?1:i===n[0]?1.1:i===n[1]?.9:1))});
   if(bd&&bd.bonus){const B=bd.bonus,m=(i,k)=>{s[i]=Math.round(s[i]*Math.max(.5,Math.min(2,+B[k]||1)))};m(1,'atk');m(3,'atk');m(2,'def');m(4,'def');m(5,'vel')}   // v183: ajudas da Torre
   return {hp:s[0],atk:s[1],def:s[2],spa:s[3],spd:s[4],spe:s[5]}}
 export const GMAX_T=15,GMAX_HP=1.5,GMAX_R=1.7,GMAX_DANO=1.25;
