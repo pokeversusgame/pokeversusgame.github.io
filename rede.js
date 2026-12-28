@@ -6,11 +6,11 @@
 // toda referência de lado que chega do anfitrião é invertida aqui.
 // Conexão: WebRTC (aparelho a aparelho). O Firestore serve só para a fila, para trocar o convite da conexão e para o ranking;
 // nada da luta passa por ele. O Realtime Database do projeto não é tocado.
-import {SEGURA, SP_MAX, SP_TOTAL} from './progresso.js';
+import {SP_TOTAL} from './progresso.js';
 import {ESPECIES, GOLPES, MEGAS} from './dados.js';
 import {golpe, TERA_TIPOS, GMAX_R} from './motor.js';
 
-export const VERSAO_REDE = 191;           // os dois aparelhos precisam estar na mesma versão do jogo
+export const VERSAO_REDE = 192;           // os dois aparelhos precisam estar na mesma versão do jogo
 // v143 formato online (1V1/3V3/6V6, pedido dele 14/12): vai no campo v da fila/partida (versão × 10 + tamanho; troca = 0), sem mudar as regras
 export const FORMATOS_ON = [1, 3, 6];
 export const vDe = n => VERSAO_REDE * 10 + n, nDe = v => typeof v === 'number' ? v - VERSAO_REDE * 10 : -1;
@@ -133,7 +133,7 @@ export function timeValido(time, builds, n) {
   return time.every((d, i) => { const e = ESPECIES[d], b = builds[i]; if (!e || !b) return false;
     if (!Array.isArray(b.iv) || b.iv.length !== 6 || b.iv.some(v => !Number.isInteger(v) || v < 0 || v > 31)) return false;
     if (!Array.isArray(b.ev) || b.ev.length !== 6 || b.ev.some(v => !Number.isInteger(v) || v < 0 || v > 252) || b.ev.reduce((a, v) => a + v, 0) > (SP_TOTAL + 12) * 8) return false;   // build(): ev = pontos × 8, teto 252
-    if (b.item != null && !SEGURA[b.item]) return false;
+    if (b.item != null && !(Object.hasOwn(MEGAS, b.item) && MEGAS[b.item].dex === +d)) return false;   // v192: item agora só diz qual Mega foi escolhida
     if (b.tera != null && !TERA_TIPOS.includes(b.tera)) return false;
     if (b.lv != null || b.bonus != null) return false;   // v121: nível acima do 50 é só do rival da Arena; online todo mundo é 50
     if (b.gmax != null && typeof b.gmax !== 'boolean') return false;

@@ -1,6 +1,6 @@
 // PokeVersus (ex-Dawnclash) (web) — controles de toque para celular/tablet (11/12, pedido dele: jogar como app no celular).
 // Direcional flutuante: nasce onde o polegar esquerdo encosta (metade esquerda da arena) e é analógico.
-// Lado direito: os 4 golpes (os próprios botões do HUD, maiores), esquiva, pulo/voo e troca. Botão de pausa no topo.
+// Lado direito: os 4 golpes (os próprios botões do HUD, maiores), pulo/voo e troca. Botão de pausa no topo.
 // Liga sozinho em tela de toque (pointer:coarse) ou no primeiro toque; com teclado nada muda.
 
 export const joy = {x: 0, y: 0};
@@ -32,7 +32,6 @@ export function ligarToque({aperta, pausar, emLuta}) {   // aperta(campo, valor)
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zona.addEventListener(ev, e => {if (e.pointerId === pid) solta()});
 
   const botao = (id, fn) => $(id).addEventListener('pointerdown', e => {e.preventDefault(); e.stopPropagation(); if (emLuta()) fn()});
-  botao('tqEsq', () => aperta('esquiva', true));
   botao('tqPulo', () => aperta('pulo', true));
   botao('tqTroca', () => aperta('troca', true));
   botao('tqMega', () => aperta('especial', true));

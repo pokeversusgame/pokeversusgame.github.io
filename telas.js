@@ -4,7 +4,7 @@ import * as LV from './leve.js';import {ponto} from './leve.js';
 import {ESPECIES, GOLPES, COR_TIPO, MEGAS, efetividade} from './dados.js';
 import {HABS} from './habilidades.js';
 import {HAB_MEGA, HABS_NOVAS} from './habil_dados.js';
-import {statsL50, NATUREZAS, golpe as golpeM} from './motor.js';
+import {statsL50, golpe as golpeM} from './motor.js';
 import * as P from './progresso.js';
 import * as RD from './rede.js';
 import * as TRN from './treinadores.js';
@@ -38,7 +38,7 @@ export function topo(aba) {
   const fx = P.faixaDe(prog.pontos), desc = P.donos().filter(P.descansa).length, ms = P.missoesHoje().filter(m => m.n >= m.alvo && !m.pego).length;
   return `<div class="logo">POKE<b>VERSUS</b></div><div class="abas">${ABAS.map(([k, n]) => `<div class="aba ${k === aba ? 'on' : ''}" data-aba="${k}">${n}${
     k === 'centro' && desc ? `<em>${desc}</em>` : k === 'missoes' && ms ? `<em>${ms}</em>` : ''}</div>`).join('')}</div>
-   <div class="rank" style="--c:${fx.cor}">${fx.n}</div><div class="moeda"><i></i>${prog.moedas.toLocaleString('en')}</div><div class="tpv" title="Training Points"><i></i>${prog.tp.toLocaleString('en')} TP</div>${chipConta()}`;
+   <div class="rank" style="--c:${fx.cor}">${fx.n}</div><div class="moeda"><i></i>${prog.moedas.toLocaleString('en')}</div>${chipConta()}`;
 }
 // ---------- conta (conta.js publica globalThis.DC) ----------
 export function chipConta() {
@@ -60,7 +60,7 @@ export function ligarConta(el) {
 }
 export function modalConta(modo = 'entrar', fixo) {
   const c = globalThis.DC, novo = modo === 'criar';
-  const f = modal(`<div class="h tit">${novo ? 'Create account' : 'Sign in'}</div><div class="mut introConta" style="margin:-6px 0 14px;max-width:380px">Your Pokémon, coins and training are saved online. Play on your phone and computer with the same progress.</div>
+  const f = modal(`<div class="h tit">${novo ? 'Create account' : 'Sign in'}</div><div class="mut introConta" style="margin:-6px 0 14px;max-width:380px">Your Pokémon and coins are saved online. Play on your phone and computer with the same progress.</div>
     <form class="fConta" id="fConta" autocomplete="on" onsubmit="return false">
      ${novo ? '<input class="busca" id="mNome" maxlength="14" placeholder="Trainer name" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="dicaNome">Unique and permanent. Shown in battles; friends find you by it. 3-14 letters, numbers or _</div>' : ''}
      <input class="busca" id="mEmail" type="email" placeholder="E-mail" autocomplete="${novo ? 'email' : 'username'}" inputmode="email">
@@ -159,6 +159,7 @@ const ROLA = ['.fMeio', '.fDir', '.colM', '.capt', '.trDir', '.trEsq', '.oEsq', 
 function guardarRola() { const C = $('metaCorpo'), l = [[null, C.scrollTop, 0], ...ROLA.map(q => { const e = C.querySelector(q); return [q, e ? e.scrollTop : 0, e ? e.scrollLeft : 0]; })];
   return () => { for (const [q, y, x] of l) { const e = q ? C.querySelector(q) : C; if (e && (y || x)) { e.scrollTop = y; e.scrollLeft = x; } } }; }
 addEventListener('touchstart', () => {}, {passive: true});   // o Safari só mostra o estado apertado (:active) com um ouvinte de toque na página
+const NOVAS = {ficha: 'nv nFicha', loja: 'nv nLoja', missoes: 'nv nMis', col: 'nv nCol'};   // v192: telas novas, encaixadas na área útil
 export function abrir(aba, arg) { ponto('menu ' + aba);
   abaN++;
   if (!liberado) return abertura();
@@ -173,7 +174,7 @@ export function abrir(aba, arg) { ponto('menu ' + aba);
   const top = $('metaTopo'); top.innerHTML = aba === 'inicio' ? topoInicio() : topo(aba === 'ficha' ? 'col' : aba === 'treinador' ? 'casa' : aba === 'torre' ? 'liga' : aba); ligarTopo(top); ligarConta(top);
   const ch = aba + (aba === 'ficha' ? arg : ''), mesma = ch === chaveTela && $('meta').classList.contains('on'), volta = mesma ? guardarRola() : null; chaveTela = ch;
   if (!mesma) { $('metaCorpo').innerHTML = ''; $('metaCorpo').scrollTop = 0; trocaTela ^= 1; }
-  $('metaCorpo').className = 'corpo ' + aba + (mesma ? '' : ' entra' + trocaTela);
+  $('metaCorpo').className = 'corpo ' + (NOVAS[aba] || aba) + (mesma ? '' : ' entra' + trocaTela);
   for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'meta');
   const r = T(arg); if (volta) { volta(); if (r && r.then) r.then(volta); }
   if (aba === 'casa' && !aprende) setTimeout(carregarAprende, 1500);   // lista de golpes pronta antes de abrir a primeira ficha
@@ -277,7 +278,7 @@ function casa() {
     ${foto(lgX.arena, 'kLiga', 'liga', `<img class="kTr" src="${TRN.src(lgX.roupa)}" alt="" draggable="false"><div class="kTx"><small>TRAINER LEAGUE · ${lgN} / ${TRN.LIGA.length}</small><b>${lgFim ? 'You are a World Legend' : lgX.classe + ' ' + lgX.nome}</b></div>
       <div class="kPk">${lgX.time.map(d => `<img src="hd/home/${d}.webp" alt="" draggable="false">`).join('')}</div><div class="btn volt">${lgFim ? 'Rematch' : 'Challenge'}</div>`)}
     <div class="kLinha">
-      <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="hd/it/${P.SEGURA[P.itemDe(d)].img}.webp">` : ''}<span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
+      <div class="glass kTime"><div class="hSp n${time.length > 3 ? 6 : 3}">${time.map(d => `<div class="hP" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp"><span>${ESPECIES[d].nome}</span></div>`).join('')}</div></div>
       <div class="kJogar">${foto('gym', 'kOn', '', '<b>Online battle</b>', 'hOn')}${foto(arP === 'random' ? 'quarry' : arP, 'kAr', '', '<b>Arena</b>', 'hLuta')}${foto('sky', 'kAr', 'torre', `<b>Tower</b><small>${TO.run() ? 'FLOOR ' + TO.run().andar : prog.torre.rec ? 'BEST ' + prog.torre.rec : 'NEW'}</small>`)}</div></div>
     <div class="kLinha tres">
       ${foto('meadow', 'kMs', 'missoes', `<b>Missions</b><div class="kBarras">${ms.map(m => { const al = (P.MISSOES.find(x => x.id === m.id) || {}).alvo || m.alvo || 1; return `<i class="${m.pego ? 'ok' : m.n >= al ? 'pr' : ''}"><u style="width:${Math.min(100, m.n / al * 100)}%"></u></i>`; }).join('')}</div><small>${msP ? `${msP} REWARD${msP > 1 ? 'S' : ''} TO CLAIM` : `${msF} / ${ms.length} CLAIMED`}</small>`)}
@@ -291,6 +292,8 @@ function casa() {
   $('hOn').onclick = () => abrir('online');
   $('hTrE').onclick = () => abrir('treinador');
   if ($('hEntrar')) $('hEntrar').onclick = () => modalConta();
+  if (prog.aviso192) { const m = prog.aviso192; delete prog.aviso192; P.salvar();   // v192: uma vez só, para quem já jogava
+    modal(`<div class="h tit">A simpler PokeVersus</div><div class="mkCt"><div>No more items, training points, IVs or natures. Every Pokémon is at full strength.</div><div>Choose Mega, Gigantamax or Tera in its page, for free.</div><div>Pokémon evolve after ${P.EVO_LUTAS} battles.</div><div class="mkN"><span class="mo"></span>+${m.toLocaleString('en')} coins refunded</div></div>`, () => {}); }
 }
 
 // ---------- ONLINE AO VIVO (13/12, decisão dele: ranqueado de verdade é online, a Arena vira treino) ----------
@@ -322,7 +325,7 @@ async function online() {
   function pintaSlots() { $('oTimeTit').textContent = `YOUR TEAM · ${time.length}/${n}`;
     $('oSlots').className = 'oSlots n' + n;
     $('oSlots').innerHTML = Array.from({length: n}, (_, i) => { const d = time[i]; if (!d) return `<div class="oSl vazio"><b>${i + 1}</b></div>`;
-      return `<div class="oSl" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}" title="Remove"><img src="hd/home/${d}.webp">${P.itemDe(d) ? `<img class="hIt" src="hd/it/${P.SEGURA[P.itemDe(d)].img}.webp">` : ''}<span>${ESPECIES[d].nome}</span><i>×</i></div>`; }).join('');
+      return `<div class="oSl" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}" title="Remove"><img src="hd/home/${d}.webp"><span>${ESPECIES[d].nome}</span><i>×</i></div>`; }).join('');
     for (const b of $('oSlots').querySelectorAll('[data-d]')) b.onclick = () => tirar(+b.dataset.d); }
   function pintaGrade() { const q = busca.trim().toUpperCase();
     const l = P.donos().sort((a, b) => (P.fav(b) - P.fav(a)) || a - b).filter(d => !q || ESPECIES[d].nome.toUpperCase().includes(q) || ESPECIES[d].tipos.some(t => t.startsWith(q)));
@@ -539,21 +542,18 @@ function dica(d) {
   return ['EVOLVE TO UNLOCK', 'var(--mut)'];
 }
 function cartaCol(d) {
-  const e = ESPECIES[d], t = P.tem(d), r = prog.reg[d];
-  if (!t && !r) { const [h, c] = dica(d); return `<div class="cc falta" data-d="${d}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false"><div class="nm">???</div><div class="nr">#${pad(d)}</div><div class="st" style="color:${c}">${h}</div></div>`; }
-  if (!t) return `<div class="cc ev" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false"><div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">EVOLVED</div></div>`;
-  const ds = P.descansa(d), rz = P.resumoEvo(d);
-  const st = ds ? `<span style="color:#FF7A9A">RESTING · ${mmss(ds)}</span>` : rz.pronto ? `<span style="color:var(--volt)">${rz.txt}</span>` : rz.txt;
-  return `<div class="cc ${ds ? 'resta' : ''}" data-d="${d}" style="--g:${grad(e.tipos[0])}"><b class="fav ${P.fav(d) ? 'on' : ''}" data-fav="${d}" title="Favorite">★</b><img src="hd/home/${d}.webp" loading="lazy" draggable="false">
-    <div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="st">${st}</div>${rz.pct != null ? `<div class="bar"><i style="width:${Math.min(100, rz.pct * 100)}%"></i></div>` : ''}</div>`;
+  const t = P.tem(d);
+  if (!t && !prog.reg[d]) { const [h] = dica(d); return `<div class="mkC mkP mkCc falta" data-d="${d}"><img src="hd/home/${d}.webp" alt="" loading="lazy" draggable="false"><div class="mkN">???</div><small>${h}</small></div>`; }
+  const pe = !t ? '<small>Evolved</small>' : P.prontoEvo(d) ? `<div class="mkB" data-evo="${d}">Evolve</div>` : '';
+  return cartao(d, pe, `data-d="${d}"`, t ? `<b class="fav ${P.fav(d) ? 'on' : ''}" data-fav="${d}" title="Favorite">★</b>` : '').replace('mkC mkP', `mkC mkP mkCc${t ? '' : ' ev'}`);
 }
 let colPos = null;
 function colecao() {
   const todos = Object.keys(ESPECIES).map(Number), n = todos.filter(P.tem).length;
-  $('metaCorpo').innerHTML = `<div class="cab"><h1>Collection</h1><span class="mut cnt">${n} OWNED · ${Object.keys(prog.reg).length} / ${todos.length} REGISTERED</span>
+  $('metaCorpo').innerHTML = `<div class="mkBarra mkFil"><b>${n} owned · ${Object.keys(prog.reg).length} / ${todos.length}</b>
     <div class="filtros">${[['all', 'ALL'], ['tem', 'OWNED'], ['fav', '★ FAVORITES'], ['falta', 'MISSING']].map(([k, t]) => `<b data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</b>`).join('')}
     <select id="fTipo"><option value="">ALL TYPES</option>${TIPOS.map(t => `<option ${filtro === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <input class="busca" id="cBusca" placeholder="Search Pokémon" value="${busca}" autocomplete="off"></div></div><div class="gradeCol" id="gCol"></div>`;
+    <input class="busca" id="cBusca" placeholder="Search Pokémon" value="${busca}" autocomplete="off"></div></div><div class="mk mkCol" id="gCol"></div>`;
   const montar = () => {
     const q = busca.trim().toUpperCase();
     const l = todos.filter(d => filtro === 'all' || (filtro === 'tem' ? P.tem(d) : filtro === 'fav' ? P.fav(d) : filtro === 'falta' ? !P.tem(d) : ESPECIES[d].tipos.includes(filtro)))
@@ -567,7 +567,8 @@ function colecao() {
     g.onscroll = () => { if (g._vez !== vez) return; while (k < l.length && g.scrollHeight - g.scrollTop - g.clientHeight < 900) mais(28); colPos = {f: filtro, q: busca, k, y: g.scrollTop}; };
     if (colPos && colPos.f === filtro && colPos.q === busca && colPos.y) { const y = colPos.y; mais(colPos.k - k); g.scrollTop = y; }
     g.onclick = ev => { const s = ev.target.closest('[data-fav]'); if (s) { ev.stopPropagation(); const on = P.alternarFav(+s.dataset.fav); s.classList.toggle('on', on); if (filtro === 'fav' && !on) montar(); return; }
-      const c = ev.target.closest('.cc'); if (!c) return; const d = +c.dataset.d; if (P.tem(d)) abrir('ficha', d); else if (c.classList.contains('falta')) aviso(dica(d)[0]); };
+      const v = ev.target.closest('[data-evo]'); if (v) return opcoesEvo(+v.dataset.evo, () => abrir('col'));
+      const c = ev.target.closest('.mkCc'); if (!c) return; const d = +c.dataset.d; if (P.tem(d)) abrir('ficha', d); else if (c.classList.contains('falta')) aviso(dica(d)[0]); };
   };
   for (const b of $('metaCorpo').querySelectorAll('[data-f]')) b.onclick = () => { filtro = b.dataset.f; colecao(); };
   $('fTipo').onchange = () => { filtro = $('fTipo').value || 'all'; colecao(); };
@@ -575,9 +576,6 @@ function colecao() {
   montar();
 }
 
-// ---------- FICHA (treino por TP) ----------
-const NOME_NAT = i => ['', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPEED'][i];
-const descNat = n => { const [a, b] = NATUREZAS[n]; return a === b ? 'NEUTRAL' : `+${NOME_NAT(a)} −${NOME_NAT(b)}`; };
 function infoGolpe(n) {
   const g = GOLPES[n]; if (!g) return '';
   const ef = g.ef || {}, k = Object.keys(ef)[0];
@@ -621,151 +619,75 @@ function descGolpe(n) {
   return p.filter(Boolean).join(' · ');
 }
 // v151 (pedido dele): o que cada Mega muda — atributos (antes → depois), tipo e habilidade
-const NST6 = ['HP', 'Atk', 'Def', 'Sp. Atk', 'Sp. Def', 'Speed'], capT = t => t.charAt(0) + t.slice(1).toLowerCase();
-function megaInfo(k) {
-  const m = MEGAS[k], e = m && ESPECIES[m.dex]; if (!e) return '';
-  const d = m.st.map((v, i) => v - e.st[i]), tot = d.reduce((a, x) => a + x, 0);
-  const sts = m.st.map((v, i) => d[i] ? `<span class="${d[i] > 0 ? 'up' : 'dn'}">${NST6[i]} ${e.st[i]}→${v}</span>` : '').filter(Boolean).join('');
-  const tp = m.tipos.join() !== e.tipos.join() ? `<div>Type: ${e.tipos.map(capT).join('/')} → <b>${m.tipos.map(capT).join('/')}</b></div>` : '';
-  const hk = HAB_MEGA[m.nome], h = hk && (HABS_NOVAS[hk] || HABS[hk]);
-  return `<div class="mgInfo"><div class="mgSt">${sts}<span class="tot">${tot >= 0 ? '+' : ''}${tot} total</span></div>${tp}${h ? `<div>Ability: <b>${h[0]}</b> · ${h[1]}</div>` : ''}</div>`;
-}
 function contra(tipos) {
   const forte = new Set(), fraco = [], imune = [];
   for (const t of tipos) for (const u of TIPOS) if (efetividade(t, [u]) > 1) forte.add(u);
   for (const u of TIPOS) { const e = efetividade(u, tipos); if (e === 0) imune.push(u); else if (e > 1) fraco.push(u); }
   return {forte: [...forte], fraco, imune};
 }
-async function ficha(d) {
-  const e = ESPECIES[d], p = prog.poke[d]; if (!p) return abrir('col');
-  const vez = abaN, A = await carregarAprende(); if (vez !== abaN) return;   // v162: já saiu da ficha enquanto a lista de golpes carregava
-  const st = statsL50(e.st, P.build(d)), base = statsL50(e.st), vals = [st.hp, st.atk, st.def, st.spa, st.spd, st.spe], bvs = [base.hp, base.atk, base.def, base.spa, base.spd, base.spe];
-  const nv = P.nivel(p.xp), cx = contra(e.tipos), gs = P.golpesDe(d), [na, nb] = NATUREZAS[p.nat], livres = P.spLivres(p);
-  const rz = P.resumoEvo(d), ds = P.descansa(d);
-  const known = (A.APRENDE[d] || []).filter(n => GOLPES[n]);
-  $('metaCorpo').innerHTML = `
-  <div class="fEsq" style="--g:${grad(e.tipos[0])}"><b class="fav grande ${P.fav(d) ? 'on' : ''}" id="fFav" title="Favorite">★</b><img src="hd/home/${d}.webp" draggable="false"><div class="fNome">${e.nome}</div><div class="nr">#${pad(d)}</div>
-    <div class="tp">${chips(e.tipos)}</div>
-    <div class="mut fRes">${p.lutas} battles · ${p.v} wins · ${p.ko} KOs · ${rz.txt.toLowerCase()}</div></div>
-  <div class="fMeio">
-    <div class="sub">MOVES <span class="mut">· CHANGE ONE FOR ${P.CUSTO.golpe} TP · ${known.length} LEARNABLE</span></div>
-    ${gs.map((n, i) => { const g = GOLPES[n] || {}; return `<div class="gl gd" style="--c:${COR_TIPO[g.t] || '#888'}"><div class="glN"><b>${n}</b><em>${descGolpe(n)}</em></div><small>${infoGolpe(n)}</small><span class="trc" data-i="${i}">CHANGE</span></div>`; }).join('')}
-    <div class="pn stBox"><div class="sub">STATS AT LV 50</div>
-    <div class="stAj"><span><b class="cTp">TRAINING</b> ${p.sp.reduce((a, b) => a + b, 0)} / ${P.SP_TOTAL} points used${livres ? ` · <b>${livres} free</b>` : ''} · new point ${P.CUSTO.sp} TP · max ${P.SP_MAX} per stat</span>
-     <span><b class="cMo">IV</b> natural talent, 0 to 31 · +1 costs ${P.CUSTO.iv} TP · lowering is free</span></div>
-    <div class="srow scab"><span class="sn"></span><span class="sv">VALUE</span><span class="sb"></span><span class="stCol">TRAINING</span><span class="ivCol">IV</span></div>
-    ${P.NOMES_ST.map((n, i) => { const nat = i && na !== nb ? (i === na ? 'up' : i === nb ? 'down' : '') : '', cor = nat;
-      return `<div class="srow"><span class="sn ${cor}">${n}${nat === 'up' ? ' ▲' : nat === 'down' ? ' ▼' : ''}</span><span class="sv">${vals[i]}</span><div class="bar sb"><i style="width:${Math.min(100, vals[i] / 2.2)}%;background:${vals[i] >= 140 ? '#2EC973' : vals[i] >= 90 ? '#9BE000' : vals[i] >= 70 ? '#FFB13D' : '#FF5A5A'}"></i></div>
-       <span class="stCol"><span class="spb ${p.sp[i] ? '' : 'off'}" data-m="${i}">−</span><span class="spn">${p.sp[i]}<small>/${P.SP_MAX}</small></span><span class="spb ${p.sp[i] >= P.SP_MAX ? 'off' : ''}" data-p="${i}">+</span></span>
-       <span class="ivCol"><span class="spb ${p.iv[i] ? '' : 'off'}" data-ivm="${i}">−</span><span class="ivN ${p.iv[i] >= 31 ? 'ok' : ''}">${p.iv[i]}</span><span class="spb ${p.iv[i] >= 31 ? 'off' : ''}" data-ivp="${i}">+</span>${p.iv[i] >= 31 ? '<span class="ivB ok">MAX</span>' : `<span class="ivB" data-iv="${i}">MAX · ${P.custoIvMax(d, i)} TP</span>`}</span></div>`; }).join('')}
-    <div class="natl">NATURE <b>${p.nat}</b> <span class="mut">${descNat(p.nat)}</span><span class="trc" id="bNat">CHANGE · ${P.CUSTO.nat} TP</span></div></div>
-  </div>
-  <div class="fDir"><div class="pn">
-    <div class="sub">STRONG AGAINST</div><div class="tp">${chips(cx.forte) || '<span class="mut">—</span>'}</div>
-    <div class="sub">WEAK AGAINST</div><div class="tp">${chips(cx.fraco) || '<span class="mut">—</span>'}</div>
-    ${cx.imune.length ? `<div class="sub">IMMUNE TO</div><div class="tp">${chips(cx.imune)}</div>` : ''}
-    <div class="sub">HELD ITEM</div>${itemFicha(d)}${p.segEvo && P.OBJ_EVO[p.segEvo] ? `<div class="mut" style="font-size:13px;margin-top:6px">Also holding ${P.OBJ_EVO[p.segEvo].nome}, for evolution</div>` : ''}
-    <div class="sub">ABILITY${P.habsDe(d).length > 1 ? ` <span class="trc" id="bHab">CHANGE · ${P.CUSTO.hab} TP</span>` : ''}</div><div class="hab">${(A.HABS[P.habDe(d)] || [nomeHab(P.habDe(d))])[0]}</div><div class="mut" style="font-size:14px">${(A.HABS[P.habDe(d)] || [])[1] || ''}</div>
-    <div class="sub">SPECIAL POWER</div><div class="trChips espE" style="margin:0 0 8px"><div class="trChip ${P.gmaxDe(d) ? '' : 'on'}" data-e="0">Terastal</div><div class="trChip ${P.gmaxDe(d) ? 'on' : ''}" data-e="1">Gigantamax</div></div>${P.gmaxDe(d) ? '<div class="mut" style="font-size:14px">Fill the bar in battle to grow giant for 15 seconds: +50% HP, +25% damage, cannot be knocked back</div>' : ''}
-    <div class="sub">TERA TYPE <span class="trc" id="bTera">CHANGE · ${P.CUSTO.tera} TP</span></div><div class="tp">${chips([P.teraDe(d)])}</div><div class="mut" style="font-size:14px">${P.itemDe(d) && P.SEGURA[P.itemDe(d)] && P.SEGURA[P.itemDe(d)].mega === d ? 'Holding its Mega Stone: it Mega Evolves instead' : P.gmaxDe(d) ? 'Not in use while Gigantamax is chosen' : 'Fill the bar in battle to Terastallize'}</div></div>
-    <div class="pn tpbox"><div class="sub">TRAINING POINTS</div><div class="tpg"><i></i>${prog.tp} TP</div>
-     <div class="mut">Win battles (+${P.TP_LUTA.v}), finish missions and climb ranks to earn more. Spend them on stat points, IVs, nature and moves.</div></div>
-    ${ds ? `<div class="btn vid" id="bCura">Resting ${mmss(ds)} · heal ${P.MOEDAS_CURA}</div>` : `<div class="btn volt" id="bUsar">Use in Arena</div>`}
-    ${P.temEvo(d) ? `<div class="btn ${rz.pronto ? 'volt' : 'vid'}" id="bEvo">Evolution${rz.pronto ? ' · ready' : ''}</div>` : ''}
-  </div>`;
+// ---------- v192 (pedido dele: "menus mais simétricos e menos soltos, bem ajustados ao tamanho da tela"): peças comuns ----------
+const HAB = k => HABS_NOVAS[k] || HABS[k] || [nomeHab(k), ''];
+const fundo = t => `radial-gradient(circle at 50% 35%,${COR_TIPO[t]}cc,${COR_TIPO[t]} 45%,#14203f 105%)`;
+const tiposB = ts => `<div class="mkT">${ts.map(t => `<b style="background:${COR_TIPO[t]}">${t}</b>`).join('')}</div>`;
+const cartao = (d, pe = '', dados = '', extra = '') => `<div class="mkC mkP" ${dados} style="background:${fundo(ESPECIES[d].tipos[0])}">${extra}<img src="hd/home/${d}.webp" alt="" loading="lazy" draggable="false"><div class="mkN">${ESPECIES[d].nome}</div>${tiposB(ESPECIES[d].tipos)}${pe}</div>`;
+
+// ---------- FICHA ----------
+function ficha(d) {
+  d = +d; const e = ESPECIES[d], p = prog.poke[d]; if (!p) return abrir('col');
+  const bd = P.build(d), k = P.espDe(d), mg = MEGAS[k], ops = P.especiais(d), hk = mg && HAB_MEGA[mg.nome] || P.habDe(d), h = HAB(hk);
+  const val = st => { const s = statsL50(st, bd); return [s.hp, s.atk, s.def, s.spa, s.spd, s.spe]; }, v = val(e.st), vm = mg ? val(mg.st) : v;
+  const evo = P.caminhosLivres(d).length > 0, pr = evo && P.prontoEvo(d);
+  $('metaCorpo').innerHTML = `<div class="mk mkFicha">
+   ${cartao(d, `<div class="mkB2">${evo ? `<div class="mkB ${pr ? '' : 'b'}" id="bEvo">${pr ? 'Evolve' : `Evolve · ${P.lutasEvo(d)}/${P.EVO_LUTAS}`}</div>` : ''}<div class="mkB ${pr ? 'b' : ''}" id="bUsar">Use in Arena</div></div>`, '', `<b class="fav grande ${P.fav(d) ? 'on' : ''}" id="fFav" title="Favorite">★</b><b class="mkI" id="bTipos" title="Strengths and weaknesses">i</b>`)}
+   <div class="mkC mkW"><div class="mkH">Moves · tap to change</div>${P.golpesDe(d).map((n, i) => { const g = GOLPES[n] || {t: 'NORMAL'}, c = COR_TIPO[g.t]; return `<div class="mkG" data-i="${i}" style="background:linear-gradient(90deg,${c},${c}cc),#14203f"><div><div class="mkN">${n}</div><small>${descGolpe(n)}</small></div><i>${g.cat === 'S' ? '–' : g.pw || '–'}<small>POWER</small></i></div>`; }).join('')}</div>
+   <div class="mkC mkW"><div class="mkH">Special</div><div class="mkS n${ops.length}">${ops.map(([x, n]) => `<div class="${x === k ? 'on' : ''}" data-e="${x}">${n}</div>`).join('')}</div>
+    ${k === 'tera' ? `<div class="mkTe" id="bTera" style="--c:${COR_TIPO[P.teraDe(d)]}"><b>${P.teraDe(d)}</b><span>Change type</span></div>` : ''}
+    <div class="mkA"><b>${h[0]}</b><small>${h[1] || ''}</small></div>
+    <div class="mkSt">${P.NOMES_ST.map((n, i) => `<span>${n}</span><u><i style="width:${Math.min(100, vm[i] / 2.2)}%;background:${vm[i] >= 120 ? '#2EC973' : vm[i] >= 90 ? '#9BE000' : '#FFB13D'}"></i></u><b class="${vm[i] > v[i] ? 'up' : vm[i] < v[i] ? 'dn' : ''}">${vm[i]}</b>`).join('')}</div></div></div>`;
   const C = $('metaCorpo'), de = () => abrir('ficha', d);
   $('fFav').onclick = () => { const on = P.alternarFav(d); $('fFav').classList.toggle('on', on); aviso(on ? 'ADDED TO FAVORITES' : 'REMOVED FROM FAVORITES', on); };
-  for (const b of C.querySelectorAll('[data-p]')) b.onclick = () => { const r = P.spMais(d, +b.dataset.p); if (r) aviso(r); de(); };
-  for (const b of C.querySelectorAll('[data-m]')) b.onclick = () => { P.spMenos(d, +b.dataset.m); de(); };
-  for (const b of C.querySelectorAll('[data-ivp]')) b.onclick = () => { const r = P.ivMais(d, +b.dataset.ivp); if (r) aviso(r); de(); };
-  for (const b of C.querySelectorAll('[data-ivm]')) b.onclick = () => { P.ivMenos(d, +b.dataset.ivm); de(); };
-  for (const b of C.querySelectorAll('[data-iv]')) b.onclick = () => { if (p.iv[+b.dataset.iv] >= 31) return; confirmar(`Max ${P.NOMES_ST[+b.dataset.iv]} IV to 31 for ${P.custoIvMax(d, +b.dataset.iv)} TP?`, () => { const r = P.ivMax(d, +b.dataset.iv); if (r) aviso(r); else aviso('IV MAXED', 1); de(); }); };
-  for (const b of C.querySelectorAll('.gl .trc')) b.onclick = () => escolherGolpe(d, +b.dataset.i, known);
-  $('bNat').onclick = () => escolherNat(d);
-  if ($('bHab')) $('bHab').onclick = () => escolherHab(d, A);
-  for (const b of $('metaCorpo').querySelectorAll('.espE .trChip')) b.onclick = () => { P.usarGmax(d, b.dataset.e === '1'); refazer('ficha', d); };
-  $('bTera').onclick = () => escolherTera(d);
-  $('bItem').onclick = () => escolherItem(d);
-  if ($('bUsar')) $('bUsar').onclick = () => J.irArena(d);
-  if ($('bCura')) $('bCura').onclick = () => { const r = P.curar(d); if (r) aviso(r); else aviso('HEALED', 1); de(); };
-  if ($('bEvo')) $('bEvo').onclick = () => arvoreEvo(d);
+  $('bTipos').onclick = () => { const x = contra(mg ? mg.tipos : e.tipos), l = (t, a) => a.length ? `<div class="mkH">${t}</div>${tiposB(a)}` : ''; modal(`<div class="h tit">${e.nome}</div><div class="mkCt">${l('Strong against', x.forte)}${l('Weak against', x.fraco)}${l('Immune to', x.imune)}<div class="mut">${p.lutas} battles · ${p.v} wins · ${p.ko} KOs</div></div>`, () => {}); };
+  for (const b of C.querySelectorAll('.mkG')) b.onclick = async () => { const A = await carregarAprende(); escolherGolpe(d, +b.dataset.i, (A.APRENDE[d] || []).filter(n => GOLPES[n])); };
+  for (const b of C.querySelectorAll('[data-e]')) b.onclick = () => { P.usarEsp(d, b.dataset.e); de(); };
+  if ($('bTera')) $('bTera').onclick = () => escolherTera(d);
+  $('bUsar').onclick = () => J.irArena(d);
+  if ($('bEvo')) $('bEvo').onclick = () => opcoesEvo(d, t => abrir('ficha', t));
 }
+
 function modal(html, ligacoes, fixo) {
   const m = $('modalMeta'); const solto = html.includes('pvL');   // v184: o miolo rola e o Close fica embaixo (sticky com zoom sai do lugar no Safari e cobria o Confirm)
   m.innerHTML = `<div class="glass cx ${solto ? '' : 'cxR'}">${solto ? html : `<div class="rola">${html}</div>`}<div class="btn vid fechar">Close</div></div>`; m.classList.add('on'); m.classList.toggle('fixo', !!fixo);
   m.querySelector('.fechar').onclick = () => m.classList.remove('on'); m.onclick = ev => { if (ev.target === m && !fixo) m.classList.remove('on'); };
   ligacoes(m); return () => m.classList.remove('on', 'fixo');
 }
-// ---------- v99: árvore de evolução da família ----------
-const icoEvo = k => k === 'cabo' ? '<em class="icoCabo"></em>' : `<img class="icoEvo" src="hd/it/evo/${k}.webp" alt="">`;
-function linhaReq(d, r, minha) {
-  const ps = P.partesEvo(d, r), ls = ps.map(x => `<div class="rq ${minha && x.ok ? 'ok' : ''}">${x.k === 'p' || x.k === 'i' ? icoEvo(r[x.k]) : x.k === 't' ? icoEvo('cabo') : ''}<span>${x.txt}</span>${minha && x.meta ? `<b>${x.cur}/${x.meta}</b>` : ''}${minha && x.ok ? '<i>✓</i>' : ''}</div>`);
-  if (r.ou) { const b = Math.min(prog.batalhas[d] || 0, r.ou); ls.push(`<div class="rq ou ${minha && b >= r.ou ? 'ok' : ''}"><span>or battle ${r.ou} times</span>${minha ? `<b>${b}/${r.ou}</b>` : ''}</div>`); }
-  if (r.bonus && ESPECIES[r.bonus]) ls.push(`<div class="rq ou"><span>${ESPECIES[r.bonus].nome} joins too</span></div>`);
-  return ls.join('');
-}
-function noEvo(x, d, seta) {
-  const e = ESPECIES[x], eu = x === +d, dono = P.tem(x) && !eu, minha = seta && seta.de === +d;
-  let acao = '';
-  if (minha) {
-    const c = {alvo: x, r: seta.r}, est = P.estadoEvo(d, c), ps = P.partesEvo(d, seta.r);
-    if (est === 'pronto' || est === 'ou') acao = `<div class="btn volt mini" data-ev="${x}">Evolve</div>`;
-    else if (est === 'compra') { const cp = ps.filter(q => !q.ok).map(q => q.compra); acao = `<div class="btn volt mini" data-cp="${x}">${cp.map(q => q.nome).join(' + ')} · ${cp.reduce((a, q) => a + q.m, 0)}</div>`; }
-    else { const g = ps.find(q => q.compra && q.compra.seg); if (g) acao = `<div class="btn vid mini" data-dar="${x}|${g.compra.k}">Give ${g.compra.nome} · ${g.compra.m}</div>`; }
-    if (dono) acao = '';
-  }
-  return `<div class="nEvo ${eu ? 'eu' : ''} ${minha ? 'minha' : ''}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${x}.webp" alt=""><div class="nm">${e.nome}</div>
-    ${eu ? '<div class="tag">THIS ONE</div>' : dono ? '<div class="tag dono">OWNED</div>' : ''}${seta ? `<div class="rqs">${linhaReq(d, seta.r, minha)}</div>` : ''}${acao}</div>`;
-}
-function arvoreEvo(d) {
-  const F = P.familia(d), setaDe = x => F.setas.find(s => s.alvo === x);
-  const html = `<div class="h tit">Evolution</div><div class="mut" style="margin-bottom:12px">Each card shows how to get there. Stones and the Link Cable are bought here.</div>
-   <div class="arv">${F.est.map((col, i) => `${i ? '<div class="arvSeta"></div>' : ''}<div class="arvCol ${col.length > 4 ? 'duas' : ''}">${col.map(x => noEvo(x, d, setaDe(x))).join('')}</div>`).join('')}</div>`;
-  const f = modal(html, m => {
-    for (const b of m.querySelectorAll('[data-ev]')) b.onclick = () => { f(); prog.fila.push({t: 'evo', d, alvo: +b.dataset.ev}); P.salvar(); seguirFila(); };
-    for (const b of m.querySelectorAll('[data-cp]')) b.onclick = () => { const a = +b.dataset.cp; confirmar(`${b.textContent.replace(/ · (\d+)$/, ' for $1 coins')} on ${ESPECIES[d].nome}?`, () => { const r = P.comprarEvo(d, a); if (r) return aviso(r); prog.fila.push({t: 'evo', d, alvo: a}); P.salvar(); seguirFila(); }); };
-    for (const b of m.querySelectorAll('[data-dar]')) b.onclick = () => { const [a, k] = b.dataset.dar.split('|'); confirmar(`Give ${P.OBJ_EVO[k].nome} to ${ESPECIES[d].nome} for ${P.OBJ_EVO[k].m} coins?`, () => { const r = P.darObjEvo(d, k); if (r) aviso(r); else aviso(`${P.OBJ_EVO[k].nome.toUpperCase()} GIVEN · WIN BATTLES HOLDING IT`, 1); abrir('ficha', d); arvoreEvo(d); }); };
+// ---------- evolução (v192): 2 batalhas ou moedas; quem tem vários caminhos mostra todos ----------
+function opcoesEvo(d, depois) {
+  const cs = P.caminhosLivres(d), n = P.lutasEvo(d);
+  if (cs.length === 1 && P.prontoEvo(d)) return evolucao(d, cs[0].alvo, () => depois(cs[0].alvo));
+  const f = modal(`<div class="h tit">Evolve ${ESPECIES[d].nome}</div><div class="mut" style="margin:-4px 0 14px">${P.prontoEvo(d) ? cs.length > 1 ? 'Choose one.' : '' : `${n} / ${P.EVO_LUTAS} battles. Play ${P.EVO_LUTAS - n} more, win or lose, or evolve now with coins.`}</div>
+   <div class="mkEv n${Math.min(4, cs.length)} ${cs.length > 4 ? 'mt' : ''}">${cs.map(({alvo: a}) => cartao(a, `<div class="mkB" data-a="${a}">${P.prontoEvo(d, a) ? 'Evolve' : `<span><span class="mo"></span>${P.custoEvo(a)}</span>`}</div>`)).join('')}</div>`, m => {
+    for (const b of m.querySelectorAll('[data-a]')) b.onclick = () => { const a = +b.dataset.a; if (!P.prontoEvo(d, a)) { const r = P.comprarEvo(d, a); if (r) return aviso(r); } f(); evolucao(d, a, () => depois(a)); };
   });
 }
+export const evoluirDaLuta = (d, feito) => opcoesEvo(+d, feito);
 function confirmar(txt, sim) { const f = modal(`<div class="h tit">${txt}</div><div class="btn volt" id="mSim">Confirm</div>`, m => { m.querySelector('#mSim').onclick = () => { f(); sim(); }; }); }
 function escolherGolpe(d, i, known) {
   const gs = P.golpesDe(d), l = known.filter(n => !gs.includes(n));
   l.sort((a, b) => (GOLPES[b].cat !== 'S') - (GOLPES[a].cat !== 'S') || (GOLPES[b].pw || 0) - (GOLPES[a].pw || 0));
-  const f = modal(`<div class="h tit">Replace ${gs[i]} · ${P.CUSTO.golpe} TP</div><div class="mut" style="margin-bottom:12px">You have ${prog.tp} TP</div>
+  const f = modal(`<div class="h tit">Replace ${gs[i]}</div>
    <div class="pvG"><canvas width="1200" height="440"></canvas><div class="pvN"></div></div>
    <div class="listaG pvL">${l.map(n => `<div class="gl mini gl3" data-n="${n}" style="--c:${COR_TIPO[GOLPES[n].t]}"><b>${n}</b><small>${GOLPES[n].t} · ${infoGolpe(n)}</small><em>${descGolpe(n)}</em></div>`).join('') || '<div class="mut">No other moves.</div>'}</div><div class="btn volt desl" id="pvOk">Choose a move</div>`,
    m => { const cv = m.querySelector('.pvG canvas'), ok = m.querySelector('#pvOk'); let sel = null;
      const ver = n => { m.querySelector('.pvN').innerHTML = `<b style="--c:${COR_TIPO[GOLPES[n].t]}">${n}</b>`; J.previaGolpe && Promise.resolve(J.previaGolpe(d, n, cv)).catch(e => console.warn('previa', e)); }; ver(gs[i]);
-     for (const g of m.querySelectorAll('[data-n]')) g.onclick = () => { sel = g.dataset.n; for (const x of m.querySelectorAll('[data-n]')) x.classList.toggle('on', x === g); ok.classList.remove('desl'); ok.textContent = `Learn ${sel} · ${P.CUSTO.golpe} TP`; ver(sel); };
+     for (const g of m.querySelectorAll('[data-n]')) g.onclick = () => { sel = g.dataset.n; for (const x of m.querySelectorAll('[data-n]')) x.classList.toggle('on', x === g); ok.classList.remove('desl'); ok.textContent = `Learn ${sel}`; ver(sel); };
      ok.onclick = () => { if (!sel) return; const r = P.trocarGolpe(d, i, sel); f(); if (r) aviso(r); else aviso('MOVE LEARNED', 1); abrir('ficha', d); };
      const obs = new MutationObserver(() => { if (m.classList.contains('on') && m.contains(cv)) return; obs.disconnect(); if (!document.querySelector('.pvG')?.isConnected || !m.classList.contains('on')) J.previaGolpe && J.previaGolpe(); }); obs.observe(m, {attributes: true, attributeFilter: ['class'], childList: true}); });
-}
-const imgIt = k => `<img class="itIco" src="hd/it/${P.SEGURA[k].img}.webp" alt="">`;
-function itemFicha(d) {
-  const k = P.itemDe(d);
-  return `<div class="itF" id="bItem">${k ? `${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small>${megaInfo(k)}</div>` : `<div><b>None</b><small>${Object.keys(prog.segura).length ? 'Tap to give an item' : 'Buy held items in the Shop'}</small></div>`}<span class="trc">CHANGE</span></div>`;
-}
-function escolherItem(d) {
-  const meus = Object.keys(P.SEGURA).filter(k => P.temSegura(k) && (!P.SEGURA[k].mega || P.SEGURA[k].mega === +d)), at = P.itemDe(d);
-  const f = modal(`<div class="h tit">Held item · ${ESPECIES[d].nome}</div><div class="mut" style="margin-bottom:12px">Items you own can be held by any Pokémon (a Mega Stone only by its own Pokémon). Get more in the Shop.</div>
-   <div class="listaIt"><div class="itL ${!at ? 'on' : ''}" data-k=""><b>No item</b></div>${meus.map(k => `<div class="itL ${k === at ? 'on' : ''}" data-k="${k}">${imgIt(k)}<div><b>${P.SEGURA[k].nome}</b><small>${P.SEGURA[k].txt}</small>${megaInfo(k)}</div></div>`).join('')}</div>`,
-   m => { for (const g of m.querySelectorAll('[data-k]')) g.onclick = () => { P.equipar(d, g.dataset.k); f(); aviso(g.dataset.k ? `${P.SEGURA[g.dataset.k].nome.toUpperCase()} EQUIPPED` : 'ITEM REMOVED', 1); abrir('ficha', d); }; });
-}
-function escolherHab(d, A) {
-  const at = P.habDe(d);
-  const f = modal(`<div class="h tit">Change ability · ${P.CUSTO.hab} TP</div><div class="listaN">${P.habsDe(d).map(k => `<div class="nt ${k === at ? 'on' : ''}" data-h="${k}"><b>${(A.HABS[k] || [nomeHab(k)])[0]}</b><small>${(A.HABS[k] || [])[1] || ''}</small></div>`).join('')}</div>`,
-   m => { for (const g of m.querySelectorAll('[data-h]')) g.onclick = () => { if (g.dataset.h === at) return; const r = P.trocarHab(d, g.dataset.h); f(); if (r) aviso(r); else aviso('ABILITY CHANGED', 1); abrir('ficha', d); }; });
 }
 // v164: tipo Tera (18 tipos)
 function escolherTera(d) {
   const at = P.teraDe(d), nat = ESPECIES[d].tipos;
-  const f = modal(`<div class="h tit">Change Tera Type · ${P.CUSTO.tera} TP</div><div class="mut" style="margin-bottom:12px">When it Terastallizes, it becomes only this type. A type it already has makes those moves hit twice as hard instead of 1.5×.</div><div class="gTera">${Object.keys(COR_TIPO).map(t => `<div class="tT ${t === at ? 'on' : ''}" data-t="${t}" style="--c:${COR_TIPO[t]}">${t}${nat.includes(t) ? '<i>2×</i>' : ''}</div>`).join('')}</div>`,
-   m => { for (const g of m.querySelectorAll('[data-t]')) g.onclick = () => { if (g.dataset.t === at) return; const r = P.trocarTera(d, g.dataset.t); f(); if (r) aviso(r); else aviso('TERA TYPE CHANGED', 1); abrir('ficha', d); }; });
-}
-function escolherNat(d) {
-  const p = prog.poke[d];
-  const f = modal(`<div class="h tit">Change nature · ${P.CUSTO.nat} TP</div><div class="listaN">${Object.keys(NATUREZAS).map(n => `<div class="nt ${n === p.nat ? 'on' : ''}" data-n="${n}"><b>${n}</b><small>${descNat(n)}</small></div>`).join('')}</div>`,
-   m => { for (const g of m.querySelectorAll('[data-n]')) g.onclick = () => { if (g.dataset.n === p.nat) return; const r = P.trocarNat(d, g.dataset.n); f(); if (r) aviso(r); else aviso('NATURE CHANGED', 1); abrir('ficha', d); }; });
+  const f = modal(`<div class="h tit">Tera Type</div><div class="mut" style="margin-bottom:12px">When it Terastallizes, it becomes only this type. A type it already has makes those moves hit twice as hard instead of 1.5×.</div><div class="gTera">${Object.keys(COR_TIPO).map(t => `<div class="tT ${t === at ? 'on' : ''}" data-t="${t}" style="--c:${COR_TIPO[t]}">${t}${nat.includes(t) ? '<i>2×</i>' : ''}</div>`).join('')}</div>`,
+   m => { for (const g of m.querySelectorAll('[data-t]')) g.onclick = () => { if (g.dataset.t === at) return; P.trocarTera(d, g.dataset.t); f(); aviso('TERA TYPE CHANGED', 1); abrir('ficha', d); }; });
 }
 
 // ---------- SALA DE TREINO ----------
@@ -822,7 +744,7 @@ function inicio() {
     const l = pool.filter(d => (!iniTipo || ESPECIES[d].tipos.includes(iniTipo)) && (!q || ESPECIES[d].nome.toUpperCase().includes(q) || String(d) === q));
     $('gIni').innerHTML = l.map(d => { const e = ESPECIES[d]; return `<div class="cc" data-d="${d}" style="--g:${grad(e.tipos[0])}"><img src="hd/home/${d}.webp" loading="lazy" draggable="false">
       <div class="nm">${e.nome}</div><div class="nr">#${pad(d)}</div><div class="tp">${chips(e.tipos)}</div></div>`; }).join('') || '<div class="mut vazio">No Pokémon found.</div>';
-    $('gIni').onclick = ev => { const c = ev.target.closest('.cc'); if (!c) return;
+    $('gIni').onclick = ev => { const c = ev.target.closest('.mkCc'); if (!c) return;
       const d = +c.dataset.d; if (iniSel.includes(d)) iniSel = iniSel.filter(x => x !== d); else if (iniSel.length >= N) return aviso(`ALREADY ${N} PICKED`); else iniSel.push(d); marcar(); };
     marcar();
   };
@@ -837,78 +759,37 @@ function inicio() {
 
 // ---------- LOJA ----------
 function loja() {
-  const l = P.lojaHoje();
-  // v157 (pedido dele 15/12): o que já foi comprado some da loja; Pokémon que ele já teve (evoluiu e saiu da coleção) pode voltar, com a marca de capturado
-  const todas = Object.entries(P.SEGURA).filter(([, it]) => it.mega), pedras = todas.filter(([k, it]) => P.tem(it.mega) && !P.temSegura(k)), pedrasFora = todas.filter(([k, it]) => !P.tem(it.mega) && !P.temSegura(k)).length;
-  const ofs = l.of.filter(d => !l.vendido.includes(d) && !P.tem(d)), itens = Object.entries(P.SEGURA).filter(([k, it]) => !it.mega && !P.temSegura(k));
-  $('metaCorpo').innerHTML = `<div class="cab"><h1>Shop</h1><span class="mut cnt">${ofs.length} POKÉMON TODAY</span><div class="btn vid mini" id="bRenova" style="margin-left:auto"><span class="mo"></span>${P.MOEDAS_RENOVA} · New offers</div></div>
-   <div class="ofertas">${ofs.map(d => { const e = ESPECIES[d], cap = prog.reg && prog.reg[d]; return `<div class="of" style="--g:${grad(e.tipos[0])}">${cap ? '<i class="jaCap" title="Caught before"></i>' : ''}<img src="hd/home/${d}.webp"><div class="nm h">${e.nome}</div><div class="tp">${chips(e.tipos)}</div>
-     <div class="btn volt" data-b="${d}"><span class="mo"></span>${P.preco(d).toLocaleString('en')}</div></div>`; }).join('') || '<div class="mut vazio">You bought every offer today. Tap New offers for more.</div>'}</div>
-   <div class="sub" style="margin:22px 0 10px">HELD ITEMS <span class="mut">· BUY ONCE, ANY POKÉMON CAN HOLD IT</span></div>
-   <div class="segura">${itens.map(([k, it]) => `<div class="glass sg" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small></div><div class="btn volt mini"><span class="mo"></span>${it.m.toLocaleString('en')}</div></div>`).join('') || '<div class="mut">You own every held item.</div>'}</div>
-   <div class="sub" style="margin:22px 0 10px">MEGA STONES <span class="mut">· ONLY FOR POKÉMON YOU OWN · ${pedrasFora} MORE UNLOCK WITH NEW POKÉMON</span></div>
-   <div class="segura">${pedras.map(([k, it]) => `<div class="glass sg" data-s="${k}">${imgIt(k)}<div class="sgT"><b>${it.nome}</b><small>${it.txt}</small>${megaInfo(k)}</div><div class="btn volt mini"><span class="mo"></span>${it.m.toLocaleString('en')}</div></div>`).join('') || `<div class="mut">${pedrasFora ? 'Catch or buy a Pokémon that can Mega Evolve to see its stone here.' : 'You own every Mega Stone.'}</div>`}</div>
-   <div class="sub" style="margin:22px 0 10px">SUPPLIES</div>
-   <div class="itens">${Object.entries(P.ITENS).map(([k, it]) => `<div class="glass it"><div class="h">${it.nome}</div><div class="mut">${it.txt}</div><div class="btn vid mini" data-i="${k}"><span class="mo"></span>${it.m}</div></div>`).join('')}</div>`;
+  const l = P.lojaHoje(), ofs = l.of.filter(d => !l.vendido.includes(d) && !P.tem(d));   // v157 (pedido dele): o que já foi comprado some da loja
+  $('metaCorpo').innerHTML = `<div class="mkBarra"><b>Today in the shop</b><div class="mkB b" id="bRenova"><span>New offers · <span class="mo"></span>${P.MOEDAS_RENOVA}</span></div></div>
+   ${ofs.length ? `<div class="mk mkLoja ${ofs.length > 4 ? '' : 'uma'}">${ofs.map(d => cartao(d, `<div class="mkB" data-b="${d}"><span><span class="mo"></span>${P.preco(d).toLocaleString('en')}</span></div>`, '', prog.reg && prog.reg[d] ? '<i class="jaCap" title="Caught before"></i>' : '')).join('')}</div>` : '<div class="mk"><div class="mkC mkW mkVz">You bought every offer today. Tap New offers for more.</div></div>'}`;
   $('bRenova').onclick = () => confirmar(`New offers for ${P.MOEDAS_RENOVA} coins?`, () => { const r = P.renovarLoja(); if (r) aviso(r); abrir('loja'); });
   for (const b of $('metaCorpo').querySelectorAll('[data-b]')) b.onclick = () => { const d = +b.dataset.b; confirmar(`Buy ${ESPECIES[d].nome} for ${P.preco(d)} coins?`, () => { const r = P.comprar(d); if (r) aviso(r); else aviso(`${ESPECIES[d].nome.toUpperCase()} JOINED YOUR TEAM`, 1); abrir('loja'); }); };
-  for (const b of $('metaCorpo').querySelectorAll('[data-s]')) b.onclick = () => { const k = b.dataset.s, it = P.SEGURA[k]; if (P.temSegura(k)) return;
-    confirmar(`Buy ${it.nome} for ${it.m} coins?`, () => { const r = P.comprarSegura(k); if (r) aviso(r); else aviso(`${it.nome.toUpperCase()} · GIVE IT IN A POKÉMON'S PAGE`, 1); abrir('loja'); }); };
-  for (const b of $('metaCorpo').querySelectorAll('[data-i]')) b.onclick = () => {
-    const k = b.dataset.i;
-    if (k === 'tp1' || k === 'tp2') { const it = P.ITENS[k]; return confirmar(`Buy ${it.nome} for ${it.m} coins?`, () => { const r = P.usarItem(k); if (r) aviso(r); else aviso(it.txt.toUpperCase(), 1); abrir('loja'); }); }
-    const l2 = P.donos().filter(d => P.caminhos(d).some(c => c.r.b || c.r.ou));
-    const f = modal(`<div class="h tit">Give a Rare Candy to…</div><div class="gradeMini">${l2.map(x => `<div class="mn" data-d="${x}" style="--g:${grad(ESPECIES[x].tipos[0])}"><img src="hd/home/${x}.webp"><b>${ESPECIES[x].nome}</b></div>`).join('') || '<div class="mut">No Pokémon that can evolve.</div>'}</div>`,
-      m => { for (const c of m.querySelectorAll('[data-d]')) c.onclick = () => { const r = P.usarItem('doce', +c.dataset.d); f(); if (r) aviso(r); else aviso('+1 BATTLE', 1); if (prog.fila.length) seguirFila(); else abrir('loja'); }; });
-  };
 }
 
 // ---------- MISSÕES, CAPTURA E FAIXAS ----------
 function missoes() {
-  const ms = P.missoesHoje(), cap = P.capturaHoje(), fx = P.faixaDe(prog.pontos), prox = P.FAIXAS[fx.i + 1];
-  const cd = cap.dex && ESPECIES[cap.dex];
-  $('metaCorpo').innerHTML = `<div class="cab"><h1>Missions</h1></div>
-   <div class="colM"><div class="sub">TODAY</div>${ms.map(m => `<div class="glass ms"><div style="flex:1"><div class="h">${m.txt}</div><div class="bar"><i style="width:${m.n / m.alvo * 100}%"></i></div>
-     <div class="mut">${Math.min(m.n, m.alvo).toLocaleString('en')} / ${m.alvo.toLocaleString('en')} · <span class="mo"></span>${m.m} · ${m.tp} TP</div></div>
-     <div class="btn ${m.pego ? 'vid desl' : m.n >= m.alvo ? 'volt' : 'vid desl'} mini" data-m="${m.id}">${m.pego ? 'Claimed' : 'Claim'}</div></div>`).join('')}
-    <div class="sub" style="margin-top:22px">LEGENDARY SHARDS</div><div class="glass rk frag"><div style="display:flex;align-items:center;gap:14px"><div class="h" style="font-size:34px;color:var(--gold)">${Math.min(prog.frag, P.FRAG_META)} / ${P.FRAG_META}</div>
-     ${prog.frag >= P.FRAG_META && P.opcoesLendario().length ? '<div class="btn volt mini" id="bFrag" style="margin-left:auto">Choose a legendary</div>' : ''}</div>
-     <div class="bar" style="margin:8px 0 6px"><i style="width:${Math.min(100, prog.frag / P.FRAG_META * 100)}%;background:linear-gradient(90deg,#F2A900,#FFE9A0)"></i></div>
-     <div class="mut">1 shard per mission claimed · 2 per capture challenge won. ${P.FRAG_META} shards = pick 1 of 3 legendaries.</div></div>
-    <div class="sub" style="margin-top:22px">RANK</div><div class="glass rk"><div class="h rkN" style="--c:${fx.cor}">${fx.n}</div><div class="mut">${prog.pontos.toLocaleString('en')} PTS${prox ? ` · ${prox.min - prog.pontos} TO ${prox.n}` : ' · TOP RANK'}</div>
-     <div class="faixas">${P.FAIXAS.map((f, i) => `<span style="--c:${f.cor}" class="${i <= fx.i ? 'on' : ''}">${f.n}<small>${f.min}</small></span>`).join('')}</div>
-     <div class="mut" style="margin-top:8px">Reaching a new rank lets you choose 1 of 3 Pokémon.</div>
-     ${(() => { const tp = P.temporada(); if (tp) { P.salvar(); setTimeout(() => aviso(`SEASON ${tp.mes} ENDED · ${tp.faixa} · +${tp.moedas} COINS`, true), 300); } const fxm = P.FAIXAS[Math.min(P.FAIXAS.length - 1, (prog.temp && prog.temp.max) | 0)], u = prog.tempUlt;   // v126: temporada mensal
-       return `<div class="glass" style="margin-top:12px;padding:12px 14px;border-radius:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="mut" style="font-weight:700;letter-spacing:.06em">SEASON ENDS IN ${P.diasTemporada()} DAY${P.diasTemporada() > 1 ? 'S' : ''}</div>
-         <div class="mut" style="margin-left:auto">BEST RANK THIS MONTH <b class="rkP" style="--c:${fxm.cor}">${fxm.n}</b> · PRIZE <span class="mo"></span>${P.PREMIO_TEMP[P.FAIXAS.indexOf(fxm)]}</div>
-         ${u ? `<div class="mut" style="width:100%;font-size:12px">LAST SEASON (${u.mes}): ${u.faixa} · +${u.moedas} COINS</div>` : ''}</div>`; })()}
-     ${(() => { const r = P.resumoArena(20); return r.n ? `<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div class="mut">ARENA · LAST ${r.n}: <b style="color:var(--voltT)">${r.v}W</b> <b style="color:var(--coral)">${r.d}L</b>${r.e ? ` ${r.e}D` : ''} · ${Math.round(r.v / r.n * 100)}%</div><div class="btn vid mini" id="bLog" style="margin-left:auto">Copy log</div></div>` : ''; })()}</div>
-</div>
-   <div class="capt glass">${P.raidAberto() && !P.raidSemana().pego && P.raidSemana().dex ? raidHtml(true) : ''}${cd ? `<div class="sub" style="color:var(--coral)">CAPTURE CHALLENGE · TODAY</div><img src="hd/home/${cap.dex}.webp" class="${cap.pego ? '' : 'sil'}">
-     <div class="h nm">${cap.pego ? cd.nome : '???'}</div><div class="tp">${chips(cd.tipos)}</div>
-     <div class="mut">${cap.pego ? 'Caught! A new challenge comes tomorrow.' : `A wild boss with ${P.CHEFE_HP}× HP. Beat it 1v1 to catch it.`}</div>
-     ${cap.pego ? '' : `<div class="btn volt" id="bCap">Fight with ${ESPECIES[capLutador()].nome}</div><div class="mut" style="font-size:12px">Uses the first Pokémon of your Arena team</div>`}` : '<div class="mut">No challenge today.</div>'}
-     ${P.raidAberto() && !P.raidSemana().pego && P.raidSemana().dex ? '' : raidHtml()}</div>`;
-  for (const b of $('metaCorpo').querySelectorAll('[data-m]')) b.onclick = () => { const it = P.pegarMissao(b.dataset.m); aviso(it ? `ALL DONE · NEW HELD ITEM: ${P.SEGURA[it].nome.toUpperCase()}` : 'REWARD CLAIMED', 1); abrir('missoes'); };
-  if ($('bRaid')) $('bRaid').onclick = () => { const d = capLutador(), x = P.raidSemana(); if (P.descansa(d)) return aviso(`${ESPECIES[d].nome.toUpperCase()} IS RESTING`);
-    if (!P.usarTentativaRaid()) return aviso('NO TRIES LEFT'); J.iniciar([d], [x.dex], {chefe: x.dex, raid: true}); };
+  const ms = P.missoesHoje(), cap = P.capturaHoje(), fx = P.faixaDe(prog.pontos), prox = P.FAIXAS[fx.i + 1], x = P.raidSemana(), ab = P.raidAberto(), resta = P.RAID_TENTATIVAS - x.tent;
+  const tp = P.temporada(); if (tp) { P.salvar(); setTimeout(() => aviso(`SEASON ${tp.mes} ENDED · ${tp.faixa} · +${tp.moedas} COINS`, true), 300); }
+  const chefe = (tit, d, ve, txt, bt) => `<div class="mkC mkW"><div class="mkH">${tit}</div>${d ? `<div class="mkC mkP" style="background:${fundo(ESPECIES[d].tipos[0])}"><img class="${ve ? '' : 'mkSil'}" src="hd/home/${d}.webp" alt="" draggable="false"><div class="mkN">${ve ? ESPECIES[d].nome : '???'}</div>${tiposB(ESPECIES[d].tipos)}</div>` : '<div class="mkC mkVz">You caught them all!</div>'}${bt || `<div class="mkB off">${txt}</div>`}</div>`;
+  const lut = ESPECIES[capLutador()].nome, le = P.opcoesLendario().length;
+  $('metaCorpo').innerHTML = `<div class="mk mkMis">
+   <div class="mkC mkW"><div class="mkH">Today</div>${ms.map(m => `<div class="mkM"><b>${m.txt}</b><div class="mkL"><i style="width:${Math.min(100, m.n / m.alvo * 100)}%"></i></div>${m.pego ? '<small>Claimed</small>' : m.n >= m.alvo ? `<div class="mkB" data-m="${m.id}"><span>Claim · <span class="mo"></span>${m.m}</span></div>` : `<small>${m.n.toLocaleString('en')} / ${m.alvo.toLocaleString('en')} · <span class="mo"></span>${m.m} + 1 shard</small>`}</div>`).join('')}</div>
+   ${chefe('Legendary raid', x.dex, x.pego || ab, x.pego ? 'Caught this week' : !ab ? 'Opens on Saturday' : 'No tries left', x.dex && ab && !x.pego && resta > 0 ? `<div class="mkB" id="bRaid">Fight · ${resta} ${resta > 1 ? 'tries' : 'try'}</div>` : '')}
+   ${chefe('Capture of the day', cap.dex, cap.pego, cap.dex ? 'Caught today' : 'None today', cap.dex && !cap.pego ? '<div class="mkB" id="bCap">Fight</div>' : '')}
+   <div class="mkC mkW mkR" id="bRank"><b style="color:${fx.cor};filter:brightness(.72)">${fx.n}</b><div class="mkL"><i style="width:${prox ? Math.max(0, Math.min(100, (prog.pontos - fx.min) / (prox.min - fx.min) * 100)) : 100}%"></i></div><small>${prox ? `${(prox.min - prog.pontos).toLocaleString('en')} points to ${prox.n}` : 'Top rank'} · details</small></div>
+   <div class="mkC mkW mkR"><b>Shards ${Math.min(prog.frag, P.FRAG_META)} / ${P.FRAG_META}</b>${prog.frag >= P.FRAG_META && le ? '<div class="mkB" id="bFrag">Choose a legendary</div>' : `<div class="mkL"><i style="width:${Math.min(100, prog.frag / P.FRAG_META * 100)}%;background:#F2A900"></i></div><small>${P.FRAG_META} shards = 1 legendary</small>`}</div>
+   <div class="mkC mkW mkR"><b>Your fighter</b><small>${lut}, the first of your Arena team, fights raids and captures</small></div></div>`;
+  for (const b of $('metaCorpo').querySelectorAll('[data-m]')) b.onclick = () => { const tudo = P.pegarMissao(b.dataset.m); aviso(tudo ? `ALL DONE · BONUS +${P.PREMIO_EXTRA.m} COINS AND ${P.PREMIO_EXTRA.f} SHARD` : 'REWARD CLAIMED', 1); abrir('missoes'); };
+  $('bRank').onclick = () => { const u = prog.tempUlt, fm = P.FAIXAS[Math.min(P.FAIXAS.length - 1, (prog.temp && prog.temp.max) | 0)], r = P.resumoArena(20);
+    const f = modal(`<div class="h tit">${fx.n} · ${prog.pontos.toLocaleString('en')} points</div><div class="mkFx">${P.FAIXAS.map((q, i) => `<div class="${i <= fx.i ? 'on' : ''}" style="--c:${q.cor}"><b>${q.n}</b><small>${q.min.toLocaleString('en')}</small></div>`).join('')}</div>
+     <div class="mut">Each new rank lets you choose 1 of 3 Pokémon.<br>Season ends in ${P.diasTemporada()} day${P.diasTemporada() > 1 ? 's' : ''} · best this month: ${fm.n} · prize ${P.PREMIO_TEMP[P.FAIXAS.indexOf(fm)]} coins${u ? `<br>Last season: ${u.faixa} · +${u.moedas} coins` : ''}${r.n ? `<br>Last ${r.n} Arena battles: ${r.v} wins, ${r.d} losses` : ''}</div>${r.n ? '<div class="btn vid mini" id="bLog" style="margin:12px auto 0">Copy log</div>' : ''}`, m => {
+      const b = m.querySelector('#bLog'); if (b) b.onclick = () => { const txt = JSON.stringify({v: 1, pontos: prog.pontos, hist: prog.hist || []}); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => aviso('ARENA LOG COPIED'), () => aviso('COULD NOT COPY')); }; }); };
+  if ($('bRaid')) $('bRaid').onclick = () => { const d = capLutador(); if (!P.usarTentativaRaid()) return aviso('NO TRIES LEFT'); J.iniciar([d], [x.dex], {chefe: x.dex, raid: true}); };
   if ($('bFrag')) $('bFrag').onclick = () => { const op = P.opcoesLendario();
-    const f = modal(`<div class="h tit">Choose a legendary</div><div class="mut" style="margin:-4px 0 14px">${P.FRAG_META} shards</div><div class="gradeMini lendOp">${op.map(d => `<div class="mn" data-l="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp"><b>${ESPECIES[d].nome}</b></div>`).join('')}</div>`, m => {
+    const f = modal(`<div class="h tit">Choose a legendary</div><div class="mkEv n${Math.min(4, op.length)}">${op.map(d => cartao(d, '<div class="mkB">Choose</div>', `data-l="${d}"`)).join('')}</div>`, m => {
       for (const b of m.querySelectorAll('[data-l]')) b.onclick = () => confirmar(`Take ${ESPECIES[b.dataset.l].nome}?`, () => { const r = P.trocarFragmentos(b.dataset.l); if (r) return aviso(r); f(); aviso(`${ESPECIES[b.dataset.l].nome.toUpperCase()} JOINED YOUR TEAM`, 1); abrir('missoes'); });
     }); };
-  if ($('bLog')) $('bLog').onclick = () => { const txt = JSON.stringify({v: 1, pontos: prog.pontos, hist: prog.hist || []});   // v124: para mandar o histórico da Arena
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => aviso('ARENA LOG COPIED'), () => aviso('COULD NOT COPY')); };
-  if ($('bCap')) $('bCap').onclick = () => { const d = capLutador(); if (P.descansa(d)) return aviso(`${ESPECIES[d].nome.toUpperCase()} IS RESTING`); J.iniciar([d], [cap.dex], {chefe: cap.dex}); };
-}
-function raidHtml(topo) {
-  const x = P.raidSemana(), d = x.dex && ESPECIES[x.dex], ab = P.raidAberto(), resta = P.RAID_TENTATIVAS - x.tent;
-  if (!d) return '<div class="raid"><div class="sub" style="color:var(--gold)">LEGENDARY RAID</div><div class="mut">You caught every legendary!</div></div>';
-  const corpo = x.pego ? '<div class="mut">Caught! A new legendary comes next week.</div>'
-    : !ab ? '<div class="mut">Opens Saturday and Sunday · 3 tries</div>'
-    : resta <= 0 ? '<div class="mut">No tries left · a new raid comes next weekend</div>'
-    : `<div class="mut">A legendary boss with ${P.RAID_HP}× HP. Beat it 1v1 to catch it.</div><div class="btn volt" id="bRaid">Fight with ${ESPECIES[capLutador()].nome} · ${resta}/${P.RAID_TENTATIVAS}</div>`;
-  return `<div class="raid${topo ? ' topo' : ''}"><div class="sub" style="color:var(--gold)">LEGENDARY RAID · THIS WEEKEND</div><img src="hd/home/${x.dex}.webp" class="${x.pego || ab ? '' : 'sil'}">
-   <div class="h nm">${x.pego || ab ? d.nome : '???'}</div><div class="tp">${chips(d.tipos)}</div>${corpo}</div>`;
+  if ($('bCap')) $('bCap').onclick = () => J.iniciar([capLutador()], [cap.dex], {chefe: cap.dex});
 }
 function capLutador() { const tm = JSON.parse(localStorage.getItem(P.K_TIME) || '[]').filter(P.tem); const l = tm.length ? tm : P.donos(); return l.find(d => !P.descansa(d)) || l[0]; }
 
@@ -917,32 +798,30 @@ export function seguirFila() {
   clearInterval(relogio);
   const x = prog.fila.shift(); P.salvar();
   if (!x) return J.irArena();
-  if (x.t === 'faixa') return premio(x.i, x.item);
-  if (x.t === 'evo' && P.prontoEvo(x.d, x.alvo)) return evolucao(x.d, x.alvo ?? P.caminhos(x.d).find(c => P.prontoEvo(x.d, c.alvo)).alvo);
-  seguirFila();
+  if (x.t === 'faixa') return premio(x.i, x.extra);
+    seguirFila();
 }
-function premio(i, item) {
+function premio(i, extra) {
   const f = P.FAIXAS[i]; let pool = P.poolFaixa(i).filter(d => !P.tem(d)); const op = [];
   while (op.length < 3 && pool.length) op.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  if (!op.length) { prog.tp += 100; P.salvar(); aviso(item ? `+100 TP · ${P.SEGURA[item].nome.toUpperCase()}` : '+100 TP', 1); return seguirFila(); }
+  if (!op.length) { prog.moedas += 200; P.salvar(); aviso('NEW RANK · +200 COINS', 1); return seguirFila(); }
   const s = $('evo'); s.innerHTML = `<div class="bg" style="background-image:url(fundos/estadio.jpg);filter:blur(5px) brightness(.45)"></div>
-   <div class="prem"><div class="mut h" style="font-size:22px">NEW RANK REACHED</div><h1 style="color:${f.cor};font-size:96px">${f.n}</h1>${item && P.SEGURA[item] ? `<div class="itGanho" style="justify-content:center;margin:0 0 18px">${imgIt(item)}BONUS HELD ITEM · ${P.SEGURA[item].nome.toUpperCase()}</div>` : ''}<div class="h" style="font-size:30px;margin-bottom:28px">Choose 1 Pokémon</div>
+   <div class="prem"><div class="mut h" style="font-size:22px">NEW RANK REACHED</div><h1 style="color:${f.cor};font-size:96px">${f.n}</h1>${extra ? `<div class="itGanho" style="justify-content:center;margin:0 0 18px">BONUS · +${P.PREMIO_EXTRA.m} COINS · +${P.PREMIO_EXTRA.f} LEGENDARY SHARD</div>` : ''}<div class="h" style="font-size:30px;margin-bottom:28px">Choose 1 Pokémon</div>
    <div class="ofertas">${op.map(d => `<div class="of pk" data-d="${d}" style="--g:${grad(ESPECIES[d].tipos[0])}"><img src="hd/home/${d}.webp"><div class="nm h">${ESPECIES[d].nome}</div><div class="tp">${chips(ESPECIES[d].tipos)}</div></div>`).join('')}</div></div>`;
   telaEvo();
   for (const c of s.querySelectorAll('[data-d]')) c.onclick = () => { P.ganhar(+c.dataset.d); P.salvar(); aviso(`${ESPECIES[+c.dataset.d].nome.toUpperCase()} JOINED YOUR TEAM`, 1); seguirFila(); };
 }
-function evolucao(d, t) {
+function evolucao(d, t, depois = seguirFila) {
   const e = ESPECIES[d], n = ESPECIES[t], s = $('evo');
   s.innerHTML = `<div class="bg" style="background-image:url(fundos/evolucao.jpg)"></div><div class="veu" style="background:radial-gradient(circle at 50% 45%,transparent 20%,rgba(4,6,12,.7))"></div>
    <div class="evoPalco"><img id="eA" src="hd/home/${d}.webp"><img id="eB" src="hd/home/${t}.webp"><div class="brilho"></div></div>
-   <div class="evoTxt glass" id="eTxt"><span class="h">What? ${e.nome} is evolving!</span><div class="btn vid mini" id="eParar">Stop</div></div>`;
+   <div class="evoTxt glass" id="eTxt"><span class="h">What? ${e.nome} is evolving!</span></div>`;
   telaEvo(); s.classList.add('anda'); s.classList.remove('feito');
-  const fim = setTimeout(() => {
+  setTimeout(() => {
     P.evoluir(d, t); s.classList.remove('anda'); s.classList.add('feito');
     $('eTxt').innerHTML = `<div style="text-align:center"><div class="h" style="font-size:42px;color:var(--volt)">Congratulations!</div><div style="font-size:22px;margin:6px 0 18px">Your ${e.nome} evolved into <b>${n.nome}</b>!</div><div class="btn volt" id="eOk">Continue</div></div>`;
-    $('eOk').onclick = seguirFila;
+    $('eOk').onclick = depois;
   }, 4200);
-  $('eParar').onclick = () => { clearTimeout(fim); prog.poke[d].semEvo = true; P.salvar(); s.classList.remove('anda'); aviso(`${e.nome.toUpperCase()} DID NOT EVOLVE`); setTimeout(seguirFila, 900); };
 }
 function telaEvo() { LV.passo('evolucao ou premio'); for (const s of document.querySelectorAll('.tela')) s.classList.toggle('on', s.id === 'evo'); }
 // teste local da troca: duas abas em 127.0.0.1 com ?livre&conta=a&troca=host&sala=X e ?livre&conta=b&troca=guest&sala=X

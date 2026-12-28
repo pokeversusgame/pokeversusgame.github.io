@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <script>/* v186: se o jogo não terminar de abrir em 20 s, recarrega uma única vez */setTimeout(function(){try{if(!window.__arena&&navigator.onLine&&!document.hidden&&!sessionStorage.getItem('pvRe')&&!/importar/.test(location.search)){sessionStorage.setItem('pvRe','1');location.reload()}}catch(e){}},20000)</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=191">
+<link rel="stylesheet" href="estilo.css?v=192">
 </head><body>
 <div id="palco">
 
@@ -34,9 +34,9 @@
   <div style="flex:1"><div class="h" id="escNome" style="font-size:30px">—</div>
    <div class="mut" id="escInfo" style="font-size:14px;font-weight:600">Pick a Pokémon above</div></div>
   <div class="slots" id="slots"></div>
-  <div class="mut soToque" style="font-size:13px;font-weight:700;text-align:right;line-height:1.6;margin-right:16px">LEFT THUMB · MOVE<br>RIGHT · MOVES, DODGE, JUMP</div>
+  <div class="mut soToque" style="font-size:13px;font-weight:700;text-align:right;line-height:1.6;margin-right:16px">LEFT THUMB · MOVE<br>RIGHT · MOVES, JUMP</div>
   <div class="mut soTeclado" style="font-size:13px;font-weight:700;text-align:right;line-height:1.6;margin-right:16px">
-   MOVE · WASD / ARROWS<br>MOVES · 1 2 3 4 OR H J K L<br>DODGE · SHIFT &nbsp; JUMP / FLY · SPACE<br><span id="dicaTroca">SWITCH · TAB</span></div>
+   MOVE · WASD / ARROWS<br>MOVES · 1 2 3 4 OR H J K L<br>JUMP / FLY · SPACE<br><span id="dicaTroca">SWITCH · TAB</span></div>
   <div class="btn volt" id="lutar">Fight</div>
  </div>
 </section>
@@ -64,7 +64,7 @@
  <div class="aviso" id="aviso"></div>
  <!-- controles de toque (toque.js; só aparecem em celular/tablet) -->
  <div id="tqZona"></div><div id="tqStick"><i></i></div>
- <div class="tqBt" id="tqEsq">DODGE</div><div class="tqBt" id="tqPulo">JUMP</div><div class="tqBt peq" id="tqTroca">SWITCH</div><div class="tqBt peq" id="tqMega">MEGA</div><div id="tqPausa"><b></b><b></b></div>
+ <div class="tqBt" id="tqPulo">JUMP</div><div class="tqBt peq" id="tqTroca">SWITCH</div><div class="tqBt peq" id="tqMega">MEGA</div><div id="tqPausa"><b></b><b></b></div>
  <div class="pausa" id="pausa"><div class="glass cx"><div class="tit">PAUSED</div><div class="sub">The fight is frozen</div>
   <div class="btn volt op" data-p="0">Resume</div><div class="btn vid op" data-p="1">Music: On</div><div class="btn vid op" data-p="2">Flashes &amp; shaking: Full</div><div class="btn vid op" data-p="3">Move effects: Full</div><div class="btn vid op" data-p="4">Camera: Far</div><div class="btn vid op" data-p="5">Leave match</div>
   <div class="dica">ESC resume · ↑ ↓ choose · ENTER confirm</div></div></div>
@@ -84,7 +84,7 @@
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>/* v101: endereço novo. ?importar = recebe o progresso salvo no endereço antigo (só cópia; nunca sobrescreve) */
 (function(){var q=new URLSearchParams(location.search);
-function jogar(){var s=document.createElement('script');s.type='module';s.src='conta.js?v=191';document.body.appendChild(s)}
+function jogar(){var s=document.createElement('script');s.type='module';s.src='conta.js?v=192';document.body.appendChild(s)}
 if(!q.has('importar')||!window.opener){jogar();return}
 var ANT='https://medtechbr.com.br',ok=false;
 document.body.insertAdjacentHTML('beforeend','<div id="importa" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0B0E14;color:#fff;font:800 22px system-ui,sans-serif;text-align:center;padding:24px">Bringing your progress\u2026</div>');

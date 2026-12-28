@@ -411,7 +411,7 @@ let ULT = null;   // último golpe de pilares (nome) para diferenciar Rock Tomb
 function mkPilar(ev) {
   const nome = ULT ? ULT.g.nome : 'Stone Edge', rock = nome === 'Rock Tomb', x = ev.x, y = ev.y, r = ev.r;
   const q = LREF && LREF.pedras ? LREF.pedras.find(p => p.pilar && p.estado < 2 && Math.abs(p.x - x) < 1.5 && Math.abs(p.y - y) < 1.5) : null;
-  const H = clamp(r * (rock ? 3.6 : 6.2), rock ? 130 : 190, rock ? 200 : 310), w = 2.3 * r, P = rock ? PL.ROCK : (ev.t === 'ROCK' ? PL.ROCK : pl(ev.t));
+  const H = clamp(r * (rock ? 2.6 : 3.9), rock ? 90 : 120, rock ? 135 : 195), w = 1.7 * r, P = rock ? PL.ROCK : (ev.t === 'ROCK' ? PL.ROCK : pl(ev.t));
   const sp = rock ? [{ dx: 0, w, H, l: 0, d: 0 }, { dx: -r * .9, w: w * .6, H: H * .6, l: -4, d: .05 }, { dx: r * .9, w: w * .6, H: H * .55, l: 4, d: .08 }, { dx: r * .3, w: w * .5, H: H * .4, l: 2, d: .1 }]
     : [{ dx: 0, w, H, l: rr(-10, 10), d: 0 }, { dx: -r * .95, w: w * .55, H: H * .62, l: -14, d: .04 }, { dx: r * .95, w: w * .5, H: H * .5, l: 16, d: .07 }, { dx: -r * .35, w: w * .32, H: H * .34, l: -6, d: .1 }, { dx: r * .5, w: w * .28, H: H * .28, l: 8, d: .12 }];
   const cr = []; for (let i = 0; i < 7; i++) { let a = i / 7 * TAU + rr(-.25, .25), px = 0, py = 0; const pts = [[0, 0]]; const len = r * rr(2, 3.4); for (let d = 0; d < len; d += 18) { a += rr(-.4, .4); px += cos(a) * 18; py += sin(a) * 18 * YR; pts.push([px, py]); } cr.push(pts); }

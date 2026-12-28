@@ -1,10 +1,10 @@
 // Alvorada Arena — progresso do jogador (só neste aparelho, localStorage).
-// 11/12: coleção (Pokémon que você tem), treino por pontos no estilo Champions (TP ganhos em lutas e missões,
-// gastos em pontos de atributo, IV, natureza e golpes), evolução por batalhas, Centro Pokémon, faixas, missões, loja e captura.
+// v192 (pedido dele 28/12): sem EV, IV, natureza, itens e pontos de treino. Cada Pokémon tem força e habilidade fixas; Mega, Gigantamax ou Tera
+// é só escolher na ficha; evolui em 2 batalhas ou com moedas. Coleção, faixas, missões, loja, captura e raide continuam.
 import {ESPECIES, MEGAS, GOLPES, COR_TIPO} from './dados.js';
 import {NATUREZAS} from './motor.js';
 import {EVOS, OBJ_EVO, CABO} from './evolucoes.js';
-import {HAB_ESP} from './habil_dados.js';
+import {HAB_FIXA} from './habil_fixa.js';
 import {ROUPAS, roupaValida, LIGA, LIGA_REVANCHE, TITULOS, corValida, tituloValido, poseValida} from './treinadores.js';
 export {EVOS, OBJ_EVO, CABO};
 
@@ -22,9 +22,8 @@ export const aoSalvar = f => ouvintes.push(f);
 export const salvar = () => { prog.salvoEm = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(prog)); } catch (e) { console.warn('salvar', e); } for (const f of ouvintes) try { f(prog); } catch (e) { console.warn('salvar', e); } };   // v187: sem espaço no aparelho o jogo não para no fim da luta
 
 // ---------- regras (números provisórios) ----------
-export const SP_MAX = 32, SP_TOTAL = 66;                       // pontos de atributo: até 32 num atributo, 66 no total (1 ponto = 8 EVs)
-export const CUSTO = {sp: 1, iv: 2, nat: 60, golpe: 25, hab: 40, tera: 40};      // em TP
-export const TP_LUTA = {v: 50, e: 25, d: 15}, TP_INICIAL = 300;   // v157: antes 30/15/10
+export const SP_MAX = 32, SP_TOTAL = 66;                       // força fixa: até 32 num atributo, 66 no total (1 ponto = 8 EVs)
+export const EVO_LUTAS = 2, PREMIO_EXTRA = {m: 150, f: 1};     // v192: batalhas para evoluir; prêmio que entrou no lugar dos itens
 export const MOEDAS_CURA = 30, DESCANSO_MS = 15 * 60e3, CHEFE_HP = 2.2, RAID_HP = 3, RAID_TENTATIVAS = 3, FRAG_META = 10;
 export const NOMES_ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPEED'];
 export const N_INICIAIS = 6;   // v157 (pedido dele 15/12): 6 iniciais, com sorteio
@@ -58,8 +57,8 @@ export function poolFaixa(i) {
 
 // ---------- criação e migração ----------
 const sorteio = n => Math.floor(Math.random() * n);
-const NAT = Object.keys(NATUREZAS);
-export function novoPoke() { return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), sp: [0, 0, 0, 0, 0, 0], spComprados: 0, nat: NAT[sorteio(NAT.length)], golpes: null, xp: 0, v: 0, ko: 0, lutas: 0}; }
+// iv, sp e nat ficam no save só para as versões antigas e a troca entre amigos lerem; a luta usa forca(d)
+export function novoPoke() { return {iv: [31, 31, 31, 31, 31, 31], sp: [0, 0, 0, 0, 0, 0], spComprados: 0, nat: 'Hardy', golpes: null, xp: 0, v: 0, ko: 0, lutas: 0}; }
 export function ganhar(d) { d = +d; if (!ESPECIES[d]) return; if (!prog.poke[d]) prog.poke[d] = novoPoke(); prog.reg[d] = 1; if (prog.batalhas[d] == null) prog.batalhas[d] = 0; }
 if (!prog.poke) { prog.poke = {}; prog.reg = {}; prog.escolher = true; prog.faixaPaga = faixaDe(prog.pontos).i; }   // conta nova: escolhe os 6
 
@@ -90,44 +89,44 @@ for (const k of Object.keys(prog.online.times)) if (![1, 3, 6].includes(+k)) del
 prog.ocultoOnline = prog.ocultoOnline === true;   // v146 (decisão dele 14/12): cada um pode esconder dos outros que está online
 prog.treinador ??= {roupa: 'm0', comprados: []}; if (!roupaValida(prog.treinador.roupa)) prog.treinador.roupa = 'm0'; if (!Array.isArray(prog.treinador.comprados)) prog.treinador.comprados = [];
 prog.treinador.cor = corValida(prog.treinador.cor) ? (prog.treinador.cor || null) : null; if (!tituloValido(prog.treinador.titulo)) prog.treinador.titulo = 'trainer'; if (!poseValida(prog.treinador.pose)) prog.treinador.pose = 'pulo';   // v138 editor
-prog.fav ??= {}; prog.tp ??= TP_INICIAL; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
+prog.fav ??= {}; prog.tp ??= 0; prog.reg ??= {}; prog.fila ??= []; prog.faixaPaga ??= 0; prog.missoes ??= null; prog.captura ??= null; prog.raid ??= null; prog.segura ??= {}; prog.frag ??= 0; prog.fragUsados ??= 0; prog.loja ??= null;
+// ---------- v192: devolução do que saiu do jogo (uma vez só, com cópia do save antigo antes) ----------
+const PRECO_ANTIGO = {leftovers: 300, lifeorb: 350, choiceband: 350, choicespecs: 350, choicescarf: 350, focussash: 250, sitrus: 200, assaultvest: 300, rockyhelmet: 250, eviolite: 250, lum: 200, expertbelt: 300};
+if (!prog.v192) {
+  const temAlgo = Object.keys(prog.poke).length > 0; let itens = 0, tp = Math.max(0, prog.tp | 0), evo = 0;
+  if (temAlgo) try { localStorage.setItem('dawnclash.antes192.' + CONTA, JSON.stringify(prog)); } catch (e) { console.warn('copia', e); }
+  for (const k in prog.segura) if (prog.segura[k]) itens += MEGAS[k] ? (MEGAS[k].lend ? 500 : 250) : PRECO_ANTIGO[k] || 150;
+  for (const d in prog.poke) { const p = prog.poke[d], pedra = p.item && MEGAS[p.item] && MEGAS[p.item].dex === +d && prog.segura[p.item];
+    tp += Math.max(0, p.spComprados | 0); if (p.segEvo && OBJ_EVO[p.segEvo]) evo += OBJ_EVO[p.segEvo].m;
+    p.esp = pedra ? p.item : p.gmax ? 'gmax' : 'tera'; delete p.semEvo; }
+  const m = temAlgo ? Math.round(itens + tp * .5 + evo) : 0; prog.moedas += m;
+  prog.v192 = {d: Date.now(), itens, tp, evo, m}; if (m) prog.aviso192 = m;
+}
 salvar();
 
 export const tem = d => !!prog.poke[d];
 export const donos = () => Object.keys(prog.poke).map(Number);
 
-// ---------- treino (pontos) ----------
-export function build(d) { const p = prog.poke[d]; if (!p) return null; return {iv: p.iv, ev: p.sp.map(s => Math.min(252, s * 8)), nat: p.nat, golpes: p.golpes || undefined, item: itemDe(d), hab: habDe(d), tera: teraDe(d), ...(p.gmax ? {gmax: true} : {})}; }
-export const gmaxDe = d => !!(prog.poke[d] && prog.poke[d].gmax);
-export function usarGmax(d, sim) { const p = prog.poke[d]; if (!p) return; if (sim) p.gmax = 1; else delete p.gmax; salvar(); }   // v183: o especial deste Pokémon, Terastal ou Gigantamax (livre, sem custo)
-// v165 tipo Tera: começa no primeiro tipo da espécie
+// ---------- força, habilidade e especial (v192) ----------
+// força de um Pokémon bem treinado, igual para todos os aparelhos: ataque principal, velocidade, vida e a melhor defesa
+export function forca(d) { const st = ESPECIES[d].st, sp = [10, 0, 0, 0, 0, 18]; sp[st[1] >= st[3] ? 1 : 3] = SP_MAX; sp[st[2] >= st[4] ? 2 : 4] = 6; return {iv: [31, 31, 31, 31, 31, 31], ev: sp.map(s => Math.min(252, s * 8)), nat: 'Hardy'}; }
+export const megasDe = d => Object.keys(MEGAS).filter(k => MEGAS[k].dex === +d);
+export const nomeMega = k => { const n = MEGAS[k].nome, f = / ([XYZ])$/.exec(n); return (n.startsWith('Primal') ? 'Primal' : 'Mega') + (f ? ' ' + f[1] : ''); };
+// opções do especial: [chave, nome]; a Mega usa a chave da tabela MEGAS
+export const especiais = d => [...megasDe(d).sort().map(k => [k, nomeMega(k)]), ['gmax', 'Gigantamax'], ['tera', 'Tera']];
+export function espDe(d) { const p = prog.poke[d], e = p && p.esp; return e === 'gmax' || e === 'tera' || e && MEGAS[e] && MEGAS[e].dex === +d ? e : megasDe(d).sort()[0] || 'tera'; }
+export function usarEsp(d, k) { const p = prog.poke[d]; if (!p || !especiais(d).some(x => x[0] === k)) return; p.esp = k; salvar(); }
 export const teraDe = d => { const p = prog.poke[d]; return p && COR_TIPO[p.tera] ? p.tera : ESPECIES[d].tipos[0]; };
-export function trocarTera(d, t) { const p = prog.poke[d]; if (!p || teraDe(d) === t || !COR_TIPO[t]) return null; if (!gastarTP(CUSTO.tera)) return 'NOT ENOUGH TP'; p.tera = t; salvar(); return null; }
-// 13/12 habilidade: uma das opções da espécie (normais + oculta); sem escolha = a primeira
-export function habsDe(d) { return HAB_ESP[d] || []; }
-export function habDe(d) { const l = habsDe(d), p = prog.poke[d]; return p && l.includes(p.hab) ? p.hab : (l[0] || null); }
-export function trocarHab(d, k) { const p = prog.poke[d]; if (!p || habDe(d) === k || !habsDe(d).includes(k)) return null; if (!gastarTP(CUSTO.hab)) return 'NOT ENOUGH TP'; p.hab = k; salvar(); return null; }
+export function trocarTera(d, t) { const p = prog.poke[d]; if (!p || !COR_TIPO[t]) return; p.tera = t; p.esp = 'tera'; salvar(); }
+export const habDe = d => HAB_FIXA[d] || null;
+export function build(d) { const p = prog.poke[d]; if (!p) return null; const k = espDe(d); return {...forca(d), golpes: p.golpes || undefined, item: MEGAS[k] ? k : null, tera: teraDe(d), ...(k === 'gmax' ? {gmax: true} : {})}; }
 export const golpesDe = d => (prog.poke[d] && prog.poke[d].golpes) || ESPECIES[d].golpes;
-export function gastarTP(n) { if (prog.tp < n) return false; prog.tp -= n; salvar(); return true; }
-export const spLivres = p => p.spComprados - p.sp.reduce((a, b) => a + b, 0);
-export function spMais(d, i) {
-  const p = prog.poke[d]; if (p.sp[i] >= SP_MAX) return 'MAX 32 IN ONE STAT';
-  if (spLivres(p) <= 0) { if (p.spComprados >= SP_TOTAL) return 'ALL 66 POINTS USED'; if (!gastarTP(CUSTO.sp)) return 'NOT ENOUGH TP'; p.spComprados++; }
-  p.sp[i]++; salvar(); return null;
-}
-export function spMenos(d, i) { const p = prog.poke[d]; if (p.sp[i] > 0) { p.sp[i]--; salvar(); } }
-// 12/12 (pedido dele: editar o IV, não só pôr no máximo): subir 1 ponto custa CUSTO.iv TP, descer é grátis
-export const custoIvMax = (d, i) => (31 - prog.poke[d].iv[i]) * CUSTO.iv;
-export function ivMax(d, i) { const p = prog.poke[d]; if (p.iv[i] >= 31) return 'ALREADY 31'; if (!gastarTP(custoIvMax(d, i))) return 'NOT ENOUGH TP'; p.iv[i] = 31; salvar(); return null; }
-export function ivMais(d, i) { const p = prog.poke[d]; if (p.iv[i] >= 31) return 'MAX IS 31'; if (!gastarTP(CUSTO.iv)) return 'NOT ENOUGH TP'; p.iv[i]++; salvar(); return null; }
-export function ivMenos(d, i) { const p = prog.poke[d]; if (p.iv[i] > 0) { p.iv[i]--; salvar(); } }
-export function trocarNat(d, n) { const p = prog.poke[d]; if (p.nat === n || !NATUREZAS[n]) return null; if (!gastarTP(CUSTO.nat)) return 'NOT ENOUGH TP'; p.nat = n; salvar(); return null; }
 export function trocarGolpe(d, i, nome) {
   const p = prog.poke[d], gs = [...golpesDe(d)]; if (gs.includes(nome)) return 'ALREADY KNOWN';
-  if (!gastarTP(CUSTO.golpe)) return 'NOT ENOUGH TP'; gs[i] = nome; p.golpes = gs; salvar(); return null;
+  gs[i] = nome; p.golpes = gs; salvar(); return null;
 }
 
-// rivais: IV e natureza sorteados como os seus; a cada faixa ganham 10 pontos de atributo espalhados
+// rivais: sem itens nem natureza (v192); a dificuldade vem do nível, da força e da inteligência de cada faixa
 // v121 (pedido dele: "com somente 1 pokémon forte estou conseguindo derrotar 6"): rival da Arena mais forte — nível 54 a 64 pela faixa,
 // 66 pontos de atributo como um time treinado (ataque principal, velocidade e vida), IVs altos e quase sempre com objeto
 export const IA_FAIXA = [.1, .25, .4, .5, .7, .9];   // v162: quanto mais alta a faixa, melhor o rival desvia, ataca e escolhe o golpe (.5 = como era)
@@ -136,13 +135,9 @@ export function buildRival(d, chefe) {
   const i = faixaDe(prog.pontos).i, e = d && ESPECIES[d], sp = [0, 0, 0, 0, 0, 0];
   if (chefe || !e) { for (let k = 0; k < i * 10; k++) { const j = sorteio(6); if (sp[j] < SP_MAX) sp[j]++; } }   // chefe/raide/captura: como antes
   else { const at = e.st[1] >= e.st[3] ? 1 : 3, def = e.st[2] >= e.st[4] ? 2 : 4; sp[at] = SP_MAX; sp[5] = 18; sp[0] = 10; sp[def] = 6; }
-  let item = null; const chance = (chefe ? [0, .5, .75, .75, 1, 1] : [.6, .7, .8, .9, .9, .9])[i];   // v157: Arena antes .7/.8/.9/1/1/1
-  if (d && Math.random() < chance) { const tp = Object.keys(SEGURA).find(k => SEGURA[k].t === e.tipos[0]);
-    const cl = Object.keys(SEGURA).filter(k => !SEGURA[k].t && !SEGURA[k].mega && (k !== 'eviolite' || e.evo));
-    item = tp && Math.random() < .4 ? tp : cl[sorteio(cl.length)]; }
-  { const ps = d ? Object.keys(SEGURA).filter(k => SEGURA[k].mega === d) : [], pedra = ps.length ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */ if (pedra && i >= 1 && Math.random() < .6) item = pedra; }
-  if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item};
-  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: NAT[sorteio(NAT.length)], item, lv: NIVEL_RIVAL[i], ia: IA_FAIXA[i], ...(Math.random() < .3 ? {gmax: true} : {})};
+  const ps = d ? megasDe(d) : [], item = ps.length && i >= 1 && Math.random() < .6 ? ps[sorteio(ps.length)] : null;   /* v150: X ou Y */
+  if (chefe || !e) return {iv: Array.from({length: 6}, () => 12 + sorteio(20)), ev: sp.map(s => Math.min(252, s * 8)), nat: 'Hardy', item};
+  return {iv: Array.from({length: 6}, () => 20 + sorteio(12)), ev: sp.map(s => Math.min(252, s * 8)), nat: 'Hardy', item, lv: NIVEL_RIVAL[i], ia: IA_FAIXA[i], ...(!item && Math.random() < .3 ? {gmax: true} : {})};
 }
 // v121: rivais da Arena do mesmo porte do seu Pokémon mais forte (antes vinha qualquer espécie, até Caterpie e Magikarp)
 export function poolRival(meu, fora) {
@@ -159,81 +154,41 @@ export const descansa = () => 0;   // v157 (pedido dele 15/12): sem descanso no 
 export function curar(d) { if (!descansa(d)) return null; if (prog.moedas < MOEDAS_CURA) return 'NOT ENOUGH COINS'; prog.moedas -= MOEDAS_CURA; prog.poke[d].resta = 0; salvar(); return null; }
 
 // ---------- evolução ----------
-// se você já tem a forma evoluída, a evolução não é oferecida (não sobrescreve o Pokémon treinado)
-// ---------- v99: árvore de evolução (evolucoes.js) ----------
-// caminhos de d: [{alvo, r}] só com espécies que existem no jogo
-export const caminhos = d => (EVOS[d] || []).filter(([a]) => ESPECIES[a]).map(([alvo, r]) => ({alvo, r}));
+// v192 (pedido dele): 2 batalhas (ganhando ou perdendo, no banco também) ou moedas na hora. Sem pedra, troca, objeto, horário ou arena.
+// se você já tem a forma evoluída, a evolução não é oferecida (não sobrescreve o Pokémon que você já tem)
+// caminhos de d: [{alvo, bonus}] só com espécies que existem no jogo
+export const caminhos = d => (EVOS[d] || []).filter(([a], i, l) => ESPECIES[a] && l.findIndex(x => x[0] === a) === i).map(([alvo, r]) => ({alvo, bonus: r.bonus}));
 export const temEvo = d => caminhos(d).length > 0;
-export const ehDia = () => { const h = new Date().getHours(); return h >= 5 && h < 20; };
-function evDe(d) { const p = prog.poke[d]; if (!p) return {a: 0, ar: {}, it: {}, on: 0}; if (!p.ev) p.ev = {a: p.v || 0, ar: {}, it: {}, on: 0}; return p.ev; }   // amizade de saves antigos parte das vitórias
-// partes de um requisito: [{k, txt, cur, meta, ok, compra?}]
-export function partesEvo(d, r) {
-  const ev = evDe(d), p = prog.poke[d] || {}, out = [], b = prog.batalhas[d] || 0;
-  if (r.b) out.push({k: 'b', txt: `Battle ${r.b} times`, cur: Math.min(b, r.b), meta: r.b, ok: b >= r.b});
-  if (r.a) out.push({k: 'a', txt: `Win ${r.a} times without fainting`, cur: Math.min(ev.a, r.a), meta: r.a, ok: ev.a >= r.a});
-  if (r.ar) { const n = (ev.ar[r.ar] || 0); out.push({k: 'ar', txt: `Win ${r.n} times in ${NOME_ARENA[r.ar] || r.ar}`, cur: Math.min(n, r.n), meta: r.n, ok: n >= r.n}); }
-  if (r.i) { const seg = p.segEvo === r.i, n = seg ? (ev.it[r.i] || 0) : 0; out.push({k: 'i', txt: `Battle ${r.n} times holding ${OBJ_EVO[r.i].nome}`, cur: Math.min(n, r.n), meta: r.n, ok: seg && n >= r.n, compra: seg ? null : {k: r.i, nome: OBJ_EVO[r.i].nome, m: OBJ_EVO[r.i].m, seg: 1}}); }
-  if (r.p) out.push({k: 'p', txt: `Use a ${OBJ_EVO[r.p].nome}`, ok: false, compra: {k: r.p, nome: OBJ_EVO[r.p].nome, m: OBJ_EVO[r.p].m}});
-  if (r.t) out.push({k: 't', txt: 'Trade: win online with it, or use a Link Cable', ok: !!ev.on, compra: ev.on ? null : {k: 'cabo', nome: CABO.nome, m: CABO.m}});
-  if (r.h) { const ok = r.h === 'd' ? ehDia() : !ehDia(); out.push({k: 'h', txt: r.h === 'd' ? 'During the day (5:00–19:59)' : 'At night (20:00–4:59)', ok}); }
-  return out;
-}
+export const custoEvo = alvo => bst(alvo) >= 580 ? 200 : 100;
+export const lutasEvo = d => Math.min(EVO_LUTAS, prog.batalhas[d] || 0);
+export const caminhosLivres = d => tem(d) ? caminhos(d).filter(c => !tem(c.alvo)) : [];
 export const NOME_ARENA = {stadium: 'The Stadium', quarry: 'The Quarry', caldera: 'The Caldera', tidepool: 'Tidepool', glacier: 'The Glacier', swamp: 'The Swamp', powerplant: 'Power Plant', gym: 'The Gym', desert: 'The Desert', ruins: 'Haunted Ruins', sky: 'Sky Platform', forest: 'The Forest', meadow: 'Flower Meadow', crystal: 'Crystal Cave', moon: 'Moon Crater', ship: 'Shipwreck Cove'};
-// estado de um caminho: 'pronto' (tudo cumprido), 'compra' (falta só comprar: pedra / cabo), 'ou' (a alternativa em batalhas fechou), false
-export function estadoEvo(d, c) {
-  if (!tem(d) || tem(c.alvo)) return false;
-  const ps = partesEvo(d, c.r), falta = ps.filter(x => !x.ok);
-  if (!falta.length) return 'pronto';
-  if (c.r.ou && (prog.batalhas[d] || 0) >= c.r.ou) return 'ou';
-  if (falta.every(x => x.compra && !x.compra.seg)) return prog.poke[d].pago === c.alvo ? 'pronto' : 'compra';   // pago = já comprou a pedra/cabo
-  return false;
-}
-// pronto sem gastar nada (para o selo "ready" e a fila depois da luta)
-export const prontoEvo = (d, alvo) => caminhos(d).some(c => (alvo == null || c.alvo === +alvo) && ['pronto', 'ou'].includes(estadoEvo(d, c)));
-// fila automática só quando há um caminho, sem hora do dia
-const autoEvo = d => { const cs = caminhos(d); return cs.length === 1 && !cs[0].r.h && prontoEvo(d) ? cs[0].alvo : null; };
+export const prontoEvo = (d, alvo) => caminhosLivres(d).some(c => (alvo == null || c.alvo === +alvo) && (lutasEvo(d) >= EVO_LUTAS || prog.poke[d].pago === c.alvo));
 export function resumoEvo(d) {
-  const cs = caminhos(d); if (!cs.length) return {txt: 'FINAL FORM', pct: null};
-  if (cs.every(c => tem(c.alvo))) return {txt: 'EVOLUTION ALREADY OWNED', pct: null};
+  if (!temEvo(d)) return {txt: 'FINAL FORM', pct: null};
+  if (!caminhosLivres(d).length) return {txt: 'EVOLUTION ALREADY OWNED', pct: null};
   if (prontoEvo(d)) return {txt: 'READY TO EVOLVE', pct: 1, pronto: true};
-  if (cs.length > 1) return {txt: `${cs.length} WAYS TO EVOLVE`, pct: null};
-  const ps = partesEvo(d, cs[0].r), m = ps.find(x => x.meta && !x.ok);
-  if (m && m.k === 'b') { const f = m.meta - m.cur; return {txt: `EVOLVES IN ${f} BATTLE${f > 1 ? 'S' : ''}`, pct: m.cur / m.meta}; }
-  if (m) return {txt: m.txt.toUpperCase(), pct: m.cur / m.meta};
-  const c = ps.find(x => x.compra); return {txt: c ? `NEEDS ${c.compra.nome.toUpperCase()}` : 'SEE THE EVOLUTION TREE', pct: null};
+  const f = EVO_LUTAS - lutasEvo(d); return {txt: `EVOLVES IN ${f} BATTLE${f > 1 ? 'S' : ''}`, pct: lutasEvo(d) / EVO_LUTAS};
 }
-// árvore inteira da família de d: estágios [[dex…], …] e as setas [{de, alvo, r}]
-export function familia(d) {
-  const pai = {}; for (const [k, L] of Object.entries(EVOS)) for (const [a] of L) if (ESPECIES[a] && ESPECIES[k] && pai[a] == null) pai[a] = +k;
-  let raiz = +d, n = 0; while (pai[raiz] != null && n++ < 5) raiz = pai[raiz];
-  const est = [[raiz]], setas = [], vis = new Set([raiz]);
-  while (est.length < 5) { const prox = []; for (const x of est[est.length - 1]) for (const c of caminhos(x)) if (!vis.has(c.alvo)) { vis.add(c.alvo); prox.push(c.alvo); setas.push({de: x, ...c}); } if (!prox.length) break; est.push(prox); }
-  return {est, setas};
-}
-// compra o que falta (pedra / Link Cable) e evolui; objeto segurado: compra e entrega para este Pokémon
+// paga para evoluir na hora; se já está pronto, não cobra
 export function comprarEvo(d, alvo) {
-  const c = caminhos(d).find(c => c.alvo === +alvo); if (!c) return 'NO SUCH EVOLUTION';
-  const est = estadoEvo(d, c); if (est === 'pronto' || est === 'ou') return null;
-  if (est !== 'compra') return 'NOT READY YET';
-  const custo = partesEvo(d, c.r).filter(x => !x.ok).reduce((a, x) => a + x.compra.m, 0);
-  if (prog.moedas < custo) return 'NOT ENOUGH COINS';
-  prog.moedas -= custo; prog.poke[d].pago = +alvo; salvar(); return null;
-}
-export function darObjEvo(d, k) {
-  const p = prog.poke[d], o = OBJ_EVO[k]; if (!p || !o) return null; if (p.segEvo === k) return null;
-  if (prog.moedas < o.m) return 'NOT ENOUGH COINS'; prog.moedas -= o.m; p.segEvo = k; evDe(d).it[k] = 0; salvar(); return null;
+  if (!caminhosLivres(d).some(c => c.alvo === +alvo)) return 'NO SUCH EVOLUTION'; if (prontoEvo(d, alvo)) return null;
+  const m = custoEvo(alvo); if (prog.moedas < m) return 'NOT ENOUGH COINS'; prog.moedas -= m; prog.poke[d].pago = +alvo; salvar(); return null;
 }
 
 // 13/12 v102 (pedido dele): favoritos. A estrela acompanha a evolução.
 export const fav = d => !!prog.fav[d];
 export function alternarFav(d) { d = +d; if (!tem(d)) return false; if (prog.fav[d]) delete prog.fav[d]; else prog.fav[d] = 1; salvar(); return !!prog.fav[d]; }
 export function evoluir(d, alvo) {
-  const cs = caminhos(d), c = cs.find(c => c.alvo === +alvo) || cs.find(c => ['pronto', 'ou'].includes(estadoEvo(d, c))) || cs[0], t = c.alvo, p = prog.poke[d];
+  d = +d;
+  const cs = caminhos(d), c = cs.find(c => c.alvo === +alvo) || cs[0], t = c.alvo, p = prog.poke[d];
   if (tem(t)) return t;
-  delete p.semEvo; p.ev = {a: 0, ar: {}, it: {}, on: 0}; delete p.segEvo; delete p.pago; prog.poke[t] = p; delete prog.poke[d]; if (prog.fav[d]) { delete prog.fav[d]; prog.fav[t] = 1; }
-  if (c.r.bonus && ESPECIES[c.r.bonus] && !tem(c.r.bonus)) ganhar(c.r.bonus);   // Nincada: Shedinja vem junto
+  delete p.pago; if (MEGAS[p.esp]) delete p.esp; prog.poke[t] = p; delete prog.poke[d]; if (prog.fav[d]) { delete prog.fav[d]; prog.fav[t] = 1; }
+  if (c.bonus && ESPECIES[c.bonus] && !tem(c.bonus)) ganhar(c.bonus);   // Nincada: Shedinja vem junto
   prog.batalhas[d] = 0; prog.reg[t] = 1; prog.batalhas[t] = prog.batalhas[t] || 0;
   const tm = JSON.parse(localStorage.getItem(K_TIME) || '[]'); localStorage.setItem(K_TIME, JSON.stringify(tm.map(x => x === d ? t : x)));
+  const muda = l => Array.isArray(l) && l.forEach((x, i) => { if (x === d) l[i] = t; }); muda(prog.online.time); for (const k in prog.online.times) muda(prog.online.times[k]);
+  if (prog.torre && prog.torre.run) for (const x of prog.torre.run.time) if (x.d === d) x.d = t;   // v192: evoluir no meio da subida não encerra a Torre
   salvar(); return t;
 }
 
@@ -242,10 +197,10 @@ export const hoje = () => new Date().toLocaleDateString('en-CA');
 function semente(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 
 export const MISSOES = [
-  {id: 'v2', txt: 'Win 2 battles', alvo: 2, k: 'v', m: 150, tp: 40}, {id: 'g40', txt: 'Use 40 moves', alvo: 40, k: 'g', m: 80, tp: 25},
-  {id: 'd2k', txt: 'Deal 2,000 damage', alvo: 2000, k: 'd', m: 100, tp: 30}, {id: 'ko3', txt: 'Knock out 3 Pokémon', alvo: 3, k: 'ko', m: 120, tp: 35},
-  {id: 't1', txt: 'Play a 3V3 or 6V6 battle', alvo: 1, k: 't', m: 100, tp: 30}, {id: 'l3', txt: 'Play 3 battles', alvo: 3, k: 'l', m: 90, tp: 30},
-  {id: 'fl', txt: 'Win without fainting', alvo: 1, k: 'fl', m: 140, tp: 40}, {id: 'cp', txt: 'Win a capture challenge', alvo: 1, k: 'cp', m: 150, tp: 50}];
+  {id: 'v2', txt: 'Win 2 battles', alvo: 2, k: 'v', m: 150}, {id: 'g40', txt: 'Use 40 moves', alvo: 40, k: 'g', m: 80},
+  {id: 'd2k', txt: 'Deal 2,000 damage', alvo: 2000, k: 'd', m: 100}, {id: 'ko3', txt: 'Knock out 3 Pokémon', alvo: 3, k: 'ko', m: 120},
+  {id: 't1', txt: 'Play a 3V3 or 6V6 battle', alvo: 1, k: 't', m: 100}, {id: 'l3', txt: 'Play 3 battles', alvo: 3, k: 'l', m: 90},
+  {id: 'fl', txt: 'Win without fainting', alvo: 1, k: 'fl', m: 140}, {id: 'cp', txt: 'Win a capture challenge', alvo: 1, k: 'cp', m: 150}];
 export function missoesHoje() {
   if (!prog.missoes || prog.missoes.dia !== hoje()) {
     const r = semente('m' + hoje()), l = [...MISSOES]; const it = [];
@@ -254,7 +209,9 @@ export function missoesHoje() {
   }
   return prog.missoes.it.map(x => ({...MISSOES.find(m => m.id === x.id), ...x}));
 }
-export function pegarMissao(id) { const x = prog.missoes.it.find(m => m.id === id), m = MISSOES.find(m => m.id === id); if (!x || x.pego || x.n < m.alvo) return; x.pego = true; prog.moedas += m.m; prog.tp += m.tp; prog.frag += 1; let it = null; if (prog.missoes.it.every(y => y.pego)) it = ganharSegura(); salvar(); return it; }
+export function pegarMissao(id) { const x = prog.missoes.it.find(m => m.id === id), m = MISSOES.find(m => m.id === id); if (!x || x.pego || x.n < m.alvo) return; x.pego = true; prog.moedas += m.m; prog.frag += 1; const tudo = prog.missoes.it.every(y => y.pego); if (tudo) premioExtra(); salvar(); return tudo; }
+// v192: entrou no lugar do item sorteado (3 missões do dia, raide, faixa nova e andar de chefe da Torre)
+export function premioExtra() { prog.moedas += PREMIO_EXTRA.m; prog.frag += PREMIO_EXTRA.f; return true; }
 
 // ---------- lendários (12/12, decisão dele): chefe semanal, fragmentos e desafio diário no Diamante+ ----------
 export const lendariosJogo = () => [...LENDARIOS].filter(d => ESPECIES[d]).sort((a, b) => a - b);
@@ -305,58 +262,9 @@ export function renovarLoja() {
 // 13/12 v96: preços pela metade (ele achou a loja cara): comum ≈ 1 vitória, linha forte ≈ 3, lendário ≈ 5
 export const preco = d => { const p = Math.max(100, Math.round((bstFinal(d) - 250) / 10) * 10); return LENDARIOS.has(+d) ? Math.round(p * 1.5 / 10) * 10 : p; };
 export function comprar(d) { const l = lojaHoje(); if (!l.of.includes(d) || l.vendido.includes(d) || tem(d)) return 'SOLD OUT'; const p = preco(d); if (prog.moedas < p) return 'NOT ENOUGH COINS'; prog.moedas -= p; l.vendido.push(d); ganhar(d); salvar(); return null; }
-export const ITENS = {
-  doce: {nome: 'Rare Candy', txt: '+1 battle toward evolution', m: 20},
-  tp1: {nome: 'Training Pack', txt: '+60 Training Points', m: 30},
-  tp2: {nome: 'Training Crate', txt: '+250 Training Points', m: 100}};
-// ---------- itens equipados (12/12, pedido dele): comprar libera o item para o time todo; um item por Pokémon ----------
-const TIPO_IT = [['NORMAL','silkscarf','Silk Scarf','silk-scarf'],['FIRE','charcoal','Charcoal','charcoal'],['WATER','mysticwater','Mystic Water','mystic-water'],
-  ['GRASS','miracleseed','Miracle Seed','miracle-seed'],['ELECTRIC','magnet','Magnet','magnet'],['ICE','nevermeltice','Never-Melt Ice','never-melt-ice'],
-  ['FIGHTING','blackbelt','Black Belt','black-belt'],['POISON','poisonbarb','Poison Barb','poison-barb'],['GROUND','softsand','Soft Sand','soft-sand'],
-  ['FLYING','sharpbeak','Sharp Beak','sharp-beak'],['PSYCHIC','twistedspoon','Twisted Spoon','twisted-spoon'],['BUG','silverpowder','Silver Powder','silver-powder'],
-  ['ROCK','hardstone','Hard Stone','hard-stone'],['GHOST','spelltag','Spell Tag','spell-tag'],['DRAGON','dragonfang','Dragon Fang','dragon-fang'],
-  ['DARK','blackglasses','Black Glasses','black-glasses'],['STEEL','metalcoat','Metal Coat','metal-coat'],['FAIRY','fairyfeather','Fairy Feather','fairy-feather']];
-export const SEGURA = {
-  leftovers: {nome: 'Leftovers', img: 'leftovers', m: 300, txt: 'Recovers a little HP every second'},
-  lifeorb: {nome: 'Life Orb', img: 'life-orb', m: 350, txt: '+30% damage, but each hit costs some HP'},
-  choiceband: {nome: 'Choice Band', img: 'choice-band', m: 350, txt: '+40% physical damage, the other moves wait 1.5 s after each use'},
-  choicespecs: {nome: 'Choice Specs', img: 'choice-specs', m: 350, txt: '+40% special damage, the other moves wait 1.5 s after each use'},
-  choicescarf: {nome: 'Choice Scarf', img: 'choice-scarf', m: 350, txt: 'Runs 35% faster, the other moves wait 1.5 s after each use'},
-  focussash: {nome: 'Focus Sash', img: 'focus-sash', m: 250, txt: 'Survives the first knockout hit with 1 HP'},
-  sitrus: {nome: 'Sitrus Berry', img: 'sitrus-berry', m: 200, txt: 'Heals 25% HP once, when below half'},
-  assaultvest: {nome: 'Assault Vest', img: 'assault-vest', m: 300, txt: 'Takes 33% less special damage, but cannot use status moves'},
-  rockyhelmet: {nome: 'Rocky Helmet', img: 'rocky-helmet', m: 250, txt: 'Attackers that touch it lose 6% HP'},
-  eviolite: {nome: 'Eviolite', img: 'eviolite', m: 250, txt: 'Takes 33% less damage while it can still evolve'},
-  lum: {nome: 'Lum Berry', img: 'lum-berry', m: 200, txt: 'Blocks the first status condition'},
-  expertbelt: {nome: 'Expert Belt', img: 'expert-belt', m: 300, txt: '+20% damage on super effective hits'}};
-for (const [t, k, nome, img] of TIPO_IT) SEGURA[k] = {nome, img, m: 150, t, txt: `+20% damage with ${t[0] + t.slice(1).toLowerCase()} moves`};
-// 13/12 pedras de Mega: só no próprio Pokémon; vale uma por time; Mega Evolui quando a barra de energia enche
-for (const [k, m] of Object.entries(MEGAS)) { const n = ESPECIES[m.dex].nome; SEGURA[k] = {nome: m.pedra, img: m.img, m: m.lend ? 500 : 250, mega: m.dex, txt: `${n} only: ${/^Primal/.test(m.nome) ? "Primal Reverts" : "Mega Evolves"} into ${m.nome} when the energy bar is full (one Mega per team)`}; }
-export const temSegura = k => !!(prog.segura && prog.segura[k]);
-export function comprarSegura(k) { const it = SEGURA[k]; if (!it || temSegura(k)) return null; if (prog.moedas < it.m) return 'NOT ENOUGH COINS'; prog.moedas -= it.m; prog.segura[k] = 1; salvar(); return null; }
-export function equipar(d, k) { const p = prog.poke[d]; if (!p) return; if (k && !temSegura(k)) return; p.item = k || null; salvar(); }
-export const itemDe = d => { const p = prog.poke[d]; return p && p.item && temSegura(p.item) ? p.item : null; };
-// prêmio: um item que ele ainda não tem (pedra de Mega só de Pokémon que ele tem) (sem nenhum faltando, 150 moedas)
-export function ganharSegura() { const l = Object.keys(SEGURA).filter(k => !temSegura(k) && (!SEGURA[k].mega || tem(SEGURA[k].mega))); if (!l.length) { prog.moedas += 150; return null; } const k = l[sorteio(l.length)]; prog.segura[k] = 1; return k; }
-export function usarItem(k, d) {
-  const it = ITENS[k]; if (prog.moedas < it.m) return 'NOT ENOUGH COINS';
-  if (k === 'doce') { if (!ESPECIES[d] || !caminhos(d).some(c => c.r.b || c.r.ou) || !tem(d)) return 'PICK A POKÉMON THAT EVOLVES'; prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; delete prog.poke[d].semEvo; if (autoEvo(d) && !prog.fila.some(x => x.t === 'evo' && x.d === d)) prog.fila.push({t: 'evo', d, alvo: autoEvo(d)}); }
-  if (k === 'tp1' || k === 'tp2') prog.tp += k === 'tp1' ? 60 : 250;
-  if (k === 'cura') { const r = donos().filter(descansa); if (!r.length) return 'NOBODY IS RESTING'; for (const x of r) prog.poke[x].resta = 0; }
-  prog.moedas -= it.m; salvar(); return null;
-}
-
 // ---------- fim de luta ----------
 // r = {venceu, empate, formato, lutadores:[{dex, entrou, hp, kos, golpes, dano, t, koPor}], golpes, dano, kos, chefe}
-// v119 (pedido dele): quem ficou no banco também avança na evolução (batalhas, vitórias, arena, objeto segurado)
-function contaBanco(d, venceu, arena) {
-  const p = prog.poke[d]; if (!p) return; const ev = evDe(d);
-  if (venceu) { ev.a++; if (arena) ev.ar[arena] = (ev.ar[arena] || 0) + 1; } if (p.segEvo) ev.it[p.segEvo] = (ev.it[p.segEvo] || 0) + 1;
-  const a = autoEvo(d); if (a && !p.semEvo && !prog.fila.some(x => x.t === 'evo' && x.d === d)) prog.fila.push({t: 'evo', d, alvo: a});
-}
-export function contarOnline(time, venceu) {
-  for (const d of time) { if (!prog.poke[d]) continue; prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; if (venceu) evDe(d).on = 1; contaBanco(d, venceu, null); }
-}
+export function contarOnline(time) { for (const d of time) if (prog.poke[d]) prog.batalhas[d] = (prog.batalhas[d] || 0) + 1; }   // a batalha online também conta para evoluir
 // v126: temporada mensal da Arena. Vale a MAIOR faixa alcançada no mês; na virada do mês paga moedas por ela (uma vez) e começa a próxima.
 // Os pontos não zeram (decisão: o ranking online é protegido pelo servidor e fica como está).
 export const PREMIO_TEMP = [100, 200, 350, 500, 750, 1000];
@@ -371,23 +279,20 @@ export function diasTemporada() { const d = new Date(), fim = new Date(d.getFull
 export function registrarArena(x) { prog.hist ??= []; prog.hist.push({d: Date.now(), ...x}); if (prog.hist.length > 80) prog.hist.splice(0, prog.hist.length - 80); }
 export function resumoArena(n = 20) { const h = (prog.hist || []).slice(-n), v = h.filter(x => x.r > 0).length, d = h.filter(x => x.r < 0).length; return {n: h.length, v, d, e: h.length - v - d}; }
 export function registrarLuta(r) {
-  const tp = r.venceu ? TP_LUTA.v : r.empate ? TP_LUTA.e : TP_LUTA.d; prog.tp += tp;
   const ms = prog.missoes && prog.missoes.dia === hoje() ? prog.missoes.it : missoesHoje() && prog.missoes.it, feitas = [];
   const soma = {v: r.venceu ? 1 : 0, g: r.golpes, d: r.dano, ko: r.kos, t: r.formato > 1 ? 1 : 0, l: 1, fl: r.venceu && r.lutadores.every(f => f.hp > 0) ? 1 : 0, cp: r.chefe && r.venceu ? 1 : 0};
   for (const x of ms) { const m = MISSOES.find(m => m.id === x.id), a = x.n; x.n = Math.min(m.alvo, x.n + (soma[m.k] || 0)); if (a < m.alvo && x.n >= m.alvo) feitas.push(m.txt); }
   const xp = {};
   for (const f of r.lutadores) {
     if (!prog.poke[f.dex]) continue; const p = prog.poke[f.dex];
-    if (!f.entrou) { contaBanco(f.dex, r.venceu, r.arena); continue; }   // v119: no banco não ganha XP nem cansa, mas a evolução anda
+    if (!f.entrou) continue;   // no banco não ganha XP; a batalha para evoluir é contada em jogo.js
     xp[f.dex] = (r.venceu ? 100 : r.empate ? 60 : 40) + f.kos * 30; p.xp += xp[f.dex]; p.lutas++; if (r.venceu) p.v++; p.ko += f.kos;
     p.ult = {t: Math.round(f.t), dano: f.dano, golpes: f.golpes, xp: xp[f.dex], por: f.koPor || null, venceu: r.venceu};
-    { const ev = evDe(f.dex); if (r.venceu && f.hp > 0) ev.a++; if (r.venceu && r.arena) ev.ar[r.arena] = (ev.ar[r.arena] || 0) + 1; if (p.segEvo) ev.it[p.segEvo] = (ev.it[p.segEvo] || 0) + 1; if (r.online && r.venceu) ev.on = 1; }   // v99: contadores da árvore
-    { const a = autoEvo(f.dex); if (a && !p.semEvo && !prog.fila.some(x => x.t === 'evo' && x.d === f.dex)) prog.fila.push({t: 'evo', d: f.dex, alvo: a}); }
   }
-  let pego = null, item = null; if (r.chefe && r.venceu && !tem(r.chefe)) { ganhar(r.chefe); pego = r.chefe;
-    if (r.raid) { if (prog.raid) prog.raid.pego = true; item = ganharSegura(); } else { if (prog.captura) prog.captura.pego = true; prog.frag += 2; } }
-  const fx = faixaDe(prog.pontos).i; while (prog.faixaPaga < fx) { prog.faixaPaga++; prog.fila.unshift({t: 'faixa', i: prog.faixaPaga, item: ganharSegura()}); }
-  salvar(); return {tp, xp, feitas, pego, item};
+  let pego = null, extra = false; if (r.chefe && r.venceu && !tem(r.chefe)) { ganhar(r.chefe); pego = r.chefe;
+    if (r.raid) { if (prog.raid) prog.raid.pego = true; extra = premioExtra(); } else { if (prog.captura) prog.captura.pego = true; prog.frag += 2; } }
+  const fx = faixaDe(prog.pontos).i; while (prog.faixaPaga < fx) { prog.faixaPaga++; prog.fila.unshift({t: 'faixa', i: prog.faixaPaga, extra: premioExtra()}); }
+  salvar(); return {xp, feitas, pego, extra};
 }
 
 // v132 treinador: roupa em uso e roupas de campeão compradas com moedas
@@ -415,7 +320,7 @@ export function motivoTroca(d) { d = +d; if (!tem(d)) return 'NOT YOURS';
   if (prog.fila.some(x => x.d === d)) return 'EVOLUTION PENDING'; if (donos().length < 2) return 'YOUR ONLY POKÉMON'; return null; }
 // o que vai pelo canal: só os dados de treino (item e progresso de evolução ficam com o dono)
 export function fichaTroca(d) { const p = prog.poke[+d]; if (!p) return null;
-  return {iv: [...p.iv], sp: [...p.sp], spComprados: p.spComprados, nat: p.nat, golpes: p.golpes ? [...p.golpes] : null, xp: p.xp, v: p.v, ko: p.ko, lutas: p.lutas, hab: p.hab}; }
+  return {iv: [...p.iv], sp: [...p.sp], spComprados: p.spComprados, nat: p.nat, golpes: p.golpes ? [...p.golpes] : null, xp: p.xp, v: p.v, ko: p.ko, lutas: p.lutas}; }
 // confere e limpa a ficha que chegou; inválida = null
 export function limparFicha(d, e) { d = +d; if (!ESPECIES[d] || !e || typeof e !== 'object') return null;
   const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, n = x => Number.isFinite(x) && x >= 0 && x < 1e9 ? Math.floor(x) : 0;
@@ -426,8 +331,8 @@ export function limparFicha(d, e) { d = +d; if (!ESPECIES[d] || !e || typeof e !
   const spc = Math.max(soma, int(e.spComprados, 0, SP_TOTAL + 12) ? e.spComprados : 0);
   if (!meu(NATUREZAS, e.nat)) return null;
   let golpes = null; if (e.golpes != null) { if (!Array.isArray(e.golpes) || e.golpes.length !== 4 || !e.golpes.every(g => meu(GOLPES, g)) || new Set(e.golpes).size !== 4) return null; golpes = [...e.golpes]; }
-  const p = {iv: [...e.iv], sp: [...e.sp], spComprados: spc, nat: e.nat, golpes, xp: n(e.xp), v: n(e.v), ko: n(e.ko), lutas: n(e.lutas), ev: {a: 0, ar: {}, it: {}, on: 0}};
-  if (typeof e.hab === 'string' && habsDe(d).includes(e.hab)) p.hab = e.hab; return p; }
+  const p = {iv: [...e.iv], sp: [...e.sp], spComprados: spc, nat: e.nat, golpes, xp: n(e.xp), v: n(e.v), ko: n(e.ko), lutas: n(e.lutas)};
+  return p; }
 // recebe primeiro, entrega depois: se a conexão cair no meio, ninguém perde o Pokémon
 export function receberTroca(d, e) { d = +d; if (tem(d)) return 'YOU ALREADY HAVE IT'; const p = limparFicha(d, e); if (!p) return 'INVALID POKÉMON';
   prog.poke[d] = p; prog.reg[d] = 1; if (prog.batalhas[d] == null) prog.batalhas[d] = 0; salvar(); return null; }

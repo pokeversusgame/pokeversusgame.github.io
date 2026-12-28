@@ -69,7 +69,7 @@ function estoura(c, S, P, x, y, R, t, n = 3) { const m = BATE[S.b], per = m === 
 export function desenharJato(c, f, G, t) {
   const b = f.feixe, g = b && b.g; if (!g || !G || G.len < 6) return false;
   const S = estilo(g), P = cores(S), dur = g.dur || 1, age = b.t || 0;
-  const H = (f.raio || 30) * 2.5, W = clamp(Math.max(H * S.w, (g.larg || 20) * 1.7) * (g.pw >= 120 ? 1.4 : 1.18), 34, 170);
+  const H = (f.raio || 30) * 2.5, W = clamp(Math.max(H * S.w, (g.larg || 20) * 1.7) * (g.pw >= 120 ? 1.4 : 1.18) * .62, 24, 105);
   const luta = !!b.luta, rest = dur - age, p = luta ? 0 : clamp(1 - rest / .3);
   if (p >= .995) return true;
   // onde o jato bate: no corpo do rival (a ponta para na frente dele) ou no fim do alcance

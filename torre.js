@@ -37,8 +37,8 @@ export function resultado(venceu, vidas) {
   if (!venceu) { const s = {fim: true, andar: a, subiu: a - 1, ganhou: r.ganhou, rec: prog.torre.rec}; prog.torre.run = null; P.salvar(); return s; }
   for (const x of r.time) if (x.hp > 0) x.hp = Math.min(1, x.hp + CURA);
   const m = premio(a), novo = a > prog.torre.rec; prog.moedas += m; r.ganhou += m; prog.torre.rec = Math.max(prog.torre.rec, a);
-  let item = null; if (novo && ehChefe(a)) item = P.ganharSegura();   // item só na primeira vez que passa daquele andar
-  r.andar = a + 1; r.cartas = sorteiaCartas(r); r.prox = andarNovo(a + 1, r.time.map(x => x.d)); P.salvar(); return {andar: a, moedas: m, novo, item};
+  const extra = novo && ehChefe(a) && P.premioExtra();   // só na primeira vez que passa daquele andar
+  r.andar = a + 1; r.cartas = sorteiaCartas(r); r.prox = andarNovo(a + 1, r.time.map(x => x.d)); P.salvar(); return {andar: a, moedas: m, novo, extra};
 }
 export function pegar(k) { const r = prog.torre.run; if (!r || !r.cartas || !r.cartas.includes(k)) return; r.cartas = null;
   if (k === 'cura') { for (const x of r.time) if (x.hp > 0) x.hp = Math.min(1, x.hp + .5); }

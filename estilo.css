@@ -231,8 +231,7 @@ body.toque #tqStick.on{opacity:1;transition:none}
 body.toque .tqBt{display:flex;position:absolute;align-items:center;justify-content:center;border-radius:50%;width:150px;height:150px;touch-action:none;
   font-family:var(--h);font-weight:800;font-style:italic;font-size:22px;color:#fff;background:rgba(10,14,22,.62);border:3px solid rgba(255,255,255,.25)}
 body.toque .tqBt:active{filter:brightness(1.5)}
-body.toque #tqEsq{right:584px;bottom:30px;border-color:var(--cyan);color:var(--cyan)}
-body.toque #tqPulo{right:40px;bottom:256px;width:136px;height:136px;border-color:var(--volt);color:var(--volt)}
+body.toque #tqPulo{right:584px;bottom:30px;border-color:var(--volt);color:var(--volt)}
 body.toque #tqTroca{right:196px;bottom:262px;width:112px;height:112px;font-size:17px}
 body.toque #tqPausa{display:flex;position:absolute;left:calc(50% + 100px);top:24px;width:64px;height:64px;border-radius:16px;gap:9px;align-items:center;justify-content:center;
   background:rgba(10,14,22,.62);border:1px solid rgba(255,255,255,.2)}
@@ -252,19 +251,16 @@ body.toque.tqC .gbt{position:absolute;pointer-events:auto;width:250px;height:92p
 /* A — arco em volta do canto: esquiva grande no canto, golpes num quarto de círculo */
 body.toque.tqA .gbt{width:146px;height:146px;margin:-73px 0 0 -73px}
 body.toque.tqA #g0{left:1180px;top:770px}body.toque.tqA #g1{left:1219px;top:625px}body.toque.tqA #g2{left:1325px;top:519px}body.toque.tqA #g3{left:1470px;top:480px}
-body.toque.tqA #tqEsq{right:auto;bottom:auto;left:1375px;top:675px;width:190px;height:190px;font-size:26px}
-body.toque.tqA #tqPulo{right:auto;bottom:auto;left:1010px;top:740px;width:118px;height:118px;font-size:19px}
+body.toque.tqA #tqPulo{right:auto;bottom:auto;left:1375px;top:675px;width:190px;height:190px;font-size:26px}   /* v192: sem esquiva, o pulo fica no lugar dela */
 body.toque.tqA #tqTroca{right:auto;bottom:auto;left:1420px;top:300px;width:100px;height:100px;font-size:15px}
 /* B — losango de 4 golpes (como os botões de um controle), esquiva e pulo à esquerda dele */
 body.toque.tqB .gbt{width:138px;height:138px;margin:-69px 0 0 -69px}
 body.toque.tqB #g0{left:1380px;top:560px}body.toque.tqB #g1{left:1515px;top:690px}body.toque.tqB #g2{left:1245px;top:690px}body.toque.tqB #g3{left:1380px;top:820px}
-body.toque.tqB #tqEsq{right:auto;bottom:auto;left:1020px;top:745px;width:140px;height:140px}
-body.toque.tqB #tqPulo{right:auto;bottom:auto;left:1035px;top:595px;width:112px;height:112px;font-size:18px}
+body.toque.tqB #tqPulo{right:auto;bottom:auto;left:1020px;top:745px;width:140px;height:140px}   /* v192: sem esquiva, o pulo fica no lugar dela */
 body.toque.tqB #tqTroca{right:auto;bottom:auto;left:1460px;top:380px;width:96px;height:96px;font-size:15px}
 /* C — coluna de golpes colada na borda direita, esquiva e pulo grandes ao lado */
 body.toque.tqC #g0{left:1328px;top:420px}body.toque.tqC #g1{left:1328px;top:522px}body.toque.tqC #g2{left:1328px;top:624px}body.toque.tqC #g3{left:1328px;top:726px}
-body.toque.tqC #tqEsq{right:auto;bottom:auto;left:1150px;top:690px;width:160px;height:160px}   /* v148: esquiva embaixo e pulo logo acima, juntos e alinhados (pedido dele) */
-body.toque.tqC #tqPulo{right:auto;bottom:auto;left:1166px;top:548px;width:128px;height:128px;font-size:19px}
+body.toque.tqC #tqPulo{right:auto;bottom:auto;left:1150px;top:690px;width:160px;height:160px}   /* v192: sem esquiva, o pulo fica no lugar dela */
 body.toque.tqC #tqTroca{right:auto;bottom:auto;left:1380px;top:300px;width:100px;height:100px;font-size:15px}
 
 /* ---------- escolha inicial (12/12): 20 Pokémon na conta nova ---------- */
@@ -488,8 +484,7 @@ body.retrato #tqZona{left:0;top:auto;bottom:calc(0px + var(--sb,0px));width:420p
 body.retrato #tqStick{left:210px;top:calc(100% - 250px - var(--sb,0px))}
 body.retrato.tqC .gbt{top:auto;width:262px;height:86px;font-size:20px}
 body.retrato.tqC #g0{left:626px;top:auto;bottom:calc(300px + var(--sb,0px))}body.retrato.tqC #g1{left:626px;top:auto;bottom:calc(204px + var(--sb,0px))}body.retrato.tqC #g2{left:626px;top:auto;bottom:calc(108px + var(--sb,0px))}body.retrato.tqC #g3{left:626px;top:auto;bottom:calc(12px + var(--sb,0px))}
-body.retrato.tqC #tqEsq{left:462px;top:auto;bottom:calc(30px + var(--sb,0px));width:150px;height:150px;font-size:23px}   /* v148: esquiva embaixo, pulo logo acima */
-body.retrato.tqC #tqPulo{left:477px;top:auto;bottom:calc(194px + var(--sb,0px));width:120px;height:120px;font-size:19px}
+body.retrato.tqC #tqPulo{left:462px;top:auto;bottom:calc(30px + var(--sb,0px));width:150px;height:150px;font-size:23px}   /* v192: sem esquiva, o pulo fica no lugar dela */
 body.retrato.tqC #tqTroca{left:640px;top:auto;bottom:calc(394px + var(--sb,0px));width:96px;height:96px}
 body.retrato #tqMega{right:auto;left:760px;top:auto;bottom:calc(394px + var(--sb,0px));width:96px;height:96px}
 body.retrato .faixaTroca .op{flex-wrap:wrap;justify-content:center;max-width:820px}
@@ -1230,7 +1225,7 @@ body.toque:not(.empe):not(.retrato) :is(#escolha,#meta,.modalMeta){width:var(--m
 body.toque:not(.empe):not(.retrato) .corpo{left:calc(14px + var(--sl,0px)/1.5);right:calc(14px + var(--sr,0px)/1.5)}
 body.toque:not(.empe):not(.retrato) .top{padding:0 calc(10px + var(--sr,0px)/1.5) 0 calc(10px + var(--sl,0px)/1.5)}
 body.toque:not(.retrato).tqC .golpes{transform:translateX(var(--dx,0px))}
-body.toque:not(.retrato) :is(#tqEsq,#tqPulo,#tqTroca,#tqMega){translate:var(--dx,0px) 0}
+body.toque:not(.retrato) :is(#tqPulo,#tqTroca,#tqMega){translate:var(--dx,0px) 0}
 body.toque:not(.retrato) #hudEu{left:calc(24px + var(--sl,0px))}body.toque:not(.retrato) #hudRival{right:calc(24px + var(--sr,0px))}
 body.toque:not(.retrato) .banco{left:calc(28px + var(--sl,0px))}body.toque:not(.retrato) .banco.dir{left:auto;right:calc(28px + var(--sr,0px))}
 body.toque:not(.retrato) #tqStick:not(.on){margin-left:var(--sl,0px)}
@@ -1506,7 +1501,7 @@ body.retrato .hud .hrow{font-size:20px!important}body.retrato .hud .hrow [id^=hp
 body.toque .hud .h{line-height:1.05}body.toque .hud .face .fcTp .chip{font-size:15px;padding:1px 5px;letter-spacing:0}
 body.toque .banco{top:154px}body.toque .banco .bk{width:76px;height:76px}body.toque .banco .bk img{width:88px}body.toque .banco#banco0 .bk::after{content:'';position:absolute;inset:-8px -2px}
 body.toque.retrato .banco{top:calc(146px + var(--st,0px))}body.retrato .banco .bk{width:62px;height:62px}body.retrato .banco .bk img{width:74px}body.toque.retrato .relogio{top:calc(140px + var(--st,0px))}
-body.toque #tqEsq,body.retrato.tqC #tqEsq{font-size:30px}body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:21px;letter-spacing:0}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
+body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:28px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:21px;letter-spacing:0}body.toque.tqC #tqTroca,body.toque #tqMega{font-size:24px;letter-spacing:0}
 body.toque .gbt .gn em{font-size:18px;letter-spacing:0;max-width:164px;font-family:var(--h)}
 .top .conta.sair{font-size:17px}
 body.toque:not(.empe) .oSl>img:first-child{height:42px}
@@ -1582,3 +1577,51 @@ body:not(.toque) .formatos:has(.arG){grid-template-columns:repeat(4,64px) 1fr}bo
 body.toque #evo .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,21,31,.92)}
 body.toque #evo .bg{filter:brightness(.45)!important}body.toque #evo.anda .bg,body.toque #evo.feito .bg{filter:none!important}
 body.toque #evo .evoTxt{color:#F4F7FA}
+
+/* ===== v192: telas encaixadas na área útil (pedido dele: menus simétricos, menos soltos, do tamanho da tela) ===== */
+.corpo.nv{display:flex;flex-direction:column;gap:12px;overflow:hidden;bottom:16px}
+.mk{flex:1;min-height:0;display:grid;gap:12px;color:#14203f}.mk *,.mkBarra *,.mkEv *{box-sizing:border-box}
+.mkC{border-radius:16px;overflow:hidden;min-width:0;min-height:0}
+.mkW{background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px #1a2a6022}
+.mkP{color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;padding:10px 12px 12px;gap:7px}
+.mkP>img{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain}
+.mkP>small{font-size:14px;font-weight:700;line-height:1.1}
+.mkN{font:italic 700 24px/1 var(--h);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mkT{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.mkT b{font-size:13px;font-weight:700;line-height:1.3;padding:2px 11px;border-radius:99px;color:#fff;box-shadow:0 0 0 1px #fff6}
+.mkB{width:100%;min-height:44px;flex:none;border-radius:10px;display:grid;place-items:center;font:italic 700 19px/1 var(--h);text-transform:uppercase;background:var(--volt);color:#14203f;box-shadow:inset 0 -4px #93c91a;cursor:pointer;white-space:nowrap}
+.mkB:active{transform:translateY(2px);box-shadow:none}.mkB.b{background:#fff;box-shadow:inset 0 0 0 2px #c9d3ea}.mkB.off{background:#e3e9f6;color:#5d6a90;box-shadow:none;cursor:default;transform:none}
+.mkB2{width:100%;display:grid;gap:8px;flex:none}
+.mkH{font:italic 700 17px/1 var(--h);text-transform:uppercase;color:#465482;text-align:center;flex:none}
+.mkVz{flex:1;display:grid;place-items:center;text-align:center;font-weight:700;font-size:18px}
+.mkP .fav,.mkP .fav.grande{position:absolute;left:4px;top:4px;right:auto;margin:0;transform:none;width:44px;height:44px;display:grid;place-items:center;font-size:24px;z-index:2;cursor:pointer}
+.mkI{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;background:#14203f66;font:italic 700 20px/1 var(--h);cursor:pointer;z-index:2}.mkI::after{content:'';position:absolute;inset:-6px}
+.mkP .jaCap{position:absolute;left:10px;top:10px;right:auto}
+.mkFicha{grid-template:minmax(0,1fr)/1fr 1.45fr 1fr}
+.mkG{flex:1;min-height:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;border-radius:12px;padding:0 14px;color:#fff;cursor:pointer;text-shadow:0 1px 2px #0005}.mkG:active{filter:brightness(1.12)}
+.mkG>div{min-width:0}.mkG small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.2;font-weight:600;margin-top:5px}.mkG i{font:700 26px/1 var(--h);text-align:center}.mkG i small{font-size:11px;margin-top:2px}
+.mkS{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.mkS.n3>:first-child{grid-column:1/-1}.mkS div{height:44px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:16px;background:#eef2fb;box-shadow:inset 0 0 0 2px #d5ddf0;cursor:pointer}.mkS .on{background:#14203f;color:var(--volt);box-shadow:none}
+.mkTe{flex:none;height:44px;border-radius:10px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700;cursor:pointer;text-shadow:0 1px 2px #0006}
+.mkA{flex:none;background:#eef2fb;border-radius:10px;padding:8px 12px;text-align:center}.mkA b{display:block;font-size:16px}.mkA small{display:block;font-size:14px;line-height:1.2;color:#465482;margin-top:2px}
+.mkSt{flex:1;min-height:0;display:grid;grid-template-columns:62px 1fr 34px;grid-auto-rows:1fr;align-items:center;column-gap:8px;font-weight:700;font-size:15px;line-height:1}.mkSt b{text-align:right}.mkSt .up{color:#16803f}.mkSt .dn{color:#C9184F}.mkSt u{height:9px;border-radius:9px;background:#e3e9f6;overflow:hidden;display:block}.mkSt u i{display:block;height:100%;border-radius:9px}
+.mkBarra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;color:#14203f}.mkBarra>b{font:italic 700 22px/1 var(--h);text-transform:uppercase;white-space:nowrap}.mkBarra .mkB{width:auto;padding:0 22px}
+.mkFil .filtros{margin:0;flex:1;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}.mkFil .filtros b{white-space:nowrap}.mkFil .busca{width:190px;min-width:0;margin:0}
+.mkLoja{grid-template:repeat(2,minmax(0,1fr))/repeat(4,minmax(0,1fr))}.mkLoja.uma{grid-template-rows:minmax(0,1fr)}
+.mkCol{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:calc((100% - 12px)/2);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;border-radius:16px}
+.mkCc{cursor:pointer}.mkCol .falta{background:#6b7aa8}.mkCol .falta>img,.mkSil{filter:brightness(0) opacity(.45)!important}.mkCol .ev{opacity:.6}
+.mkMis{grid-template:minmax(0,1fr) 96px/repeat(3,minmax(0,1fr))}.mkMis .mkP{flex:1}
+.mkM{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:9px;text-align:center;border-radius:12px;background:#eef2fb;padding:6px 14px;font-size:16px}.mkM small,.mkR small{font-size:14px;font-weight:700;color:#5a678f}
+.mkL{height:9px;border-radius:9px;background:#e3e9f6;overflow:hidden;flex:none}.mkM .mkL{background:#d5ddf0}.mkL i{display:block;height:100%;border-radius:9px;background:#2EC973}
+.mkR{justify-content:center;text-align:center;padding:8px 14px}.mkR>b{font:italic 700 20px/1 var(--h);text-transform:uppercase}#bRank{cursor:pointer}
+.mkEv{display:grid;gap:12px;grid-template-columns:repeat(4,190px);justify-content:center}.mkEv.n1{grid-template-columns:260px}.mkEv.n2{grid-template-columns:repeat(2,220px)}.mkEv.n3{grid-template-columns:repeat(3,210px)}.mkEv .mkP{height:236px}body:not(.empe) .mkEv.mt .mkP{height:160px;padding:6px 10px 10px}body:not(.empe) .mkEv.mt .mkT{display:none}
+.mkCt{display:grid;gap:12px;text-align:center;max-width:460px;margin:0 auto;font-size:17px;line-height:1.35}
+.mkFx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.mkFx div{padding:8px 12px;border-radius:10px;background:#8c98b833;text-align:center;opacity:.55}.mkFx .on{background:var(--c);color:#14203f;opacity:1}.mkFx b,.mkFx small{display:block}
+.rEvos{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.rEv{display:flex;align-items:center;gap:10px}.rEv img{width:44px;height:44px;object-fit:contain}
+/* em pé: uma coluna que rola */
+body.empe .corpo.nv{overflow-y:auto;scrollbar-width:none}body.empe .corpo.nCol,body.empe .corpo.nLoja{overflow:hidden}
+body.empe .mkFicha{flex:none;grid-template:none/minmax(0,1fr)}body.empe .mkFicha .mkP{height:440px}body.empe .mkG{flex:none;height:92px}body.empe .mkSt{flex:none;grid-auto-rows:32px}
+body.empe .mkMis{flex:none;grid-template:none/minmax(0,1fr)}body.empe .mkMis .mkP{flex:none;height:300px}body.empe .mkM{flex:none;height:110px}body.empe .mkR{height:96px}
+body.empe .mkLoja{grid-template:repeat(4,minmax(0,1fr))/repeat(2,minmax(0,1fr))}body.empe .mkLoja.uma{grid-template-rows:repeat(2,minmax(0,1fr))}
+body.empe .mkCol{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:250px}
+body.empe .mkFil{height:auto;flex-direction:column;align-items:stretch}body.empe .mkFil .filtros{flex-wrap:wrap;justify-content:flex-start}body.empe .mkFil .busca{flex:1}
+body.empe .mkEv{grid-template-columns:repeat(2,220px)}body.empe .mkEv.n1{grid-template-columns:260px}
+/* sem botão de esquiva: o pulo fica no lugar dele */

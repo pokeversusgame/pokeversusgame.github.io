@@ -1,9 +1,16 @@
 // 13/12/2026 habilidades em tempo real + clima (chuva, sol, tempestade de areia, granizo).
 // O motor chama estes ganchos; aqui ficam só regras. Sorteios sempre por L.rnd() (a luta online depende disso).
-import {HAB_ESP, HAB_MEGA} from './habil_dados.js';
+import {HAB_MEGA} from './habil_dados.js';
+import {HAB_FIXA} from './habil_fixa.js';
 import {ESPECIES, MEGAS, efetividade} from './dados.js';
 
-export function habInicial(dex, bd) { const l = HAB_ESP[dex] || []; return bd && bd.hab && l.includes(bd.hab) ? bd.hab : (l[0] || null); }
+export const habInicial = dex => HAB_FIXA[dex] || null;   // v192: uma habilidade fixa por espécie, para todo mundo
+// v192: habilidades que na série dependem de aliados, itens ou formas ganharam um efeito simples aqui, para nenhum Pokémon ficar com uma habilidade sem função.
+// [tipo do golpe, '*', 'P' ou 'E'], multiplicador do dano
+const FORCA_HAB = {ELECTRICSURGE: [['ELECTRIC'], 1.3], PSYCHICSURGE: [['PSYCHIC'], 1.3], GRASSYSURGE: [['GRASS'], 1.3], SEEDSOWER: [['GRASS'], 1.3], MISTYSURGE: [['FAIRY'], 1.3], MAGNETPULL: [['STEEL'], 1.3], POWERSPOT: ['*', 1.1], BATTERY: ['E', 1.2],
+  BEADSOFRUIN: ['E', 1.25], VICTORYSTAR: ['*', 1.1], DANCER: ['*', 1.1], HUNGERSWITCH: [['ELECTRIC', 'DARK'], 1.2], GULPMISSILE: [['WATER'], 1.3], TERASHIFT: ['*', 1.1], MAGICIAN: [['PSYCHIC'], 1.2], POISONPUPPETEER: [['POISON'], 1.3],
+  MYCELIUMMIGHT: [['GRASS'], 1.2], WANDERINGSPIRIT: [['GHOST'], 1.3], FRISK: ['*', 1.1]};
+const DEFESA_HAB = {SHADOWTAG: .8, FLOWERVEIL: .85, UNAWARE: .85};
 export const habMega = nome => HAB_MEGA[nome] || null;
 
 // ---------- famílias de golpes ----------
@@ -55,7 +62,7 @@ export function entra(L, f) {
   if (k === 'INTREPIDSWORD') { aviso(L, f); sobe(L, f, {ATK: 1}, 'Intrepid Sword'); }
   if (k === 'DAUNTLESSSHIELD') { aviso(L, f); sobe(L, f, {DEF: 1}, 'Dauntless Shield'); }
   if (k === 'SPECIALORDER') { aviso(L, f); sobe(L, f, {SPA: 1}, 'Special Order'); }
-  if (k === 'FRISK' && o && o.item) { aviso(L, f); L.emit({tipo: 'item', f: o, nome: 'HOLDING ' + o.item.toUpperCase()}); }
+  if (k === 'SUPERSWEETSYRUP' && o && o.vivo) { aviso(L, f); L.mudaStat(o, {SPE: -1}, 'Sweet Syrup↓'); }
   if (['PRESSURE', 'UNNERVE', 'MOLDBREAKER', 'TERAVOLT', 'TURBOBLAZE', 'AIRLOCK', 'CLOUDNINE', 'FAIRYAURA', 'DARKAURA', 'AURABREAK', 'PROTOSYNTHESIS', 'QUARKDRIVE', 'SLOWSTART'].includes(k)) aviso(L, f);
 }
 export function sai(L, f) {
@@ -115,7 +122,7 @@ export function recarga(L, f, g) {
   if (f.hab === 'GALEWINGS' && g.t === 'FLYING' && f.hp >= f.st.hp) r *= .75;
   if (f.hab === 'TRUANT') r *= 1.6;
   if (f.hab === 'QUICKDRAW' && L.rnd() < .3) { r *= .5; aviso(L, f); }
-  if (o && o.vivo && o.hab === 'PRESSURE') r *= 1.1;
+  if (o && o.vivo && (o.hab === 'PRESSURE' || o.hab === 'UNNERVE')) r *= 1.1;
   return r;
 }
 
@@ -157,6 +164,9 @@ const MULTI = /^(Pin Missile|Rock Blast|Bullet Seed|Icicle Spear|Arm Thrust|Bone
 export function multAtq(L, f, alvo, g, t, ef, fis, crit, stab) {
   let m = 1; const k = f.hab, hpR = f.hp / f.st.hp, c = clima(L);
   if (hpR <= 1 / 3 && ((k === 'OVERGROW' && t === 'GRASS') || (k === 'BLAZE' && t === 'FIRE') || (k === 'TORRENT' && t === 'WATER') || (k === 'SWARM' && t === 'BUG'))) m *= 1.5;
+  { const x = FORCA_HAB[k]; if (x && (x[0] === '*' || x[0] === 'E' && !fis || Array.isArray(x[0]) && x[0].includes(t))) m *= x[1]; }
+  if (k === 'ILLUSION' && (f._habT || 0) < 10) m *= 1.3;
+  if (k === 'FORECAST' && c) m *= 1.2;
   if (k === 'GUTS' && f.cond && fis) m *= 1.5;
   if ((k === 'HUGEPOWER' || k === 'PUREPOWER') && fis) m *= 2;
   if (k === 'HUSTLE' && fis) m *= 1.5;
@@ -207,6 +217,9 @@ export function multDef(L, f, alvo, g, t, ef, fis) {
   if (c === 'areia' && alvo.tipos.includes('ROCK') && !fis) m /= 1.5;
   if (quebra(f)) return m;
   const k = alvo.hab;
+  if (DEFESA_HAB[k]) m *= DEFESA_HAB[k];
+  if (k === 'ICEFACE' && fis) m *= .7;
+  if (k === 'SHIELDSDOWN' && alvo.hp > alvo.st.hp / 2) m *= .75;
   if (k === 'THICKFAT' && (t === 'FIRE' || t === 'ICE')) m *= .5;
   if ((k === 'HEATPROOF' || k === 'WATERBUBBLE') && t === 'FIRE') m *= .5;
   if (k === 'PURIFYINGSALT' && t === 'GHOST') m *= .5;
@@ -251,7 +264,8 @@ export function vel(L, f) {
   let m = 1; const k = f.hab, c = clima(L);
   if ((k === 'SWIFTSWIM' && c === 'chuva') || (k === 'CHLOROPHYLL' && c === 'sol') || (k === 'SANDRUSH' && c === 'areia') || (k === 'SLUSHRUSH' && c === 'granizo')) m *= 1.5;
   if (k === 'QUICKFEET' && f.cond) m *= f.cond === 'par' ? 1.5 / .6 : 1.5;
-  if (k === 'UNBURDEN' && f.itemGasto) m *= 1.5;
+  if (k === 'LIGHTMETAL') m *= 1.15;
+  if ((k === 'WIMPOUT' || k === 'EMERGENCYEXIT') && f.hp <= f.st.hp / 2) m *= 1.4;
   if (k === 'SLOWSTART' && (f._habT || 0) < 5) m *= .5;
   if (paradoxo(L, f) === 'spe') m *= 1.3;
   return m;
@@ -318,6 +332,7 @@ export function aposAcerto(L, f, alvo, g, t, dano, crit, ef, fis, hpAntes) {
   // reações de quem levou (vivo)
   if (alvo.vivo && alvo.hp > 0 && !mb) {
     if (A === 'WEAKARMOR' && fis) { aviso(L, alvo); L.mudaStat(alvo, {DEF: -1, SPE: 2}, 'Weak Armor'); }
+    if ((A === 'HEALER' || A === 'CHEEKPOUCH') && !alvo._cura1 && alvo.hp <= alvo.st.hp / 2) { alvo._cura1 = 1; aviso(L, alvo); cura(L, alvo, .25); }
     if (A === 'STAMINA') { aviso(L, alvo); L.mudaStat(alvo, {DEF: 1}, 'Stamina'); }
     if (A === 'JUSTIFIED' && t === 'DARK') { aviso(L, alvo); L.mudaStat(alvo, {ATK: 1}, 'Justified'); }
     if (A === 'RATTLED' && (t === 'BUG' || t === 'DARK' || t === 'GHOST')) { aviso(L, alvo); L.mudaStat(alvo, {SPE: 1}, 'Rattled'); }
