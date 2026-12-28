@@ -41,7 +41,7 @@ function reacao(g){const r=REACAO_FIXA[g.nome];if(r)return r;if(g.cat==='S')retu
   if(g.forma==='dash')return g.pw>=90?{empurra:1.6,sobe:22}:{empurra:1.35};
   if(g.forma==='feixe')return{empurra:1.6};
   return g.pw>=80?{empurra:1.3}:null}
-const PULO_VALT=300*K, GRAV=900*K, PULO_CD=1.2, VOO_DUR=2.2, VOO_ALT=100*K, VOO_CD=3.6, VOO_ALTO=60*K, PESADO_DANO=8, MERG_DUR=1.4, MERG_CD=1.0, TOCA_DUR=1.5, TOCA_CD=1.2, VOO_SOBE=560*K; // decisão 10/12: lutas mais longas, dá tempo de o cenário quebrar
+const PULO_VALT=300*K, GRAV=900*K, PULO_CD=2.4, PULO_ESC=.5, VOO_ESC=.9, TELE_ESC=.5, /* v192 (pedido dele 28/12): o botão de movimento também livra do golpe; pulo descansa 2,4 s (era 1,2) para não virar esquiva sem fim */  VOO_DUR=2.2, VOO_ALT=100*K, VOO_CD=3.6, VOO_ALTO=60*K, PESADO_DANO=8, MERG_DUR=1.4, MERG_CD=1.0, TOCA_DUR=1.5, TOCA_CD=1.2, VOO_SOBE=560*K; // decisão 10/12: lutas mais longas, dá tempo de o cenário quebrar
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), hyp=Math.hypot;
 const angDif=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 // ---------- golpes: forma, alcance, recarga ----------
@@ -644,22 +644,24 @@ export class Luta{
   // Quem escapa é o deslocamento: andar, pular, e os golpes que avançam, voam, cavam ou somem não levam nada enquanto se movem.
   escapa(f,t){f.iframes=Math.max(f.iframes,t);f.esqAte=Math.max(f.esqAte||0,this.t+t)}
   pular(f){if(f.mergulho>0||f.toca>0||f.fase>0||f.preso||f.prendendo||f.salto||f.cava||f.puloCd>0||f.noAr||(f.afundo>.16&&!this.nativo(f,f.fluido||'lava'))||!f.vivo||f.caido>0||f.trava>0||f.feixe||f.dash||f.cond==='slp'||f.cond==='frz')return false;
-    if(this.podeCavar(f)){f.toca=TOCA_DUR;f.sub=true;f.tocaR=0;f.iframes=Math.max(f.iframes,TOCA_DUR);f.puloCd=TOCA_DUR+TOCA_CD;f.puloTot=f.puloCd;f.vx*=.5;f.vy*=.5;this.emit({tipo:'entraToca',f,x:f.x,y:f.y});return true}   // v94: tipo Terra cava em arena de terra
-    if(f.fluido==='agua'&&natT(f).includes('WATER')){f.mergulho=MERG_DUR;f.iframes=Math.max(f.iframes,MERG_DUR);f.puloCd=MERG_DUR+MERG_CD;f.puloTot=f.puloCd;this.emit({tipo:'mergulha',f,x:f.x,y:f.y});return true}
+    if(this.podeCavar(f)){f.toca=TOCA_DUR;f.sub=true;f.tocaR=0;this.escapa(f,TOCA_DUR);f.puloCd=TOCA_DUR+TOCA_CD;f.puloTot=f.puloCd;f.vx*=.5;f.vy*=.5;this.emit({tipo:'entraToca',f,x:f.x,y:f.y});return true}   // v94: tipo Terra cava em arena de terra
+    if(f.fluido==='agua'&&natT(f).includes('WATER')){f.mergulho=MERG_DUR;this.escapa(f,MERG_DUR);f.puloCd=MERG_DUR+MERG_CD;f.puloTot=f.puloCd;this.emit({tipo:'mergulha',f,x:f.x,y:f.y});return true}
     {const R=this.regra(f);if(R&&R.pular){const r=R.pular(this,f);if(r!==undefined)return r}if(R&&R.podePular&&!R.podePular(this,f)){this.emit({tipo:'zonaAviso',f,txt:R.avisoPulo||"CAN'T JUMP HERE",cor:R.cor||'#D0D0D0'});return false}}
     if(f.movEsp==='tele')return this.teleportar(f);
-    if(f.movEsp==='fase'){f.fase=FASE_DUR;f.iframes=Math.max(f.iframes,FASE_DUR);f.puloCd=FASE_DUR+FASE_CD;f.puloTot=f.puloCd;this.emit({tipo:'fase',f,x:f.x,y:f.y});return true}
+    if(f.movEsp==='fase'){f.fase=FASE_DUR;this.escapa(f,FASE_DUR);f.puloCd=FASE_DUR+FASE_CD;f.puloTot=f.puloCd;this.emit({tipo:'fase',f,x:f.x,y:f.y});return true}
     if(f.mob==='pesado'){this.emit({tipo:'pesado',f});return false}
-    if(f.mob==='voa'){f.voo=VOO_DUR;f.vz=260}else{f.voo=0;f.vz=PULO_VALT}
+    if(f.mob==='voa'){f.voo=VOO_DUR;f.vz=260;this.escapa(f,VOO_ESC)}else{f.voo=0;f.vz=PULO_VALT;this.escapa(f,PULO_ESC)}
     f.z=1;f.pose='Hop';f.poseT=0;this.emit({tipo:'pulo',f,voa:f.mob==='voa'});return true}
 
   // v128 teleporte: procura o ponto livre mais longe na direção escolhida (4 distâncias); sem lugar, não gasta a recarga
-  teleportar(f){const o=this.outro(f);let ax=f.vx,ay=f.vy;if(hyp(ax,ay)<30){ax=f.x-(o?o.x:f.x);ay=f.y-(o?o.y:f.y)}if(hyp(ax,ay)<1){ax=[5,6,7].includes(f.dir)?-1:1;ay=0}
+  teleportar(f){const o=this.outro(f);let ax=f.vx,ay=f.vy;if(hyp(ax,ay)<30){const Q=this.mapa.limite,mx=(Q.x0+Q.x1)/2-f.x,my=(Q.y0+Q.y1)/2-f.y,b=Math.atan2(f.y-(o?o.y:f.y),f.x-(o?o.x:f.x)),l=-Math.sin(b)*mx+Math.cos(b)*my>=0?1.25:-1.25;ax=Math.cos(b+l)*99;ay=Math.sin(b+l)*99}   // v192: parado, sai de lado (para trás continuava na linha do tiro)
+    if(hyp(ax,ay)<1){ax=[5,6,7].includes(f.dir)?-1:1;ay=0}
     const n=hyp(ax,ay),Lm=this.mapa.limite,alt0=f.alt;
     for(const k of [1,.75,.5,.3]){const x=f.x+ax/n*TELE_DIST*K*k,y=f.y+ay/n*TELE_DIST*K*k;if(x<Lm.x0+f.raio||x>Lm.x1-f.raio||y<Lm.y0+f.raio||y>Lm.y1-f.raio)continue;
       if(this.mapa.lava&&emLava(this.mapa,x,y,this.pocas)&&!this.nativo(f,'lava'))continue;const h=altura(this.mapa,x,y);if(h<0)continue;f.alt=h;
       if(!this.livre(f,x,y,0)){f.alt=alt0;continue}
-      const x0=f.x,y0=f.y;f.x=x;f.y=y;f.vx*=.3;f.vy*=.3;f.kx=f.ky=0;f.iframes=Math.max(f.iframes,.3);f.puloCd=TELE_CD;f.puloTot=TELE_CD;f.pose='Hop';f.poseT=0;
+      const x0=f.x,y0=f.y;f.x=x;f.y=y;f.vx*=.3;f.vy*=.3;f.kx=f.ky=0;this.escapa(f,TELE_ESC);for(const p of this.proj)if(p.dono.lado!==f.lado){p.hom=0;(p._e||(p._e={}))[f.lado]=1}   // v192: o tiro que já vinha perde o rastro
+      f.puloCd=TELE_CD;f.puloTot=TELE_CD;f.pose='Hop';f.poseT=0;
       this.emit({tipo:'teleporte',f,x0,y0,x,y});return true}
     this.emit({tipo:'zonaAviso',f,txt:"NO ROOM TO TELEPORT",cor:'#E8B8FF'});return false}
 
@@ -927,7 +929,7 @@ export class Luta{
     if((f.fluido==='agua'&&natT(f).includes('WATER')&&!(f.mergulho>0)||this.podeCavar(f)&&!(f.toca>0))&&f.puloCd<=0&&((o.preparo&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.feixe&&this.rnd()<dt*6)||(o.dash&&this.rnd()<dt*6)||(d<130*K&&this.rnd()<dt*1.5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<120*K)&&this.rnd()<dt*6)))this.pular(f);   // v93: tipo Água na água mergulha para escapar
     if(f.movEsp&&f.puloCd<=0&&!f.noAr&&!(f.fase>0)&&((o.preparo&&o.preparo.t<.45&&d<(o.golpes[o.preparo.i].alc||200)+f.raio+60*K&&this.rnd()<dt*4)||(o.feixe&&this.rnd()<dt*5)||(o.dash&&d<220*K&&this.rnd()<dt*5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<110*K)&&this.rnd()<dt*5)||(f.movEsp==='tele'&&d<70*K&&f.hp<f.st.hp*.6&&this.rnd()<dt*1.2)))this.pular(f);   // v128: teleporte/fase para escapar
     else if(f.mob==='voa'&&!f.movEsp&&f.puloCd<=0&&!f.noAr){const gp=o.preparo&&o.golpes[o.preparo.i],chao=g2=>g2&&CHAO[g2.forma];   // v92: foge para o alto de golpe de chão
-      if((gp&&chao(gp)&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.dash&&this.rnd()<dt*6)||(d<120*K&&chao(o.golpes[o.iaPlano||0])&&this.rnd()<dt*2)||(f.hp<f.st.hp*.5&&this.rnd()<dt*.5))this.pular(f)}
+      if((gp&&chao(gp)&&o.preparo.t<.5&&this.rnd()<dt*1.6)||(o.dash&&this.rnd()<dt*1.6)||(d<120*K&&chao(o.golpes[o.iaPlano||0])&&this.rnd()<dt*.5)||(f.hp<f.st.hp*.5&&this.rnd()<dt*.15))this.pular(f)}   // v192: voar agora livra do golpe, então a máquina usa bem menos
     // atacar
     // atolado em líquido que não é o seu: a IA primeiro sai, depois ataca
     if(f.iaPausa<=0&&f.cd[f.iaPlano]<=0&&this.podeAgir(f)&&!(this.golpeT&&this.t-this.golpeT[1-f.lado]<VEZ)&&(!o.preparo||g.ef&&g.ef.rebate)&&!(f.fluido&&!this.nativo(f,f.fluido))){const al=g.alc;
