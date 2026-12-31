@@ -1639,7 +1639,6 @@ body.toque.tqC #tqPulo{left:1166px;top:548px;width:128px;height:128px}
 body.retrato.tqC #tqEsq{left:462px;top:auto;bottom:calc(30px + var(--sb,0px));width:150px;height:150px}
 body.retrato.tqC #tqPulo{left:477px;top:auto;bottom:calc(194px + var(--sb,0px));width:120px;height:120px}
 body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:26px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:18px}
-#tqEsq i{position:absolute;left:50%;bottom:24px;width:14px;height:14px;margin-left:-19px;border-radius:50%;background:#19D3FF;box-shadow:24px 0 0 #19D3FF}
-#tqEsq.uma i{box-shadow:24px 0 0 rgba(255,255,255,.22)}
-#tqEsq.vazia i{background:rgba(255,255,255,.22);box-shadow:24px 0 0 rgba(255,255,255,.22)}
-#tqEsq.vazia{opacity:.5}
+#tqEsq i{position:absolute;left:0;right:0;margin:0 auto;bottom:24px;width:14px;height:14px;border-radius:50%;background:#19D3FF;font-style:normal}
+#tqEsq.vazia i{width:auto;height:auto;bottom:14px;border-radius:0;background:none;font-size:30px;line-height:1;text-align:center;color:#fff}
+#tqEsq.vazia{opacity:.6}

@@ -41,7 +41,7 @@ function reacao(g){const r=REACAO_FIXA[g.nome];if(r)return r;if(g.cat==='S')retu
   if(g.forma==='dash')return g.pw>=90?{empurra:1.6,sobe:22}:{empurra:1.35};
   if(g.forma==='feixe')return{empurra:1.6};
   return g.pw>=80?{empurra:1.3}:null}
-const ESQ=.36, ESQ_CD=3, ESQ_DIST=150*K;   // v197 (pedido dele de 31/12: "volte pelo menos alguma forma de esquivar, ficou dificil demais"): botão de esquiva de volta, para todos os Pokémon; .36 s sem levar golpe, 2 cargas, cada uma volta em 3 s
+const ESQ=.36, ESQ_CD=6, ESQ_N=1, ESQ_IA=.2, ESQ_DIST=150*K;   // v198 (pedido dele de 31/12: o rival "pode usar, so diminua a frequencia que todos podem usar"): 1 uso, volta em 6 s, para os dois lados; ESQ_IA = chance de a máquina reagir a cada ameaça que ela consegue ver   // v197 (pedido dele de 31/12: "volte pelo menos alguma forma de esquivar, ficou dificil demais"): botão de esquiva de volta, para todos os Pokémon; .36 s sem levar golpe, 2 cargas, cada uma volta em 3 s
 const PULO_VALT=300*K, GRAV=900*K, PULO_CD=2.4, PULO_ESC=.5, VOO_ESC=.9, TELE_ESC=.5, /* v192 (pedido dele 28/12): o botão de movimento também livra do golpe; pulo descansa 2,4 s (era 1,2) para não virar esquiva sem fim */  VOO_DUR=2.2, VOO_ALT=100*K, VOO_CD=3.6, VOO_ALTO=60*K, PESADO_DANO=8, MERG_DUR=1.4, MERG_CD=1.0, TOCA_DUR=1.5, TOCA_CD=1.2, VOO_SOBE=560*K; // decisão 10/12: lutas mais longas, dá tempo de o cenário quebrar
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), hyp=Math.hypot;
 const angDif=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
@@ -138,7 +138,7 @@ class Lutador{
   constructor(dex,lado,x,y,raio,ia,bd){const e=ESPECIES[dex];const gs=bd&&bd.golpes&&bd.golpes.length===4&&bd.golpes.every(n=>GOLPES[n])?bd.golpes:e.golpes;
     Object.assign(this,{dex,lado,nome:e.nome,tipos:e.tipos,tiposNat:e.tipos,st:statsL50(e.st,bd),x,y,vx:0,vy:0,kx:0,ky:0,z:0,vz:0,alt:0,raio,ia,
       dir:lado===0?2:6,mira:lado===0?0:Math.PI,golpes:gs.map(golpe),cd:[0,0,0,0],cdTot:[1,1,1,1],intervalo:0,
-      esqCargas:2,esqRec:0,esqGap:0,esqT:0,esqVx:0,esqVy:0,esqAte:0,iframes:0,puloCd:0,trava:0,caido:0,hitstun:0,
+      esqCargas:ESQ_N,esqRec:0,esqGap:0,esqT:0,esqVx:0,esqVy:0,esqAte:0,iframes:0,puloCd:0,trava:0,caido:0,hitstun:0,
       cond:null,condT:0,condTick:0,conf:0,acordadoImune:0,buffs:[],pose:'Idle',poseT:0,poseFixa:0,feixe:null,dash:null,preparo:null,
       golpesDados:0,danoFeito:0,kos:0,teraTipo:bd&&TERA_TIPOS.includes(bd.tera)?bd.tera:e.tipos[0],item:bd&&bd.item||null,itemGasto:false,restoT:0,_bd:bd||null})
     this.hab=HB.habInicial(dex,bd);this.st.hp=Math.round(this.st.hp*VIDA_ARENA);this.mob=e.tipos.includes('FLYING')||LEVITA.includes(dex)?'voa':PESADOS.includes(dex)?'pesado':'pula';this.movEsp=movEspDe(dex,e.tipos,this.mob);this.fase=0;this.voo=0;this.hp=this.st.hp;this.vel=velBase(this.st.spe);
@@ -645,7 +645,7 @@ export class Luta{
   // v192 (pedido dele: "eles esquivam com as próprias habilidades, que movimentam mais o pokémon"): além da esquiva (que voltou na v197),
   // também escapa o deslocamento: andar, pular, e os golpes que avançam, voam, cavam ou somem não levam nada enquanto se movem.
   escapa(f,t){f.iframes=Math.max(f.iframes,t);f.esqAte=Math.max(f.esqAte||0,this.t+t)}
-  // v197: salta para onde o direcional aponta; parado, sai de lado em relação ao rival. Corta o próprio golpe em preparo. Só quem joga usa: a máquina continua com o botão de movimento.
+  // v197: salta para onde o direcional aponta; parado, sai de lado em relação ao rival. Corta o próprio golpe em preparo.
   esquivar(f,mx,my){if(f.preso||f.prendendo||f.salto||f.cava||f.toca>0||f.mergulho>0||f.fase>0||f.dash||f.esqT>0||f.esqCargas<1||f.esqGap>0||f.noAr||f.caido>0||!f.vivo||f.cond==='slp'||f.cond==='frz'||f.feixe&&f.feixe.luta)return false;
     if(hyp(mx,my)<.12){const o=this.outro(f),a=o?Math.atan2(o.y-f.y,o.x-f.x):f.mira,Q=this.mapa.limite,l=-Math.sin(a)*((Q.x0+Q.x1)/2-f.x)+Math.cos(a)*((Q.y0+Q.y1)/2-f.y)>=0?1:-1;mx=-Math.sin(a)*l-Math.cos(a)*.35;my=Math.cos(a)*l-Math.sin(a)*.35}
     const n=hyp(mx,my)||1,v0=ESQ_DIST*2.4/ESQ;f.esqCargas--;if(f.esqRec<=0)f.esqRec=ESQ_CD;f.esqGap=ESQ+.1;f.esqT=ESQ;f.esqVx=mx/n*v0;f.esqVy=my/n*v0;this.escapa(f,ESQ);f.kx=f.ky=0;for(const p of this.proj)if(p.dono.lado!==f.lado)p.hom=0;   // o tiro que já vinha perde o rastro: segue reto, não faz a volta atrás de quem esquivou
@@ -700,7 +700,7 @@ export class Luta{
     {const R=this.regra(f),rc=(R&&R.recarga?R.recarga(this,f):1)*f.mult('recK');for(let i=0;i<4;i++)f.cd[i]=Math.max(0,f.cd[i]-dt*rc)}
     if(f.fase>0){f.fase-=dt;f.iframes=Math.max(f.iframes,.1);if(f.fase<=0||!f.vivo){f.fase=0;f.iframes=Math.min(f.iframes,.1);this.emit({tipo:'faseSai',f,x:f.x,y:f.y})}}
     if(f.choque>0)f.choque-=dt;f.intervalo-=dt;f.iframes-=dt;f.trava-=dt;f.caido-=dt;if(!f.noAr)f.puloCd-=dt;f.esqGap-=dt;f.acordadoImune-=dt;f.poseFixa-=dt;
-    if(f.esqCargas<2){f.esqRec-=dt;if(f.esqRec<=0){f.esqCargas++;f.esqRec=f.esqCargas<2?ESQ_CD:0}}
+    if(f.esqCargas<ESQ_N){f.esqRec-=dt;if(f.esqRec<=0){f.esqCargas++;f.esqRec=f.esqCargas<ESQ_N?ESQ_CD:0}}
     if(f.item&&f.vivo){if(f.item==='leftovers'&&f.hp<f.st.hp){f.restoT+=dt;if(f.restoT>=1){f.restoT-=1;f.hp=Math.min(f.st.hp,f.hp+Math.max(1,Math.round(f.st.hp*.004)))}}
       if(f.item==='sitrus'&&!f.itemGasto&&f.hp<f.st.hp/2){f.itemGasto=true;f.hp=Math.min(f.st.hp,f.hp+Math.round(f.st.hp*.25));this.emit({tipo:'item',f,nome:ITEM_NOME.sitrus})}}
     if(f.conf>0)f.conf-=dt;for(const b of f.buffs)b.t-=dt;f.buffs=f.buffs.filter(b=>b.t>0&&!gasto(b));
@@ -936,6 +936,9 @@ export class Luta{
         if(ok){const nt=Math.cos(a-des);if(nt>nota){nota=nt;best=a}}}
       if(best!=null){f.iaFuga=.8;f.iaFugaAng=best}}}
     if((f.fluido==='agua'&&natT(f).includes('WATER')&&!(f.mergulho>0)||this.podeCavar(f)&&!(f.toca>0))&&f.puloCd<=0&&((o.preparo&&o.preparo.t<.5&&this.rnd()<dt*5)||(o.feixe&&this.rnd()<dt*6)||(o.dash&&this.rnd()<dt*6)||(d<130*K&&this.rnd()<dt*1.5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<120*K)&&this.rnd()<dt*6)))this.pular(f);   // v93: tipo Água na água mergulha para escapar
+    // v198: a máquina também esquiva, com a mesma espera. Sorteia uma vez só por ameaça (tiro, investida, feixe ou preparo), para não virar esquiva o tempo todo
+    if(f.esqCargas>0&&f.esqT<=0&&!f.preparo&&!f.feixe){const am=this.proj.find(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<125*K)||(o.dash&&d<220*K?o.dash:null)||(o.preparo&&o.preparo.t<.14&&d<(o.preparo.g.alc||200)+f.raio+60*K?o.preparo:null)||(o.feixe&&d<(o.feixe.g&&o.feixe.g.alc||300)+f.raio?o.feixe:null);
+      if(am&&f._esqAm!==am){f._esqAm=am;if(this.rnd()<ESQ_IA*esq)this.esquivar(f,0,0)}}
     if(f.movEsp&&f.puloCd<=0&&!f.noAr&&!(f.fase>0)&&((o.preparo&&o.preparo.t<.45&&d<(o.golpes[o.preparo.i].alc||200)+f.raio+60*K&&this.rnd()<dt*4)||(o.feixe&&this.rnd()<dt*5)||(o.dash&&d<220*K&&this.rnd()<dt*5)||(this.proj.some(p=>p.dono===o&&hyp(p.x-f.x,p.y-f.y)<110*K)&&this.rnd()<dt*5)||(f.movEsp==='tele'&&d<70*K&&f.hp<f.st.hp*.6&&this.rnd()<dt*1.2)))this.pular(f);   // v128: teleporte/fase para escapar
     else if(f.mob==='voa'&&!f.movEsp&&f.puloCd<=0&&!f.noAr){const gp=o.preparo&&o.golpes[o.preparo.i],chao=g2=>g2&&CHAO[g2.forma];   // v92: foge para o alto de golpe de chão
       if((gp&&chao(gp)&&o.preparo.t<.5&&this.rnd()<dt*1.6)||(o.dash&&this.rnd()<dt*1.6)||(d<120*K&&chao(o.golpes[o.iaPlano||0])&&this.rnd()<dt*.5)||(f.hp<f.st.hp*.5&&this.rnd()<dt*.15))this.pular(f)}   // v192: voar agora livra do golpe, então a máquina usa bem menos

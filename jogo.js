@@ -1163,7 +1163,7 @@ function montarHud(){L._hudA=L.dupla?L.outro(L.f[0]):null;for(const f of hudF())
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
    <div class="hrow" style="display:flex;flex-wrap:wrap;gap:0 12px;font-size:16px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#B93815"></span>
-   ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●●</span><span style="color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
+   ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●</span><span style="color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
   _hud.clear();const eu=L.f[0];$('golpesEu').innerHTML=eu.golpes.map((g,i)=>{const cor=COR_TIPO[g.t]||'#888';return `<div class="gbt" id="g${i}" style="--c:${cor};--t:${corTexto(cor)}"><span class="k">${i+1}</span><span class="gn"><b${g.nome.length>11?' class="lg"':''}>${g.nome}</b><em>${g.t} · ${g.cat==='P'?'PHYSICAL':g.cat==='E'?'SPECIAL':'STATUS'}</em></span><small id="gc${i}"></small><div class="cd" id="gcd${i}"></div></div>`}).join('');ligarGolpes(apertaToque);$('tqTroca').style.visibility=L.formato>=2||L.dupla?'visible':'hidden';$('tqTroca').textContent=L.dupla?'TARGET':'SWITCH'}
 // HUD (12/12): só escreve no DOM o que mudou. Reescrever texto/estilo a cada quadro custava recálculo de layout no iPhone.
 const _hud=new Map();function hudTx(id,v){const k='t'+id;if(_hud.get(k)===v)return;_hud.set(k,v);const el=$(id);if(el)el.textContent=v}
@@ -1176,7 +1176,7 @@ function atualizarHud(){if(L&&sprTimes[0])for(let l=0;l<2;l++){const f=L.f[l],a=
   const eu=L.f[0],luta=!!(eu.feixe&&eu.feixe.luta);eu.golpes.forEach((g,i)=>{const cd=eu.cd[i];hudSt('gcd'+i,'height',(cd>0&&!luta?Math.round(cd/eu.cdTot[i]*100):0)+'%');
     hudTx('gc'+i,luta?'TAP!':cd>0?cd.toFixed(1)+'s':g.cat==='S'?'STATUS':'POW '+g.pw);hudCl('g'+i,'pronto',cd<=0);hudCl('g'+i,'mash',luta)});
   hudCl('golpesEu','mash',luta);
-  hudTx('esq0',(TQ()?'DODGE ':'SHIFT DODGE ')+'●'.repeat(eu.esqCargas)+'○'.repeat(2-eu.esqCargas));hudCl('tqEsq','vazia',eu.esqCargas<1);hudCl('tqEsq','uma',eu.esqCargas===1);
+  hudTx('esq0',(TQ()?'DODGE ':'SHIFT DODGE ')+(eu.esqCargas>0?'●':Math.ceil(eu.esqRec)+'s'));hudCl('tqEsq','vazia',eu.esqCargas<1);hudTx('tqEsqN',eu.esqCargas>0?'':String(Math.ceil(eu.esqRec)));
   {const dg=L.podeCavar&&L.podeCavar(eu),dv=dg||eu.fluido==='agua'&&eu.tipos.includes('WATER'),tx=(dg?'DIG':dv?'DIVE':rotuloMov(eu))+(TQ()?'':' · SPACE');hudTx('pulo0',tx);hudTx('tqPulo',dg?'DIG':dv?'DIVE':rotuloMov(eu));hudCl('tqPulo','lg',!dg&&!dv&&eu.movEsp==='tele');   // v93: o botão de toque diz o que faz (FLY/DIVE)
 hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||eu.fase>0||(eu.mob==='pesado'&&!dv)?.4:1))}
   for(const t of L.times)for(const f of t)if(f.forma){if(sprForma[f.forma]===undefined){sprForma[f.forma]=null;carregarSprite(f.forma).then(sp=>{sprForma[f.forma]=sp}).catch(()=>{})}   // forma que não estava pré-carregada
