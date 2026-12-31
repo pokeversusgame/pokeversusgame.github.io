@@ -19,7 +19,11 @@ import './cenas_lutador.js';
 import './cenas_normal.js';
 import './cenas_normal2.js';
 import './cenas_grandes.js';
+import './cenas_receitas.js';   // v197: matéria em todos os golpes (cenas_materia.js = os 11 modelos; materia.js = as peças)
 import { lote } from './px_familia.js';
+import { MODELOS, ligar, nucleo, alvoDe } from './px_modelo.js';
+import { CENAS, acrescenta } from './px_cena.js';
+import { preparaGolpes } from './materia.js';
 const ficha = n => Object.prototype.hasOwnProperty.call(GOLPES, n) ? golpe(n) : null;
 export const PRONTOS = {};
 const L = (t, x) => { PRONTOS[t] = lote(t, x, ficha); };
@@ -681,3 +685,7 @@ Bind|corpo im=corrente ims=1.2
 Constrict|corpo im=cauda ims=1
 Thrash|soco punho n=3 f=1.2 aura=estrela5
 `);
+
+// v197: os três modelos de 21/12 ganham a matéria em volta do impacto deles; e a luta já abre pedindo as folhas dos golpes que estão em jogo
+for (const n of ['Thunderbolt', 'Vine Whip', 'Icicle Crash']) if (MODELOS[n] && CENAS[n]) acrescenta(MODELOS[n], CENAS[n], { ...nucleo, alvoDe });
+ligar({ materia: preparaGolpes });

@@ -59,6 +59,8 @@ export { G, TAU, PI, sin, cos, abs, max, min, hyp, atan, cl, lerp, sai, vai, hs,
 export { ent, bez, arco, cobra, tira, solido, aceso, sombrio, rgba } from './px_traco.js';
 
 // ---------------------------------------------------------------- liga uma cena ao golpe
+// v197: os três golpes modelo de 21/12 guardam o impacto deles e ganham a matéria em volta
+export function acrescenta(M, X, U) { const N = { P: M.P, tipo: M.tipo, prep() {}, folhas: M.folhas }; encena(N, { ...X, voo: null, corpo: null }, { ...U, destaque() {} }); for (const n of ['prep', 'impacto']) { const a = M[n], b = N[n]; if (b) M[n] = function (...v) { if (n === 'impacto') b.call(N, ...v); const r = a.apply(this, v); if (n === 'prep') b.call(N, ...v); return r; }; } }
 export function encena(M, X, U) {
   const { por, alto, meio, forca, destaque } = U, P = X.P || M.P, GR = (X.grande ? .88 : 1.1) * .6;   // v183: tudo um pouco maior; as cenas de cenas_grandes.js já nascem no tamanho certo
  

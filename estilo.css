@@ -1225,7 +1225,7 @@ body.toque:not(.empe):not(.retrato) :is(#escolha,#meta,.modalMeta){width:var(--m
 body.toque:not(.empe):not(.retrato) .corpo{left:calc(14px + var(--sl,0px)/1.5);right:calc(14px + var(--sr,0px)/1.5)}
 body.toque:not(.empe):not(.retrato) .top{padding:0 calc(10px + var(--sr,0px)/1.5) 0 calc(10px + var(--sl,0px)/1.5)}
 body.toque:not(.retrato).tqC .golpes{transform:translateX(var(--dx,0px))}
-body.toque:not(.retrato) :is(#tqPulo,#tqTroca,#tqMega){translate:var(--dx,0px) 0}
+body.toque:not(.retrato) :is(#tqEsq,#tqPulo,#tqTroca,#tqMega){translate:var(--dx,0px) 0}
 body.toque:not(.retrato) #hudEu{left:calc(24px + var(--sl,0px))}body.toque:not(.retrato) #hudRival{right:calc(24px + var(--sr,0px))}
 body.toque:not(.retrato) .banco{left:calc(28px + var(--sl,0px))}body.toque:not(.retrato) .banco.dir{left:auto;right:calc(28px + var(--sr,0px))}
 body.toque:not(.retrato) #tqStick:not(.on){margin-left:var(--sl,0px)}
@@ -1632,3 +1632,14 @@ body.toque.tqC #tqMega{left:1466px}
 body.retrato.tqC #tqTroca,body.retrato.tqC #tqMega{top:auto;bottom:calc(400px + var(--sb,0px));width:125px;height:80px}
 body.retrato.tqC #tqTroca{left:626px}
 body.retrato.tqC #tqMega{left:763px}
+/* v197 (pedido dele): a esquiva voltou, grande e embaixo, com o pulo logo acima; os dois alinhados pelo centro. As duas bolinhas são as cargas */
+body.toque #tqEsq,body.retrato.tqC #tqEsq{border-color:#19D3FF;color:#8FE9FF;font-size:30px;letter-spacing:0}
+body.toque.tqC #tqEsq{right:auto;bottom:auto;left:1150px;top:690px;width:160px;height:160px}
+body.toque.tqC #tqPulo{left:1166px;top:548px;width:128px;height:128px}
+body.retrato.tqC #tqEsq{left:462px;top:auto;bottom:calc(30px + var(--sb,0px));width:150px;height:150px}
+body.retrato.tqC #tqPulo{left:477px;top:auto;bottom:calc(194px + var(--sb,0px));width:120px;height:120px}
+body.toque #tqPulo,body.retrato.tqC #tqPulo{font-size:26px}body.toque #tqPulo.lg,body.retrato.tqC #tqPulo.lg{font-size:18px}
+#tqEsq i{position:absolute;left:50%;bottom:24px;width:14px;height:14px;margin-left:-19px;border-radius:50%;background:#19D3FF;box-shadow:24px 0 0 #19D3FF}
+#tqEsq.uma i{box-shadow:24px 0 0 rgba(255,255,255,.22)}
+#tqEsq.vazia i{background:rgba(255,255,255,.22);box-shadow:24px 0 0 rgba(255,255,255,.22)}
+#tqEsq.vazia{opacity:.5}

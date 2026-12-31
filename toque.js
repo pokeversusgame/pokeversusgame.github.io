@@ -32,6 +32,7 @@ export function ligarToque({aperta, pausar, emLuta}) {   // aperta(campo, valor)
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zona.addEventListener(ev, e => {if (e.pointerId === pid) solta()});
 
   const botao = (id, fn) => $(id).addEventListener('pointerdown', e => {e.preventDefault(); e.stopPropagation(); if (emLuta()) fn()});
+  botao('tqEsq', () => aperta('esquiva', true));   // v197: a esquiva voltou
   botao('tqPulo', () => aperta('pulo', true));
   botao('tqTroca', () => aperta('troca', true));
   botao('tqMega', () => aperta('especial', true));

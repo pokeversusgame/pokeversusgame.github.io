@@ -202,7 +202,7 @@ addEventListener('keydown',e=>{if($('escolha').classList.contains('on')&&e.key==
 // ---------- LUTA ----------
 const SP=f=>L&&L.dupla&&sprTimes[f.lado][f.idx]||spr[f.lado];   // v183: nas duplas cada lutador tem o seu desenho
 const hudF=()=>L.dupla?[L.f[0],L.outro(L.f[0])]:L.f;   // nas duplas o cartão da direita mostra quem você está mirando
-let sprForma={};let L=null,spr=[],sprTimes=[[],[]],vis=null,teclas=new Set(),toques={golpe:null,pulo:false},rodando=false,acum=0,tAnt=0;
+let sprForma={};let L=null,spr=[],sprTimes=[[],[]],vis=null,teclas=new Set(),toques={golpe:null,esquiva:false,pulo:false},rodando=false,acum=0,tAnt=0;
 const MAPA_TECLA={'1':0,'2':1,'3':2,'4':3,'h':0,'j':1,'k':2,'l':3};
 // dígitos lidos pelo código físico
 const tecla=e=>/^Digit\d$/.test(e.code)?e.code.slice(5):e.key.toLowerCase();
@@ -216,7 +216,7 @@ addEventListener('keydown',e=>{if(!L||L.previa)return;const k=tecla(e);if([' ','
   // troca (mod/87: botão de troca no Tab; com a faixa aberta 1-6 escolhem a vaga, setas andam, Tab/Enter confirmam)
   if(L.escolhendo)return;
   if(k==='tab')toques.troca=true;if(k==='e')toques.especial=true;
-  if(k in MAPA_TECLA)toques.golpe=MAPA_TECLA[k];if(k===' ')toques.pulo=true;
+  if(k in MAPA_TECLA)toques.golpe=MAPA_TECLA[k];if(k==='shift')toques.esquiva=true;if(k===' ')toques.pulo=true;
 });
 addEventListener('keyup',e=>{teclas.delete(tecla(e));if(e.key==='Shift')teclas.delete('shift')});
 addEventListener('blur',()=>teclas.clear());
@@ -271,7 +271,7 @@ ligarToque({aperta:apertaToque,pausar:on=>{if(L&&!L.fim)pausar(on)},emLuta:()=>!
 // ---------- pausa ----------
 let pausado=false,pausaSel=0;const N_PAUSA=document.querySelectorAll('#pausa .op').length;
 function marcarPausa(){document.querySelectorAll('#pausa .op').forEach((b,i)=>b.classList.toggle('sel',i===pausaSel))}
-function pausar(on){pausado=!!on&&!!L;$('pausa').classList.toggle('on',pausado);teclas.clear();toques={golpe:null,pulo:false};pausaSel=0;marcarPausa();tAnt=performance.now()}
+function pausar(on){pausado=!!on&&!!L;$('pausa').classList.toggle('on',pausado);teclas.clear();toques={golpe:null,esquiva:false,pulo:false};pausaSel=0;marcarPausa();tAnt=performance.now()}
 // sair no meio: volta ao saguão sem resultado (não grava vitória, derrota nem pontos)
 function escolherPausa(i){if(i===0)pausar(false);else if(i===1)alternarMusica();else if(i>=2&&i<=4){OPC.alternar(['calmo','curto','perto'][i-2]);rotuloEfeitos()}else if(L&&L.rede){pausar(false);sairOnline()}else{AG.limpar();EF.limpar();voltar()}}
 document.querySelectorAll('#pausa .op').forEach(b=>{b.onclick=()=>escolherPausa(+b.dataset.p);b.onmouseenter=()=>{pausaSel=+b.dataset.p;marcarPausa()}});rotuloMusica();rotuloEfeitos();
@@ -280,7 +280,7 @@ addEventListener('blur',()=>{if(L&&!L.rede&&!L.fim&&vis&&vis.inicio<=0&&!pausado
 function entradas(){let mx=0,my=0;const t=teclas;
   if(t.has('a')||t.has('arrowleft'))mx-=1;if(t.has('d')||t.has('arrowright'))mx+=1;if(t.has('w')||t.has('arrowup'))my-=1;if(t.has('s')||t.has('arrowdown'))my+=1;
   if(!mx&&!my){mx=joy.x;my=joy.y}   // direcional de toque (celular)
-  const e={mx,my,golpe:toques.golpe,pulo:toques.pulo,troca:toques.troca,escolha:toques.escolha,cursor:toques.cursor,cancela:toques.cancela,para:toques.para,especial:toques.especial};toques={golpe:null,pulo:false};return e}
+  const e={mx,my,golpe:toques.golpe,esquiva:toques.esquiva,pulo:toques.pulo,troca:toques.troca,escolha:toques.escolha,cursor:toques.cursor,cancela:toques.cancela,para:toques.para,especial:toques.especial};toques={golpe:null,esquiva:false,pulo:false};return e}
 
 let _nq=0;function quadro(agora){if(!rodando)return;_raf=requestAnimationFrame(quadro);_ultQ=performance.now();if(++_nq%60===1&&L)ponto('luta '+arenaSel+' '+Math.floor(L.t/10)*10+'s'+(VW<1000?' em pe':' deitado'));
   try{quadroCorpo(agora);_falhas=0}catch(e){falhou(e)}}
@@ -421,6 +421,7 @@ function eventos(){for(const e of L.ev){try{AR.evento(e);LZ.evento(e);IMP.evento
   case 'recuo':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:'RECOIL',cor:'#FF8A5C',peq:1});break;
   case 'stat':statTxt(e.f,e.ch);break;
   case 'cond':vis.nums.push({x:e.f.x,y:e.f.y-e.f.raio*2.2,t:0,txt:{slp:'ASLEEP',par:'PARALYZED',psn:'POISONED',brn:'BURNED',frz:'FROZEN'}[e.c],cor:{slp:'#9AA4C8',par:'#F8D030',psn:'#C060E0',brn:'#F08030',frz:'#98D8D8'}[e.c]||'#C060E0'});break;   // 13/12 v112: maior e na cor do estado (ele não via a paralisia)
+  case 'esquiva':TR.poeira(e.f.x,e.f.y,e.f.raio,5,1.1);break;   // v197
   case 'pulo':if(e.f&&!e.voa)e.f._puT=L.t;break;   // v170
   case 'tombo':vis.tremor=Math.max(vis.tremor,.3);if(e.f)amassa(e.f,6,.2);break;
   case 'bateuPedra':vis.tremor=Math.max(vis.tremor,.4);break;
@@ -742,7 +743,7 @@ function lutador(f,dt){if(f.sub){montinho(f);return}const S=f.mega&&!(f._mega&&!
   if(f.furia&&!tinta)tinta=`rgba(255,40,40,${(.25+.2*Math.sin(L.t*18)).toFixed(3)})`;   /* fúria: pulsa vermelho */
   if(f.cond==='frz')tinta='rgba(150,230,255,.55)';else if(f.cond==='par'&&f.hp>0&&Math.floor(L.t*8)%3===0)tinta='rgba(255,230,60,.45)';
   // rastro (afterimages) no avanço, na esquiva e quando é arremessado — como no anime
-  {const rapido=f.dash||(f.arremesso&&Math.hypot(f.kx,f.ky)>200)||Math.hypot(f.kx,f.ky)>420;const R=f._rastro||(f._rastro=[]);
+  {const rapido=f.dash||f.esqT>0||(f.arremesso&&Math.hypot(f.kx,f.ky)>200)||Math.hypot(f.kx,f.ky)>420;const R=f._rastro||(f._rastro=[]);
    if(rapido&&dt>0&&(!R.length||L.t-R[R.length-1].t>=.045))R.push({x:f.x,y:f.y-f.z,t:L.t});while(R.length&&L.t-R[0].t>.14)R.shift();if(R.length>3)R.shift();   // 13/12 só 3 cópias espaçadas (antes 8 grudadas, borrava)
    if(!(f.cava&&f.cava.modo==='rola'))R.forEach((q,i)=>desenhar(c,sp,nome,f.dir,f.poseT,q.x,q.y,S,loop,alfa*(.1+.2*i/R.length),f.lado===0?'rgba(25,211,255,.75)':'rgba(255,61,110,.75)'))}
   if(ent&&ent.tinta)tinta=ent.tinta;
@@ -815,7 +816,8 @@ function corpoMov(f){let terra=0,hop=0,sx=1,sy=1,senta=0;
   {const m=f._am;if(m){const u=(L.t-m.t0)/m.d;if(u>=1||u<0)f._am=null;else senta=Math.ceil(m.px*(1-u)/3)*3}}
   if(f.pose==='Hop'&&f._puT!=null&&f.z>0&&!(f._pl>8)){const p=L.t-f._puT;if(p>=0&&p<.05){hop=-f.z;senta=6}else if(p<.12){hop=-f.z*(1-(p-.05)/.07)}}   // v170: agacha antes de sair do chão
 
-  if(f._arr!=null){const u=(L.t-f._arr)/.24;if(u>=0&&u<1&&!(f.z>0))hop=Math.max(hop,Math.sin(Math.PI*u)*15);else if(u>=1)f._arr=null}
+  if(f.esqT>0&&!(f.z>0)){const u=1-f.esqT/.36;hop=Math.max(hop,Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*46);f._esqV=1}else if(f._esqV){f._esqV=0;f._am={t0:L.t,d:.16,px:7};TR.poeira(f.x,f.y,f.raio*.9,4,1)}   // v197: a esquiva é um salto de verdade, com queda e poeira
+  if(f._arr!=null){const u=(L.t-f._arr)/.24;if(u>=0&&u<1&&!(f.z>0)&&!(f.esqT>0))hop=Math.max(hop,Math.sin(Math.PI*u)*15);else if(u>=1)f._arr=null}
   if(f.cava&&!f.cava.modo&&f.cava.fase===0){const u=Math.min(1,f.cava.t/.6);
     if(u<.3){const q=u/.3,b=Math.sin(q*Math.PI);hop=b*18;sy=1-.14*Math.sin(q*Math.PI*.5)+.18*b*(q>.5?1:0);sx=2-sy}
     else{const q=(u-.3)/.7;terra=suave(q);sx=1-.12*terra;sy=1+.08*terra}}
@@ -1161,7 +1163,7 @@ function montarHud(){L._hudA=L.dupla?L.outro(L.f[0]):null;for(const f of hudF())
    <div class="hpbar"><i id="hp${f.lado}" style="width:100%;${f.lado?'margin-left:auto;':''}"></i></div>
    ${temEsp(f.lado)?`<div class="enrow ${f.lado?'r':''}"><div class="enbar"><i id="en${f.lado}"></i></div>${f.lado?'':'<span class="espTx" id="esp0"></span>'}</div>`:''}
    <div class="hrow" style="display:flex;flex-wrap:wrap;gap:0 12px;font-size:16px;font-weight:800;${f.lado?'justify-content:flex-end':''}"><span id="hpt${f.lado}"></span><span id="st${f.lado}" style="color:#B93815"></span>
-   ${f.lado?'':'<span style="margin-left:auto;color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
+   ${f.lado?'':'<span style="margin-left:auto;color:var(--cyan)" id="esq0">DODGE ●●</span><span style="color:var(--volt)" id="pulo0">'+rotuloMov(f)+' · SPACE</span>'}</div></div>`}
   _hud.clear();const eu=L.f[0];$('golpesEu').innerHTML=eu.golpes.map((g,i)=>{const cor=COR_TIPO[g.t]||'#888';return `<div class="gbt" id="g${i}" style="--c:${cor};--t:${corTexto(cor)}"><span class="k">${i+1}</span><span class="gn"><b${g.nome.length>11?' class="lg"':''}>${g.nome}</b><em>${g.t} · ${g.cat==='P'?'PHYSICAL':g.cat==='E'?'SPECIAL':'STATUS'}</em></span><small id="gc${i}"></small><div class="cd" id="gcd${i}"></div></div>`}).join('');ligarGolpes(apertaToque);$('tqTroca').style.visibility=L.formato>=2||L.dupla?'visible':'hidden';$('tqTroca').textContent=L.dupla?'TARGET':'SWITCH'}
 // HUD (12/12): só escreve no DOM o que mudou. Reescrever texto/estilo a cada quadro custava recálculo de layout no iPhone.
 const _hud=new Map();function hudTx(id,v){const k='t'+id;if(_hud.get(k)===v)return;_hud.set(k,v);const el=$(id);if(el)el.textContent=v}
@@ -1174,6 +1176,7 @@ function atualizarHud(){if(L&&sprTimes[0])for(let l=0;l<2;l++){const f=L.f[l],a=
   const eu=L.f[0],luta=!!(eu.feixe&&eu.feixe.luta);eu.golpes.forEach((g,i)=>{const cd=eu.cd[i];hudSt('gcd'+i,'height',(cd>0&&!luta?Math.round(cd/eu.cdTot[i]*100):0)+'%');
     hudTx('gc'+i,luta?'TAP!':cd>0?cd.toFixed(1)+'s':g.cat==='S'?'STATUS':'POW '+g.pw);hudCl('g'+i,'pronto',cd<=0);hudCl('g'+i,'mash',luta)});
   hudCl('golpesEu','mash',luta);
+  hudTx('esq0',(TQ()?'DODGE ':'SHIFT DODGE ')+'●'.repeat(eu.esqCargas)+'○'.repeat(2-eu.esqCargas));hudCl('tqEsq','vazia',eu.esqCargas<1);hudCl('tqEsq','uma',eu.esqCargas===1);
   {const dg=L.podeCavar&&L.podeCavar(eu),dv=dg||eu.fluido==='agua'&&eu.tipos.includes('WATER'),tx=(dg?'DIG':dv?'DIVE':rotuloMov(eu))+(TQ()?'':' · SPACE');hudTx('pulo0',tx);hudTx('tqPulo',dg?'DIG':dv?'DIVE':rotuloMov(eu));hudCl('tqPulo','lg',!dg&&!dv&&eu.movEsp==='tele');   // v93: o botão de toque diz o que faz (FLY/DIVE)
 hudSt('pulo0','opacity',String(eu.puloCd>0||eu.noAr||eu.mergulho>0||eu.toca>0||eu.fase>0||(eu.mob==='pesado'&&!dv)?.4:1))}
   for(const t of L.times)for(const f of t)if(f.forma){if(sprForma[f.forma]===undefined){sprForma[f.forma]=null;carregarSprite(f.forma).then(sp=>{sprForma[f.forma]=sp}).catch(()=>{})}   // forma que não estava pré-carregada
@@ -1201,7 +1204,7 @@ function banco(){for(let l=0;l<2;l++){const B=$('banco'+l);if(L.formato<2&&!L.du
 // escolha da troca (13/12, pedido dele: "frágil e difícil de apertar o pokemon certo"; referência: cartas grandes do Real Time Arena)
 // montada uma vez por abertura (nada de redesenhar no meio de um toque); toque responde no pointerdown; fora do online a luta pausa
 const escolhaAberta=()=>{const e=L&&L.escolhendo;return !!(e&&e.lado===0&&!L.fim&&!(e.ko&&e.t<.7))};   // depois de um nocaute, deixa o K.O. aparecer antes
-function escolhaParada(){const e=L.escolhendo,t=toques,tm=L.times[0],ok=i=>tm[i]&&tm[i].hp>0&&tm[i]!==e.velho;toques={golpe:null,pulo:false};acum=0;
+function escolhaParada(){const e=L.escolhendo,t=toques,tm=L.times[0],ok=i=>tm[i]&&tm[i].hp>0&&tm[i]!==e.velho;toques={golpe:null,esquiva:false,pulo:false};acum=0;
   if(t.cancela){L.cancelarTroca(0);return}
   const pick=t.escolha!=null?t.escolha:t.para;if(pick!=null&&ok(pick)){e.cur=pick;L.escolherTroca(pick,0);return}
   if(t.cursor){for(let k=1;k<=tm.length;k++){const i=((e.cur+t.cursor*k)%tm.length+tm.length)%tm.length;if(ok(i)){e.cur=i;break}}}
@@ -1342,13 +1345,13 @@ function lutaOnline(con){
   function acertar(){if(!rk)return;R.cobra=false;
     net.terminar(R.partida,papel,R.euSai?R.rival.uid:net.uid,!R.euSai).then(r=>{if(!r||!r.pendente)return;T.aviso('OPPONENT LEFT · RATING CONFIRMING');
       setTimeout(()=>r.confirmar().then(d=>T.aviso(d>0?'+'+d+' RATING CONFIRMED':'RATING NOT CONFIRMED')),r.espera)}).catch(()=>{})}
-  function enviarEntrada(forca,e){const o=e&&(e.golpe!=null||e.pulo||e.troca||e.escolha!=null||e.cursor||e.cancela||e.para!=null||e.especial)?{golpe:e.golpe,pulo:e.pulo,troca:e.troca,escolha:e.escolha,cursor:e.cursor,cancela:e.cancela,para:e.para,especial:e.especial}:null;
+  function enviarEntrada(forca,e){const o=e&&(e.golpe!=null||e.esquiva||e.pulo||e.troca||e.escolha!=null||e.cursor||e.cancela||e.para!=null||e.especial)?{golpe:e.golpe,esquiva:e.esquiva,pulo:e.pulo,troca:e.troca,escolha:e.escolha,cursor:e.cursor,cancela:e.cancela,para:e.para,especial:e.especial}:null;
     const mx=e?Math.round(e.mx*100)/100:R.eixo.mx,my=e?Math.round(e.my*100)/100:R.eixo.my,ch=mx+','+my;if(e)R.eixo={mx,my};
     if(o||forca||ch!==R.ultEnv){R.ultEnv=ch;canal.enviar({k:'i',mx,my,o})}}
   R.enviarEntrada=enviarEntrada;
 }
 function redeHost(dt){const R=L.rede;acum+=dt*slowK();
-  while(acum>=PASSO){R.filaLocal.push(entradas());let e0={};while(R.filaLocal.length>R.atraso){const x=R.filaLocal.shift();e0={...x,golpe:x.golpe??e0.golpe,pulo:x.pulo||e0.pulo,troca:x.troca||e0.troca,escolha:x.escolha??e0.escolha,cursor:x.cursor||e0.cursor,cancela:x.cancela||e0.cancela,para:x.para??e0.para,especial:x.especial||e0.especial}}
+  while(acum>=PASSO){R.filaLocal.push(entradas());let e0={};while(R.filaLocal.length>R.atraso){const x=R.filaLocal.shift();e0={...x,golpe:x.golpe??e0.golpe,esquiva:x.esquiva||e0.esquiva,pulo:x.pulo||e0.pulo,troca:x.troca||e0.troca,escolha:x.escolha??e0.escolha,cursor:x.cursor||e0.cursor,cancela:x.cancela||e0.cancela,para:x.para??e0.para,especial:x.especial||e0.especial}}
     const parado=L.hitstop>0&&!L.fim,e1=parado?{}:{...R.eixo,...(R.golpesFila.shift()||{})};
     guardaAnt();L.passo(PASSO,[parado?{}:e0,e1]);if(!L.fim)for(const f of L.f)f.tCampo=(f.tCampo||0)+PASSO;
     const tk={ev:R.em.eventos(L.ev)};R.q++;if((R.q%2===0||L.ev.length)&&!R.canal.ocupado())tk.s=R.em.estado();R.lote.push(tk);   // estado junto de todo evento: o convidado vê troca/nocaute já com o lutador certo

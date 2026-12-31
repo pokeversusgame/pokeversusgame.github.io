@@ -2,6 +2,7 @@
 // pilares (Stone Edge, Rock Tomb) e golpes em si mesmo (Swords Dance, Dragon Dance, Iron Defense...). Ver pxreg.js.
 // Tudo desenhado em blocos de 4 px do mundo (grade do Pix), cores chapadas [contorno, escuro, médio, claro, branco] e some por pontilhado.
 // O alcance vem do evento do motor (g.alc / e.R / pilar.r): nada de número fixo para a área.
+import { linguaEm, temLingua } from './rastro.js';
 import { registrar } from './pxreg.js';
 import { fumaca } from './energia.js';
 import { Pix } from './fx.js';
@@ -432,6 +433,10 @@ function mkPilar(ev) {
       return;
     }
     if (cam !== e.cp) return;
+    if (ev.t === 'ROCK' && temLingua('pedra')) {   // v197: a pedra que brota tem a mesma matéria dos golpes de pedra
+      for (const s of e.sp) { const g = easeBack(clamp((t - s.d) / .2, 0, 1)) * sink, X = x + s.dx, Y = y + (s.dx ? 6 : 2); linguaEm(k, 'pedra', X, Y, s.w * 1.5, s.H * 1.12 * g, s.l * .012, .12 + (Math.abs(s.dx) * .37 + e.seed * .1) % 1); if (e.q && e.q.estado === 1 && !s.dx) Poly(k, [[X - s.w * .2, Y - s.H * .72], [X + s.w * .12, Y - s.H * .55], [X - s.w * .14, Y - s.H * .38], [X + s.w * .2, Y - s.H * .2]], 5, '#FFD9A0', 0); }
+      return;
+    }
     for (const s of e.sp) { const u = clamp((t - s.d) / .2, 0, 1); espinho(k, x + s.dx, y + (s.dx ? 4 : 0), s.w, s.H, easeBack(u) * sink, P, s.l, e.rock ? .4 : .85, e.seed + s.dx | 0, e.q && e.q.estado === 1 && !s.dx ? 1 : 0); }
   };
   return add(e);

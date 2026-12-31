@@ -281,7 +281,7 @@ function bate(M, g, o, c, v) {
   com(topo, ate(o, g, .4), () => { M.impacto(c, v); M.resto(c, v); }); toca(S.imp, v.fraco ? .7 : 1);
 }
 function update(dtv, L, dt = dtv) {
-  LL = L || LL; passo(3); if (LL && LL.f) for (const f of LL.f) if (f && f.golpes && AQ.get(f.lado) !== f.golpes) { AQ.set(f.lado, f.golpes); aquece(f.golpes); } if (!LL || !(dt > 0)) return; T += dt;
+  LL = L || LL; passo(3); if (LL && LL.f) for (const f of LL.f) if (f && f.golpes && AQ.get(f.lado) !== f.golpes) { AQ.set(f.lado, f.golpes); aquece(f.golpes); if (HOOK.materia) HOOK.materia(f.golpes); } if (!LL || !(dt > 0)) return; T += dt;
   for (const f of LL.f) if (f && !f.fora && f.preparo && tem(f.preparo.g) && !(LL.oculto && LL.oculto(f))) MODELOS[f.preparo.g.nome].carrega(f, dt);   // telégrafo da IA: mostra o que vem
   for (const f of LL.f) if (f && f.dash && tem(f.dash.g) && MODELOS[f.dash.g.nome].trilha) { const o = ato(f, f.dash.g); if (o.dash !== f.dash) { o.dash = f.dash; o.c.bateu = 0; } if (dtv > 0) MODELOS[o.g.nome].trilha(o.c, dtv); }
   for (const f of LL.f) if (f && f.feixe && tem(f.feixe.g) && MODELOS[f.feixe.g.nome].corpo && dtv > 0) MODELOS[f.feixe.g.nome].corpo(ato(f, f.feixe.g).c, dtv);
